@@ -993,7 +993,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       (picked.length ? '<button class="btn wide ip-done" id="ipDone">تم — رجوع للفاتورة</button>' : '') + '</div>');
 
     var sheetEl = document.querySelector('#popWrap .pop-sheet');
-    if (sheetEl) sheetEl.classList.add('sheet-tall');
+    if (sheetEl) { sheetEl.classList.add('sheet-tall'); sheetEl.classList.add('pop-full'); }
 
     var pw = document.getElementById('popWrap');
     if (pw && !pw._psdelBound) {
