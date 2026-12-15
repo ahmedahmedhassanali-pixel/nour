@@ -162,6 +162,8 @@ select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.
 .cell>span{font-size:11.5px;color:var(--muted);text-align:center;line-height:1.15;font-weight:700}
 .cell .qty-in{width:60px;text-align:center;padding:9px 4px;font-size:15px}
 .cell .price-in{width:80px;text-align:center;padding:9px 4px;font-size:15px}
+.line.bad{border-color:var(--red);background:#FFF5F5;box-shadow:0 0 0 1px var(--red) inset}
+.line.bad .price-in{border-color:var(--red);background:#fff}
 .line-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;min-height:18px}
 .line-foot .icon-x.sm{width:28px;height:28px;font-size:15px;border-radius:9px}
 .line-foot .line-unit{margin:0}

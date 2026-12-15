@@ -182,7 +182,6 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     w.hidden = false;
     var xr = noClose ? '' : '<div class="sheet-xrow"><button class="sheet-x" id="sheetX" aria-label="قفل">&times;</button></div>';
     w.innerHTML = '<div class="sheet-bg"></div><div class="sheet">' + xr + html + '</div>';
-    w.querySelector('.sheet-bg').addEventListener('click', function () { closeSheet(); });
     var sx = w.querySelector('#sheetX'); if (sx) sx.addEventListener('click', function () { closeSheet(); });
     requestAnimationFrame(function () { w.classList.add('open'); });
     if (!sheetPushed) { try { history.pushState({ beboSheet: 1 }, ''); sheetPushed = true; } catch (e) { } }
@@ -513,6 +512,22 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
   function saveInvoice(goPdf) {
     var d = draft;
     if (!d.cName && !d.customerId) { toast('اختار العميل الأول'); return; }
+    var noPrice = [];
+    d.lines.forEach(function (l, i) {
+      if (String(l.name || '').trim() && !(r2(l.price) > 0)) noPrice.push(i);
+    });
+    if (noPrice.length) {
+      Array.prototype.forEach.call(document.querySelectorAll('.line'), function (el) {
+        var i = parseInt(el.getAttribute('data-line'), 10);
+        el.classList.toggle('bad', noPrice.indexOf(i) >= 0);
+      });
+      var bad = document.querySelector('.line.bad');
+      if (bad && bad.scrollIntoView) { try { bad.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { bad.scrollIntoView(); } }
+      var pi = document.querySelector('[data-price="' + noPrice[0] + '"]');
+      if (pi) { try { pi.focus(); } catch (e) { } }
+      toast(noPrice.length === 1 ? 'السطر ' + (noPrice[0] + 1) + ': اكتب سعر الصنف' : 'في ' + noPrice.length + ' سطور من غير سعر — اكتب السعر');
+      return;
+    }
     var lines = d.lines.filter(function (l) { return String(l.name || '').trim() && r2(l.qty) > 0; });
     if (!lines.length) { toast('زوّد صنف واحد على الأقل'); return; }
     var t = draftTotals(d);
@@ -751,7 +766,9 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
         if (un) us.push({ name: un, kg: kg });
       });
       if (!us.length) { toast('زوّد وحدة للصنف'); return; }
-      var obj = { name: name, unit: us[0].name, units: us, sale: numOr($('#fSale').value), cost: numOr($('#fCost').value) };
+      var saleRaw = String($('#fSale').value || '').trim();
+      if (saleRaw === '' || !(numOr(saleRaw) > 0)) { toast('اكتب سعر البيع'); try { $('#fSale').focus(); } catch (e) { } return; }
+      var obj = { name: name, unit: us[0].name, units: us, sale: numOr(saleRaw), cost: numOr($('#fCost').value) };
       if (id) Object.assign(findItem(id), obj); else S.items.push(Object.assign({ id: uid() }, obj));
       save(); closeSheet(); render(); toast('اتحفظ ✓');
     };
@@ -1038,7 +1055,8 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       if (!invSheetOpen || !draft) return;
       var el = e.target, d = draft;
       if (el.hasAttribute('data-qty')) { d.lines[+el.getAttribute('data-qty')].qty = el.value; saveDraft(); syncTotals(); }
-      else if (el.hasAttribute('data-price')) { d.lines[+el.getAttribute('data-price')].price = el.value; saveDraft(); syncTotals(); }
+      else if (el.hasAttribute('data-price')) { d.lines[+el.getAttribute('data-price')].price = el.value; saveDraft(); syncTotals();
+        var ln = el.closest ? el.closest('.line') : null; if (ln && r2(el.value) > 0) ln.classList.remove('bad'); }
       else if (el.hasAttribute('data-name')) { d.lines[+el.getAttribute('data-name')].name = el.value; saveDraft(); }
       else if (el.id === 'fDisc') { d.discount = el.value; saveDraft(); syncTotals(); }
       else if (el.id === 'fShip') { d.shipping = el.value; saveDraft(); syncTotals(); }
