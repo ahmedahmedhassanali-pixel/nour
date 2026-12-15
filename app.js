@@ -255,7 +255,17 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
   }
   function closeTop(skipHistory) { if (popVisible()) closePop(); else closeSheet(skipHistory); }
   window.addEventListener('popstate', function () {
-    if (popVisible()) { closePop(); sheetPushed = false; return; }
+    if (popVisible()) {
+      if (typeof ipBackOne === 'function' && ipBackOne()) {
+        /* فضلنا جوه صفحة الاختيار — نرجّع الحالة عشان زر الباك يفضل شغال */
+        try { history.pushState({ beboSheet: 1 }, ''); sheetPushed = true; } catch (e) { }
+        return;
+      }
+      closePop();
+      if (sheetVisible()) { try { history.pushState({ beboSheet: 1 }, ''); sheetPushed = true; } catch (e) { } }
+      else { sheetPushed = false; }
+      return;
+    }
     if (sheetVisible()) { sheetPushed = false; closeSheet(true); invSheetOpen = false; render(); }
   });
   function confirmSheet(text, onYes, onCancel, opts) {
@@ -947,6 +957,22 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
   }
   function catOf(it) { return String((it && it.cat) || '').trim() || 'أخرى'; }
 
+  function ipToCats() {
+    ipState = { mode: 'cats', cat: '', itemId: '' };
+    drawItemsSheet();
+  }
+  /* رجوع خطوة واحدة جوه صفحة الاختيار: الوحدات ← الأنواع ← الأقسام */
+  function ipBackOne() {
+    if (typeof ipState === 'undefined' || !ipState) return false;
+    if (ipState.mode === 'cats') return false;
+    if (!$('#popWrap') || $('#popWrap').hidden) return false;
+    if (ipState.mode === 'units') {
+      if (ipState.cat) { ipState = { mode: 'types', cat: ipState.cat, itemId: '' }; drawItemsSheet(); return true; }
+      ipToCats(); return true;
+    }
+    ipToCats(); return true;
+  }
+
   function linesCountLabel(n) {
     n = Number(n) || 0;
     if (n === 0) return 'مفيش أصناف';
@@ -1025,12 +1051,11 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       var us = itemUnits(it);
       body = '<div class="ip-head"><div class="sheet-h">' + esc(it ? it.name : '') + '</div>' +
         '<button class="ip-back" id="ipBack">الرجوع للأصناف</button></div>' +
-        '<div class="lst" id="ipUnits">' + us.map(function (u) {
-          return '<button class="lrow" data-unit="' + esc(u.name) + '">' +
-            '<span class="lr-main"><span class="lr-n">' + esc(u.name) + '</span></span>' +
-            '<span class="lr-meta num">' + (u.kg ? u.kg + ' كجم' : '') + '</span>' +
-            '<span class="lr-arrow">&rsaquo;</span></button>';
-        }).join('') + '</div>';
+        '<div class="lst lst-plain" id="ipUnits"><div class="cat-grid">' + us.map(function (u) {
+          return '<button class="cat-card type-card" data-unit="' + esc(u.name) + '">' +
+            '<span class="cc-n">' + esc(u.name) + '</span>' +
+            '<span class="cc-c">' + (u.kg ? u.kg + ' كجم' : '') + '</span></button>';
+        }).join('') + '</div></div>';
     } else if (ipState.mode === 'types') {
       body = '<div class="ip-head"><div class="sheet-h">' + esc(ipState.cat) + '</div>' +
         '<button class="ip-back" id="ipBack">الرجوع لكل الأقسام</button></div>' +
@@ -1057,12 +1082,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       sheetEl.addEventListener('click', function (e) {
         var t = e.target;
         if (t && t.closest && t.closest('button, a, input, label, .ps-row, .cat-card, .lrow, .ps-wrap')) return;
-        if (ipState.mode === 'types') { ipState = { mode: 'cats', cat: '', itemId: '' }; drawItemsSheet(); }
-        else if (ipState.mode === 'units') {
-          if (ipState.cat) { ipState = { mode: 'types', cat: ipState.cat, itemId: '' }; }
-          else { ipState = { mode: 'cats', cat: '', itemId: '' }; }
-          drawItemsSheet();
-        }
+        ipBackOne();
       });
     }
 
@@ -1082,11 +1102,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     var icx = $('#ipClose'); if (icx) icx.onclick = function () { closePop(); };
 
     var bk = $('#ipBack');
-    if (bk) bk.onclick = function () {
-      ipState = { mode: ipState.mode === 'units' ? 'types' : 'cats', cat: ipState.cat, itemId: '' };
-      if (ipState.mode === 'cats') ipState.cat = '';
-      drawItemsSheet();
-    };
+    if (bk) bk.onclick = function () { if (!ipBackOne()) ipToCats(); };
 
     var done = $('#ipDone');
     if (done) done.onclick = function () { closePop(); if (!refreshInvoiceSheet()) openInvoiceSheet('', true); };
