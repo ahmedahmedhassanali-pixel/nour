@@ -198,14 +198,32 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       sheetPushed = false;
     }
   }
+  function popVisible() { var p = $('#popWrap'); return !!(p && !p.hidden); }
+  function openPop(html) {
+    var p = $('#popWrap'); if (!p) return null;
+    var tst = $('#toast'); if (tst) { tst.classList.remove('show'); tst.hidden = true; }
+    p.hidden = false;
+    p.innerHTML = '<div class="pop-bg"></div><div class="pop-sheet">' +
+      '<div class="sheet-xrow"><button class="sheet-x" id="popX" aria-label="قفل">&times;</button></div>' + html + '</div>';
+    p.querySelector('#popX').addEventListener('click', function () { closePop(); });
+    requestAnimationFrame(function () { p.classList.add('open'); });
+    return p;
+  }
+  function closePop() {
+    var p = $('#popWrap'); if (!p) return;
+    p.classList.remove('open'); p.hidden = true; p.innerHTML = '';
+  }
+  function closeTop(skipHistory) { if (popVisible()) closePop(); else closeSheet(skipHistory); }
   window.addEventListener('popstate', function () {
+    if (popVisible()) { closePop(); sheetPushed = false; return; }
     if (sheetVisible()) { sheetPushed = false; closeSheet(true); invSheetOpen = false; render(); }
   });
   function confirmSheet(text, onYes, onCancel) {
-    openSheet('<div class="sheet-h">' + esc(text) + '</div>' +
-      '<div class="sheet-actions"><button class="btn ghost" data-cancel>إلغاء</button><button class="btn danger" id="cfYes">أيوة</button></div>');
-    $('#cfYes').onclick = function () { closeSheet(true); onYes(); };
-    $('[data-cancel]').onclick = function () { closeSheet(true); if (onCancel) onCancel(); };
+    var html = '<div class="sheet-h">' + esc(text) + '</div>' +
+      '<div class="sheet-actions"><button class="btn ghost" data-cancel>إلغاء</button><button class="btn danger" id="cfYes">أيوة</button></div>';
+    if (sheetVisible()) openPop(html); else openSheet(html);
+    $('#cfYes').onclick = function () { closeTop(true); onYes(); };
+    $('[data-cancel]').onclick = function () { closeTop(true); if (onCancel) onCancel(); };
   }
 
   /* ---------- draft ---------- */
@@ -792,7 +810,9 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     } else {
       body = '<div class="empty-s" style="color:#1B3A5A">الصنف ده مش متسجل له وحدات. زوّدها من «المخزون».</div>';
     }
-    openSheet('<div class="sheet-h">وحدة الصنف</div>' + body);
+    var inSheet = sheetVisible();
+    var head = '<div class="sheet-h">وحدة الصنف</div>' + body;
+    if (inSheet) openPop(head); else openSheet(head);
     Array.prototype.forEach.call(document.querySelectorAll('[data-upick-name]'), function (b) {
       b.onclick = function () {
         var nm = b.getAttribute('data-upick-name');
@@ -801,7 +821,8 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
         if (kg != null) l.qty = kg;
         saveDraft();
         maybeGrowLines();
-        openInvoiceSheet('', true);
+        if (inSheet) { closePop(); if (!refreshInvoiceSheet()) openInvoiceSheet('', true); }
+        else openInvoiceSheet('', true);
       };
     });
   }
@@ -815,7 +836,9 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
           '<span class="pr-p num">' + fmt(x.sale) + ' <em>ج.م</em></span></button>';
       }).join('') + '</div>'
       : '<div class="empty-s" style="color:#1B3A5A">لسه مفيش أصناف — زوّد أصنافك من «المخزون» الأول.</div>';
-    openSheet('<div class="sheet-h">اختر الصنف</div>' + body);
+    var inSheet2 = sheetVisible();
+    var head2 = '<div class="sheet-h">اختر الصنف</div>' + body;
+    if (inSheet2) openPop(head2); else openSheet(head2);
     Array.prototype.forEach.call(document.querySelectorAll('[data-pick-id]'), function (b) {
       b.onclick = function () {
         var it = findItem(b.getAttribute('data-pick-id'));
@@ -828,7 +851,8 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
           saveDraft();
           maybeGrowLines();
         }
-        openInvoiceSheet('', true);
+        if (inSheet2) { closePop(); if (!refreshInvoiceSheet()) openInvoiceSheet('', true); }
+        else openInvoiceSheet('', true);
       };
     });
   }
