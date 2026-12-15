@@ -283,17 +283,27 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     for (var i = 0; i < ls.length; i++) { if (String(ls[i].name || '').trim()) return true; }
     return false;
   }
-  function newInvoiceFlow() {
+  /* الفاتورة اللي لسه مكتوبة بتتحفظ كمسودة في قايمة الفواتير بدل ما نسأل */
+  function parkDraft() {
     var d = draft;
     if (!d) { try { d = JSON.parse(localStorage.getItem(DKEY) || 'null'); } catch (e) { d = null; } }
-    if (draftHasContent(d)) {
-      confirmSheet('عندك فاتورة لسه مكتوبة. تبدأ واحدة جديدة فاضية؟', function () {
-        clearDraft(); openInvoiceSheet('');
-      }, function () {
-        openInvoiceSheet('');
-      });
-      return;
-    }
+    if (!draftHasContent(d)) return false;
+    if (d.id) { var cur = findInv(d.id); if (cur && !cur.draft) return false; }
+    padLines(d);
+    if (!d.id) d.id = uid();
+    d.draft = true;
+    d.no = parseInt(d.no, 10) || (S.settings.nextNo || 1);
+    d.date = d.date || todayStr();
+    d.createdAt = d.createdAt || new Date().toISOString();
+    d.savedAt = new Date().toISOString();
+    var ex = findInv(d.id);
+    if (ex) Object.assign(ex, d); else S.invoices.push(d);
+    save();
+    clearDraft();
+    return true;
+  }
+  function newInvoiceFlow() {
+    parkDraft();
     clearDraft();
     openInvoiceSheet('');
   }
@@ -309,7 +319,8 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       cPhone: inv.cPhone || '', cArea: inv.cArea || '',
       vat: !!inv.vat,
       lines: (inv.lines || []).map(function (l) { var it = S.items.filter(function (x) { return x.name === l.name; })[0]; return { itemId: it ? it.id : '', name: l.name, unit: l.unit, qty: l.qty, price: l.price }; }),
-      discount: inv.discount || '', shipping: inv.shipping || '', paid: inv.paid, note: inv.note || ''
+      discount: inv.discount || '', shipping: inv.shipping || '', paid: inv.paid, note: inv.note || '',
+      draft: !!inv.draft, createdAt: inv.createdAt || ''
     };
     padLines(draft);
     saveDraft(); return draft;
@@ -359,7 +370,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       if (!draft) { toast('مش لاقي الفاتورة'); return; }
     } else if (!keep) { ensureDraft(); }
     if (!draft) ensureDraft();
-    var w = openSheet('<div class="inv-sheet-h"><span class="sheet-h">' + (draft.id ? 'تعديل فاتورة رقم ' + esc(String(draft.no)) : 'فاتورة جديدة') + '</span>' +
+    var w = openSheet('<div class="inv-sheet-h"><span class="sheet-h">' + (draft.id ? (draft.draft ? 'مسودة — لسه ما اتحفظتش' : 'تعديل فاتورة رقم ' + esc(String(draft.no))) : 'فاتورة جديدة') + '</span>' +
       '<span class="inv-sheet-acts">' +
       (draft.id ? '<button class="inv-del" id="delInvTop" aria-label="حذف الفاتورة">&times;</button>' : '') +
       '<button class="inv-close" id="closeInvSheet" aria-label="قفل">&times;</button></span></div>' +
@@ -388,7 +399,10 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     return false;
   }
   function reopenInvoiceSheet() { openInvoiceSheet('', true); }
-  function closeInvoiceSheet() { invSheetOpen = false; closeSheet(); render(); }
+  function closeInvoiceSheet() {
+    if (draft && !draft.id) parkDraft();
+    invSheetOpen = false; closeSheet(); render();
+  }
   function confirmDeleteInvoice() {
     if (!draft || !draft.id) return;
     var id = draft.id, no = draft.no;
@@ -409,14 +423,25 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
 
   /* ---------- invoices list ---------- */
   function invoicesView() {
-    var invs = S.invoices.slice().sort(function (a, b) { return (b.no || 0) - (a.no || 0) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')); });
+    var invs = S.invoices.slice().sort(function (a, b) {
+      var da = a.draft ? 1 : 0, db = b.draft ? 1 : 0;
+      if (da !== db) return db - da;
+      return (b.no || 0) - (a.no || 0) || String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+    });
+    var realInvs = invs.filter(function (x) { return !x.draft; });
     var q = ui.search.trim().toLowerCase();
     var list = q ? invs.filter(function (x) { return String(x.no).indexOf(q) >= 0 || String(x.cName || '').toLowerCase().indexOf(q) >= 0 || String(x.cPhone || '').indexOf(q) >= 0; }) : invs;
     var totalSales = 0, totalRem = 0;
-    invs.forEach(function (x) { var t = invTotals(x); totalSales = r2(totalSales + t.total); totalRem = r2(totalRem + Math.max(0, t.rem)); });
+    realInvs.forEach(function (x) { var t = invTotals(x); totalSales = r2(totalSales + t.total); totalRem = r2(totalRem + Math.max(0, t.rem)); });
 
     var rows = list.map(function (x) {
       var t = invTotals(x);
+      if (x.draft) {
+        return '<a class="li" href="#/edit/' + x.id + '">' +
+          '<div class="li-main"><div class="li-t">' + esc(x.cName || 'بدون عميل') + '</div>' +
+          '<div class="li-s">' + (x.lines || []).length + ' صنف · ' + dmy(x.date) + ' · كمّل واطلب حفظ</div></div>' +
+          '<div class="li-end"><div class="amt"><b class="num">' + fmt(t.total) + '</b><span class="egp">ج.م</span></div><span class="chip draft">مسودة</span></div></a>';
+      }
       var st = t.rem <= 0 ? '<span class="chip ok">مدفوعة</span>' : (t.paid > 0 ? '<span class="chip part">متبقي ' + fmt(t.rem) + '</span>' : '<span class="chip no">غير مدفوعة</span>');
       return '<a class="li" href="#/invoice/' + x.id + '">' +
         '<div class="li-main"><div class="li-t">' + esc(x.cName || 'بدون عميل') + '</div>' +
@@ -426,7 +451,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
 
     return '' +
       '<div class="stats">' +
-      '<div class="stat"><span>فواتير</span><b class="num">' + invs.length + '</b></div>' +
+      '<div class="stat"><span>فواتير</span><b class="num">' + realInvs.length + '</b></div>' +
       '<div class="stat"><span>إجمالي المبيعات</span><b class="num">' + fmt(totalSales) + '</b></div>' +
       '<div class="stat"><span>متبقي على العملاء</span><b class="num ' + (totalRem > 0 ? 'red' : '') + '">' + fmt(totalRem) + '</b></div>' +
       '</div>' +
@@ -609,7 +634,8 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       discount: r2(d.discount), shipping: r2(d.shipping),
       paid: (d.paid === '' || d.paid == null) ? t.total : r2(d.paid),
       note: String(d.note || '').trim(),
-      createdAt: d.id && findInv(d.id) ? findInv(d.id).createdAt : new Date().toISOString()
+      createdAt: d.id && findInv(d.id) ? findInv(d.id).createdAt : new Date().toISOString(),
+      draft: false
     };
     var ex = findInv(inv.id);
     if (ex) Object.assign(ex, inv); else S.invoices.push(inv);

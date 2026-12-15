@@ -415,3 +415,4 @@ select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.
 .lr-meta{flex:0 0 auto;font-size:12.5px;font-weight:600;color:#8296A8}
 .lr-arrow{flex:0 0 auto;font-size:17px;line-height:1;color:#C2CEDA;margin-top:-2px}
 .lst-empty{padding:18px 4px;font-size:13px;font-weight:600;color:#5C7288}
+.chip.draft{background:#EEF3F8;color:#5C7C99}
