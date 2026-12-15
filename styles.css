@@ -542,3 +542,14 @@ select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.
 /* destructive button: solid red */
 .btn.danger.solid{background:var(--red);color:#fff;border:1px solid var(--red);box-shadow:0 4px 14px rgba(208,52,44,.22)}
 .btn.danger.solid:active{background:#B92C25;border-color:#B92C25}
+
+/* items card: navy identity, light and readable */
+.items-card{padding-top:14px}
+.items-card .card-h{background:#16324E;margin:-14px -14px 12px;padding:7px 12px;border-radius:17px 17px 0 0;border-bottom:1px solid #0F2A44;min-height:34px}
+.items-card .cnt-chip{background:rgba(255,255,255,.16);color:#fff;font-size:12px;padding:3px 11px}
+.items-card .qty-step{background:#F4F8FD;border:1px solid #D9E4F0}
+.items-card .qs-btn{color:#16324E}
+.items-card .qty-step b{color:#16324E}
+.items-card .ln-price input{border-bottom:1.5px solid #C9D8E8;color:#16324E}
+.items-card .ln-price input:focus{border-bottom-color:#16324E}
+.items-card .add-items{margin-top:12px}

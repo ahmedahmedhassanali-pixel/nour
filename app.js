@@ -76,6 +76,11 @@
     } catch (e) { return defaults(); }
   }
   var S = load();
+  (function mergeOldInvoices() {
+    var ch = false;
+    (S.invoices || []).forEach(function (iv) { if (mergeDupLines(iv.lines)) ch = true; });
+    if (ch) { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
+  })();
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('المساحة اتملت — اعمل نسخة احتياطية'); } }
 
   /* الأصناف الأساسية — تتضاف مرة واحدة، ومبتلمسش أي صنف موجود */
@@ -362,7 +367,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
   }
   function ensureDraft() {
     if (draft) return draft;
-    try { var raw = localStorage.getItem(DKEY); if (raw) { draft = JSON.parse(raw); if (draft && draft.lines && draft.lines.length) { padLines(draft); return draft; } } } catch (e) { }
+    try { var raw = localStorage.getItem(DKEY); if (raw) { draft = JSON.parse(raw); if (draft && draft.lines && draft.lines.length) { mergeDupLines(draft.lines); padLines(draft); return draft; } } } catch (e) { }
     draft = emptyDraft(); saveDraft(); return draft;
   }
   function draftFromInvoice(id) {
@@ -375,6 +380,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       discount: inv.discount || '', shipping: inv.shipping || '', paid: inv.paid, note: inv.note || '',
       draft: !!inv.draft, createdAt: inv.createdAt || ''
     };
+    mergeDupLines(draft.lines);
     padLines(draft);
     saveDraft(); return draft;
   }
@@ -557,7 +563,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       ((d.cPhone || d.cArea) ? '<div class="cust-line tiny muted">' + [d.cPhone ? showPhone(d.cPhone) : '', d.cArea].filter(Boolean).map(esc).join(' · ') + '</div>' : '') +
       '</div>' +
 
-      '<div class="card">' +
+      '<div class="card items-card">' +
       '<div class="card-h"><span class="cnt-chip">' + linesCountLabel(d.lines.length) + '</span></div>' +
       (d.lines.length ? '<div id="lines">' + d.lines.map(lineHtml).join('') + '</div>' : '') +
       '<button class="btn wide add-items" id="addItemsBtn"><span>إضافة صنف</span><span class="ai-plus">+</span></button>' +
@@ -972,6 +978,24 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       ipToCats(); return true;
     }
     ipToCats(); return true;
+  }
+
+  function mergeDupLines(lines) {
+    if (!Array.isArray(lines) || lines.length < 2) return false;
+    var changed = false, out = [];
+    lines.forEach(function (l) {
+      if (!l) return;
+      var nm = String(l.name || '').trim();
+      if (!nm) { out.push(l); return; }
+      var key = (l.itemId ? 'id:' + l.itemId : 'n:' + nm.toLowerCase()) + '|' + String(l.unit || '').trim() + '|' + r2(l.price);
+      var hit = null;
+      for (var i = 0; i < out.length; i++) { if (out[i].__k === key) { hit = out[i]; break; } }
+      if (hit) { hit.qty = (r2(hit.qty) || 1) + (r2(l.qty) || 1); changed = true; }
+      else { l.__k = key; out.push(l); }
+    });
+    if (changed) { lines.length = 0; Array.prototype.push.apply(lines, out); }
+    for (var j = 0; j < lines.length; j++) { try { delete lines[j].__k; } catch (e) { } }
+    return changed;
   }
 
   function linesCountLabel(n) {
