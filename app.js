@@ -731,7 +731,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
 
   /* ---------- sheets: item / customer ---------- */
   function itemSheet(id) {
-    var it = id ? findItem(id) : { id: '', name: '', units: [{ name: 'شيكارة', kg: 10 }], sale: '', cost: '' };
+    var it = id ? findItem(id) : { id: '', name: '', units: [{ name: '', kg: '' }], sale: '', cost: '' };
     if (!it) return;
     var urows = function (list) {
       return list.map(function (u) {
