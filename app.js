@@ -981,6 +981,15 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
 
   function byNameAr(a, b) { return String(a.name).localeCompare(String(b.name), 'ar'); }
   function ipEmpty(msg) { return '<div class="lst-empty">' + esc(msg) + '</div>'; }
+  function typeCardHtml(x) {
+    var n = itemUnits(x).length;
+    var meta = r2(x.sale) > 0 ? fmt(x.sale) + ' ج.م' : 'بدون سعر';
+    if (n > 1) meta += ' · ' + n + ' وحدات';
+    return '<button class="cat-card type-card" data-pick-id="' + esc(x.id) + '">' +
+      '<span class="cc-n">' + esc(x.name) + '</span>' +
+      '<span class="cc-c">' + esc(meta) + '</span></button>';
+  }
+
   function itemRowHtml(x, withCat) {
     var n = itemUnits(x).length;
     var meta = r2(x.sale) > 0 ? fmt(x.sale) + ' ج.م' : 'بدون سعر';
@@ -1093,8 +1102,8 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     if (ipState.mode === 'cats') {
       var paintCats = function (q) {
         var box = $('#ipGrid'); if (!box) return;
-        box.classList.add('lst-plain');
         var qq = String(q || '').trim().toLowerCase();
+        box.classList.toggle('lst-plain', !qq);
         var all = S.items.slice().sort(byNameAr);
         if (qq) {
           var hits = all.filter(function (x) {
@@ -1122,11 +1131,11 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     } else if (ipState.mode === 'types') {
       var paintTypes = function (q) {
         var box = $('#ipGrid'); if (!box) return;
-        box.classList.remove('lst-plain');
+        box.classList.add('lst-plain');
         var qq = String(q || '').trim().toLowerCase();
         var list = S.items.filter(function (x) { return catOf(x) === ipState.cat; }).sort(byNameAr)
           .filter(function (x) { return !qq || String(x.name || '').toLowerCase().indexOf(qq) >= 0; });
-        paintList(box, list.length ? list.map(function (x) { return itemRowHtml(x, false); }).join('') : ipEmpty('مفيش صنف بالاسم ده.'));
+        paintList(box, list.length ? '<div class="cat-grid">' + list.map(typeCardHtml).join('') + '</div>' : ipEmpty('مفيش صنف بالاسم ده.'));
         wireItemRows(box);
       };
       paintTypes('');

@@ -529,3 +529,8 @@ select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.
 .pop-full .lst.lst-plain{background:transparent;border:0;border-radius:0;padding:0}
 .pop-full .cat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0;margin:0;direction:rtl;justify-content:stretch;justify-items:stretch}
 .pop-full .cat-grid .cat-card{width:100%;min-width:0;box-sizing:border-box}
+
+/* type cards inside a category: same navy squares as the categories */
+.pop-full .cat-grid .type-card{min-height:74px;justify-content:flex-start;gap:6px}
+.pop-full .cat-grid .type-card .cc-n{font-size:13px;line-height:1.3}
+.pop-full .cat-grid .type-card .cc-c{font-size:10.5px;line-height:1.35;margin-top:auto}
