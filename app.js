@@ -394,7 +394,9 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       '<button class="inp item-sel item-pick" data-pick="' + i + '" aria-label="الصنف">' + (l.name ? esc(l.name) : '— اختر الصنف —') + '</button>' +
       '</div>' +
       '<div class="line-3">' +
-      '<label class="cell"><span>الوحدة</span><button class="inp unit-in unit-pick" data-upick="' + i + '" aria-label="الوحدة">' + (l.unit ? esc(l.unit) : 'وحدة') + '</button></label>' +
+      '<label class="cell"><span>الوحدة</span>' + (!l.itemId
+        ? '<button class="inp unit-in unit-pick locked" data-upick="' + i + '" disabled aria-disabled="true" aria-label="الوحدة">اختار الصنف الأول</button>'
+        : '<button class="inp unit-in unit-pick" data-upick="' + i + '" aria-label="الوحدة">' + (l.unit ? esc(l.unit) : 'وحدة') + '</button>') + '</label>' +
       '<label class="cell"><span>الوزن</span><input class="inp num qty-in" type="number" inputmode="decimal" min="0" step="any" aria-label="الوزن" data-qty="' + i + '" value="' + esc(l.qty) + '"></label>' +
       '<label class="cell"><span>السعر</span><input class="inp num price-in" type="number" inputmode="decimal" min="0" step="any" aria-label="السعر" data-price="' + i + '" value="' + esc(l.price) + '"></label>' +
       '</div>' +

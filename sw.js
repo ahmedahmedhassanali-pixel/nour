@@ -1,5 +1,5 @@
 /* شركة النور — service worker */
-const CACHE = 'nour-v7';
+const CACHE = 'nour-v8';
 const CORE = ['./', 'index.html', 'styles.css', 'app.js', 'import.js', 'pdf.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png',
   'fonts/cairo-400-ar.woff2', 'fonts/cairo-400-lat.woff2', 'fonts/cairo-600-ar.woff2', 'fonts/cairo-600-lat.woff2',
