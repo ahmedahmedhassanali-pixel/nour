@@ -477,21 +477,21 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     var qty = r2(l.qty) > 0 ? r2(l.qty) : 1;
     var kg = lineKg(l);
     var tot = lineAmt(l);
+    var hasPrice = r2(l.price) > 0;
+    var unitTxt = (l.unit || '—') + (kg > 1 ? ' · ' + fmt(kg) + ' كجم' : '');
     return '<div class="line" data-line="' + i + '">' +
-      '<div class="line-row">' +
-      '<div class="inp item-sel item-static">' + esc(l.name) + '</div>' +
+      '<div class="ln-top">' +
+      '<div class="ln-name">' + esc(l.name) + '</div>' +
+      '<div class="ln-amt"><b class="num" data-lt="' + i + '">' + (hasPrice ? fmt(tot) : '—') + '</b><span class="ln-cur">ج.م</span></div>' +
       '</div>' +
-      '<div class="line-3">' +
-      '<label class="cell"><span>الوحدة</span><div class="inp unit-in unit-lock"><b>' + esc(l.unit || '—') + '</b>' + (kg > 1 ? '<em>' + fmt(kg) + ' كجم</em>' : '') + '</div></label>' +
-      '<label class="cell"><span>الكمية</span><div class="qty-step">' +
+      '<div class="ln-mid">' +
+      '<span class="ln-unit">' + esc(unitTxt) + '</span>' +
+      '<div class="qty-step">' +
       '<button type="button" class="qs-btn" data-qminus="' + i + '" aria-label="أقل">−</button>' +
       '<b class="num" data-qv="' + i + '">' + fmt(qty) + '</b>' +
       '<button type="button" class="qs-btn" data-qplus="' + i + '" aria-label="أكتر">+</button>' +
-      '</div></label>' +
-      '<label class="cell"><span>السعر</span><input class="inp num price-in" type="number" inputmode="decimal" min="0" step="any" aria-label="السعر" placeholder="0" data-price="' + i + '" value="' + esc(nz(l.price)) + '"></label>' +
       '</div>' +
-      '<div class="line-foot">' +
-      '<span class="line-sum"><span class="lf-lbl">الإجمالي</span><b class="num" data-lt="' + i + '">' + fmt(tot) + '</b><span class="lf-cur">ج.م</span></span>' +
+      '<label class="ln-price"><input class="num price-in" type="number" inputmode="decimal" min="0" step="any" aria-label="السعر" placeholder="السعر" data-price="' + i + '" value="' + esc(nz(l.price)) + '"></label>' +
       '<button class="icon-x sm line-del" data-rm="' + i + '" aria-label="مسح">&times;</button>' +
       '</div>' +
       '</div>';
@@ -565,7 +565,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     }
     draft.lines.forEach(function (l, i) {
       var e = $('[data-lt="' + i + '"]');
-      if (e) e.textContent = fmt(lineAmt(l));
+      if (e) e.textContent = r2(l.price) > 0 ? fmt(lineAmt(l)) : '—';
     });
   }
 
