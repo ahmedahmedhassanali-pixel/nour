@@ -12,6 +12,12 @@
   function todayStr() { var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
   function dmy(iso) { if (!iso) return ''; var p = String(iso).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : String(iso); }
   function numOr(v, d) { var n = parseFloat(String(v == null ? '' : v).replace(/[^\d.\-]/g, '')); return isFinite(n) ? n : (d || 0); }
+  function nz(v) {
+    if (v === '' || v == null) return '';
+    var n = parseFloat(String(v).replace(/[^\d.\-]/g, ''));
+    if (!isFinite(n) || n === 0) return '';
+    return v;
+  }
 
   /* ---------- tafqeet (رقم بالحروف) ---------- */
   var ONES = ['', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة'];
@@ -415,8 +421,8 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       '<label class="cell"><span>الوحدة</span>' + (!l.itemId
         ? '<button class="inp unit-in unit-pick locked" data-upick="' + i + '" disabled aria-disabled="true" aria-label="الوحدة">اختار الصنف الأول</button>'
         : '<button class="inp unit-in unit-pick" data-upick="' + i + '" aria-label="الوحدة">' + (l.unit ? esc(l.unit) : 'وحدة') + '</button>') + '</label>' +
-      '<label class="cell"><span>الوزن</span><input class="inp num qty-in" type="number" inputmode="decimal" min="0" step="any" aria-label="الوزن" data-qty="' + i + '" value="' + esc(l.qty) + '"></label>' +
-      '<label class="cell"><span>السعر</span><input class="inp num price-in" type="number" inputmode="decimal" min="0" step="any" aria-label="السعر" data-price="' + i + '" value="' + esc(l.price) + '"></label>' +
+      '<label class="cell"><span>الوزن</span><input class="inp num qty-in" type="number" inputmode="decimal" min="0" step="any" aria-label="الوزن" placeholder="0" data-qty="' + i + '" value="' + esc(nz(l.qty)) + '"></label>' +
+      '<label class="cell"><span>السعر</span><input class="inp num price-in" type="number" inputmode="decimal" min="0" step="any" aria-label="السعر" placeholder="0" data-price="' + i + '" value="' + esc(nz(l.price)) + '"></label>' +
       '</div>' +
       (!l.itemId && !S.items.length ? '<div class="tiny muted" style="margin:6px 2px">لسه مفيش أصناف — زوّد أصنافك من «المخزون» الأول.</div>' : '') +
       '<div class="line-foot">' +
@@ -449,8 +455,8 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
 
       '<div class="card">' +
       '<div class="two">' +
-      '<label class="fld"><span>الخصم</span><input class="inp num" id="fDisc" type="number" inputmode="decimal" min="0" step="any" value="' + esc(d.discount) + '" placeholder="0"></label>' +
-      '<label class="fld"><span>الشحن / النقل</span><input class="inp num" id="fShip" type="number" inputmode="decimal" min="0" step="any" value="' + esc(d.shipping) + '" placeholder="0"></label>' +
+      '<label class="fld"><span>الخصم</span><input class="inp num" id="fDisc" type="number" inputmode="decimal" min="0" step="any" value="' + esc(nz(d.discount)) + '" placeholder="0"></label>' +
+      '<label class="fld"><span>الشحن / النقل</span><input class="inp num" id="fShip" type="number" inputmode="decimal" min="0" step="any" value="' + esc(nz(d.shipping)) + '" placeholder="0"></label>' +
       '</div></div>' +
 
       '<div class="card money">' +
@@ -730,7 +736,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     var urows = function (list) {
       return list.map(function (u) {
         return '<div class="unit-row"><input class="inp u-name" type="text" value="' + esc(u.name) + '" placeholder="الوحدة">' +
-          '<input class="inp num u-kg" type="number" inputmode="decimal" min="0" step="any" value="' + esc(u.kg) + '" placeholder="كجم">' +
+          '<input class="inp num u-kg" type="number" inputmode="decimal" min="0" step="any" value="' + esc(nz(u.kg)) + '" placeholder="0">' +
           '<button class="icon-x sm" data-urm aria-label="مسح الوحدة">&times;</button></div>';
       }).join('');
     };
@@ -741,8 +747,8 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       '<button class="btn ghost wide sm" id="addUnit">+ زوّد وحدة</button></div>' +
       '<datalist id="unitList">' + UNITS.map(function (u) { return '<option value="' + u + '">'; }).join('') + '</datalist>' +
       '<div class="two">' +
-      '<label class="fld"><span>سعر البيع</span><input class="inp num" id="fSale" type="number" inputmode="decimal" min="0" step="any" value="' + esc(it.sale) + '"></label>' +
-      '<label class="fld"><span>سعر التكلفة</span><input class="inp num" id="fCost" type="number" inputmode="decimal" min="0" step="any" value="' + esc(it.cost) + '" placeholder="اختياري"></label>' +
+      '<label class="fld"><span>سعر البيع</span><input class="inp num" id="fSale" type="number" inputmode="decimal" min="0" step="any" value="' + esc(nz(it.sale)) + '" placeholder="0"></label>' +
+      '<label class="fld"><span>سعر التكلفة <em class="tiny muted">(اختياري)</em></span><input class="inp num" id="fCost" type="number" inputmode="decimal" min="0" step="any" value="' + esc(nz(it.cost)) + '" placeholder="0"></label>' +
       '</div>' +
       '<div class="sheet-actions"><button class="btn ghost" data-cancel>إلغاء</button><button class="btn" id="fSave">حفظ</button></div>' +
       (id ? '<button class="btn link danger wide" id="fDel">حذف الصنف</button>' : ''));
@@ -768,7 +774,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       var d = document.createElement('div');
       d.className = 'unit-row';
       d.innerHTML = '<input class="inp u-name" type="text" placeholder="الوحدة">' +
-        '<input class="inp num u-kg" type="number" inputmode="decimal" min="0" step="any" placeholder="كجم">' +
+        '<input class="inp num u-kg" type="number" inputmode="decimal" min="0" step="any" placeholder="0">' +
         '<button class="icon-x sm" data-urm aria-label="مسح الوحدة">&times;</button>';
       box.appendChild(d); wireUnitRows();
       var f = d.querySelector('.u-name'); if (f) f.focus();

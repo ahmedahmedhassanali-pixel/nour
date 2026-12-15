@@ -111,6 +111,7 @@ a.li:active{background:#F6FAF8}
 .inp{width:100%;font-family:inherit;font-size:16px;color:var(--green-dk);background:#F8FAFB;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;outline:none;-webkit-appearance:none;appearance:none}
 .inp:focus{border-color:#9FB4CC;background:#fff}
 .inp::placeholder{color:var(--dim);font-weight:500;opacity:1}
+.inp.num::placeholder{color:#C2CEDA;font-weight:600}
 select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2314304F' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6-6'/></svg>");background-repeat:no-repeat;background-position:left 12px center;background-size:14px;padding-left:34px}
 .inp.num{text-align:right}
 
