@@ -347,7 +347,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     v.classList.toggle('has-bar', INV_STYLE === 'b' && route.name === 'invoice');
     $('#barTitle').textContent = TITLES[route.name] || 'شركة النور';
     setTabs();
-    var fb = $('#fabNew'); if (fb) fb.classList.toggle('show', route.name !== 'invoice');
+    var fb = $('#fabNew'); if (fb) fb.classList.toggle('show', route.name === 'invoices');
     window.scrollTo(0, 0);
   }
 
