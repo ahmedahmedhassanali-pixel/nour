@@ -498,3 +498,9 @@ select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.
 .ip-bar .sheet-x{width:28px;height:28px;flex:0 0 auto;font-size:16px}
 #popWrap .pop-sheet.pop-full{padding-top:calc(18px + env(safe-area-inset-top))}
 .resume-acts{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+
+/* category cards: navy with white text */
+.cat-card{background:#16324E;border:1px solid #16324E;box-shadow:0 1px 3px rgba(9,24,40,.16)}
+.cat-card:active{background:#0F2A44;border-color:#0F2A44}
+.cat-card .cc-n{color:#fff}
+.cat-card .cc-c{color:rgba(255,255,255,.68)}
