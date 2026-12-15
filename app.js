@@ -249,6 +249,27 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
   var draft = null;
   function saveDraft() { try { localStorage.setItem(DKEY, JSON.stringify(draft)); } catch (e) { } }
   function clearDraft() { draft = null; try { localStorage.removeItem(DKEY); } catch (e) { } }
+  function draftHasContent(d) {
+    if (!d) return false;
+    if (String(d.cName || '').trim()) return true;
+    var ls = d.lines || [];
+    for (var i = 0; i < ls.length; i++) { if (String(ls[i].name || '').trim()) return true; }
+    return false;
+  }
+  function newInvoiceFlow() {
+    var d = draft;
+    if (!d) { try { d = JSON.parse(localStorage.getItem(DKEY) || 'null'); } catch (e) { d = null; } }
+    if (draftHasContent(d)) {
+      confirmSheet('عندك فاتورة لسه مكتوبة. تبدأ واحدة جديدة فاضية؟', function () {
+        clearDraft(); openInvoiceSheet('');
+      }, function () {
+        openInvoiceSheet('');
+      });
+      return;
+    }
+    clearDraft();
+    openInvoiceSheet('');
+  }
   function ensureDraft() {
     if (draft) return draft;
     try { var raw = localStorage.getItem(DKEY); if (raw) { draft = JSON.parse(raw); if (draft && draft.lines && draft.lines.length) { padLines(draft); return draft; } } } catch (e) { }
@@ -1166,7 +1187,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
   if (!location.hash) location.replace('#/invoices');
   document.addEventListener('DOMContentLoaded', function () {
     installDelegation(); render();
-    var fb0 = $('#fabNew'); if (fb0) fb0.addEventListener('click', function () { openInvoiceSheet(''); });
+    var fb0 = $('#fabNew'); if (fb0) fb0.addEventListener('click', function () { newInvoiceFlow(); });
     window.addEventListener('beforeunload', function () { if (draft) saveDraft(); });
   });
   if (document.readyState !== 'loading') { installDelegation(); render(); }
