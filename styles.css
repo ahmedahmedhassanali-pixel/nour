@@ -555,7 +555,7 @@ select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.
 .items-card .add-items{margin-top:12px}
 
 /* existing line highlight when the same item+unit is added again */
-#lines .line.dup-flash{background:#FFF6DC;box-shadow:inset 0 0 0 2px #E7C56B;border-radius:12px;transition:background .3s}
+#lines .line.dup-flash{background:#FFF6DC;box-shadow:inset 0 0 0 2px #E7C56B;border-radius:12px;margin:0 -11px;padding-left:11px;padding-right:11px;transition:background .3s}
 
 /* line delete: obvious red trash button */
 #lines .line .line-del{width:42px;height:42px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;background:#FDECEA;color:#D0342C;border:1px solid #F3CFCB;border-radius:12px;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
