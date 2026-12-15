@@ -264,10 +264,10 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
   function blankLine() { return { itemId: '', name: '', unit: '', qty: '', price: '' }; }
   function padLines(d) {
     if (!d || !d.lines) return;
-    while (d.lines.length < MIN_LINES) d.lines.push(blankLine());
+    d.lines = d.lines.filter(function (l) { return String((l && l.name) || '').trim(); });
   }
   function emptyDraft() {
-    var ls = []; for (var i = 0; i < MIN_LINES; i++) ls.push(blankLine());
+    var ls = [];
     return {
       id: '', no: S.settings.nextNo || 1, date: todayStr(), customerId: '', cName: '', cPhone: '', cArea: '',
       lines: ls, discount: '', shipping: '', paid: '', note: '', vat: false
@@ -463,7 +463,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     }
     return '<div class="line' + (String(l.name || '').trim() ? '' : ' is-empty') + '" data-line="' + i + '">' +
       '<div class="line-row">' +
-      '<button class="inp item-sel item-pick" data-pick="' + i + '" aria-label="الصنف">' + (l.name ? esc(l.name) : '— اختر الصنف —') + '</button>' +
+      '<div class="inp item-sel item-static">' + esc(l.name) + '</div>' +
       '</div>' +
       '<div class="line-3">' +
       '<label class="cell"><span>الوحدة</span>' + (!l.itemId
@@ -497,8 +497,10 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       '</div>' +
 
       '<div class="card">' +
-      '<div class="card-h"><div class="h-l"><span class="t">الأصناف</span></div><span class="tiny muted">' + d.lines.filter(function (l) { return String(l.name || '').trim(); }).length + '</span></div>' +
-      '<div id="lines">' + d.lines.map(lineHtml).join('') + '</div>' +
+      '<div class="card-h"><div class="h-l"><span class="t">الأصناف</span></div><span class="tiny muted">' + d.lines.length + '</span></div>' +
+      (d.lines.length ? '<div id="lines">' + d.lines.map(lineHtml).join('') + '</div>'
+        : '<div class="lines-empty">لسه مفيش أصناف — دوس «إضافة أصناف» تحت.</div>') +
+      '<button class="btn wide add-items" id="addItemsBtn">+ إضافة أصناف</button>' +
       '</div>' +
 
       '<div class="card">' +
@@ -566,12 +568,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     if (fcb) fcb.onclick = function () { customerPickerSheet(); };
 
     var acm = $('#addCustMini'); if (acm) acm.addEventListener('click', function () { customerSheet('', true, true); });
-    var alm = $('#addLineMini'); if (alm) alm.addEventListener('click', function () {
-      d.lines.push(blankLine()); saveDraft(); redrawForm();
-    });
-    var alw = $('#addLine'); if (alw) alw.addEventListener('click', function () {
-      d.lines.push(blankLine()); saveDraft(); redrawForm();
-    });
+    var aib = $('#addItemsBtn'); if (aib) aib.onclick = function () { itemsSheet(); };
 
     $('#saveBtn').addEventListener('click', function () { saveInvoice(false); });
     $('#savePdfBtn').addEventListener('click', function () { saveInvoice(true); });
@@ -897,97 +894,177 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
   }
   function catOf(it) { return String((it && it.cat) || '').trim() || 'أخرى'; }
 
-  function itemPickerSheet(idx) {
-    var l = draft && draft.lines[idx]; if (!l) return;
-    var inSheet2 = sheetVisible();
-    var all = S.items.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ar'); });
-    var shell = function (html) { if (inSheet2) openPop(html); else openSheet(html); };
+  var ipState = { mode: 'cats', cat: '', itemId: '' };
 
-    var choose = function (it) {
-      var hasUnits = false;
-      if (it) {
-        var pu = itemUnits(it);
-        hasUnits = pu.length > 1;
-        l.itemId = it.id; l.name = it.name;
-        l.unit = pu[0] ? pu[0].name : (it.unit || '');
-        if (!l.price) l.price = it.sale || '';
-        if (pu[0] && pu[0].kg != null) l.qty = pu[0].kg;
-        saveDraft();
-        maybeGrowLines();
-      }
-      if (inSheet2) { closePop(); if (!refreshInvoiceSheet()) openInvoiceSheet('', true); }
-      else openInvoiceSheet('', true);
-      if (hasUnits) unitPickerSheet(idx);
+  function addPickedLine(it, unitName) {
+    var pu = itemUnits(it);
+    var u = null;
+    if (unitName) { for (var i = 0; i < pu.length; i++) if (pu[i].name === unitName) { u = pu[i]; break; } }
+    if (!u) u = pu[0] || null;
+    draft.lines.push({
+      itemId: it.id, name: it.name,
+      unit: u ? u.name : (it.unit || ''),
+      qty: (u && u.kg != null && r2(u.kg) > 0) ? u.kg : 1,
+      price: r2(it.sale) > 0 ? it.sale : ''
+    });
+    saveDraft();
+  }
+
+  function itemsSheet() {
+    if (!draft) return;
+    ipState = { mode: 'cats', cat: '', itemId: '' };
+    drawItemsSheet();
+  }
+
+  function byNameAr(a, b) { return String(a.name).localeCompare(String(b.name), 'ar'); }
+  function ipEmpty(msg) { return '<div class="lst-empty">' + esc(msg) + '</div>'; }
+  function itemRowHtml(x, withCat) {
+    var n = itemUnits(x).length;
+    var meta = r2(x.sale) > 0 ? fmt(x.sale) + ' ج.م' : 'بدون سعر';
+    if (n > 1) meta += ' · ' + n + ' وحدات';
+    return '<button class="lrow" data-pick-id="' + esc(x.id) + '">' +
+      '<span class="lr-main"><span class="lr-n">' + esc(x.name) + '</span>' +
+      (withCat ? '<span class="lr-sub">' + esc(catOf(x)) + '</span>' : '') + '</span>' +
+      '<span class="lr-meta num">' + esc(meta) + '</span>' +
+      '<span class="lr-arrow">&rsaquo;</span></button>';
+  }
+
+  function drawItemsSheet() {
+    var picked = draft.lines.map(function (l, idx) { return { l: l, idx: idx }; });
+    var sumHtml = '';
+    if (picked.length) {
+      var grand = 0;
+      sumHtml = '<div class="ps-wrap">' + picked.map(function (p) {
+        var l = p.l, tot = r2(r2(l.qty) * r2(l.price)); grand = r2(grand + tot);
+        return '<div class="ps-row"><div class="ps-main"><b>' + esc(l.name) + '</b>' +
+          '<span class="ps-meta">' + [l.unit || '', r2(l.qty) ? fmt(l.qty) : '', fmt(l.price) ? '× ' + fmt(l.price) : ''].filter(Boolean).map(esc).join(' · ') + '</span></div>' +
+          '<span class="ps-tot num">' + fmt(tot) + '</span>' +
+          '<button class="icon-x sm" data-psdel="' + p.idx + '" aria-label="شيل">&times;</button></div>';
+      }).join('') + '<div class="ps-sum"><span>إجمالي الأصناف</span><b class="num">' + fmt(grand) + ' ج.م</b></div></div>';
+    }
+
+    var body = '';
+    if (ipState.mode === 'units') {
+      var it = findItem(ipState.itemId);
+      var us = itemUnits(it);
+      body = '<div class="ip-head"><div class="sheet-h">' + esc(it ? it.name : '') + '</div>' +
+        '<button class="ip-back" id="ipBack">الرجوع للأصناف</button></div>' +
+        '<div class="lst" id="ipUnits">' + us.map(function (u) {
+          return '<button class="lrow" data-unit="' + esc(u.name) + '">' +
+            '<span class="lr-main"><span class="lr-n">' + esc(u.name) + '</span></span>' +
+            '<span class="lr-meta num">' + (u.kg ? u.kg + ' كجم' : '') + '</span>' +
+            '<span class="lr-arrow">&rsaquo;</span></button>';
+        }).join('') + '</div>';
+    } else if (ipState.mode === 'types') {
+      body = '<div class="ip-head"><div class="sheet-h">' + esc(ipState.cat) + '</div>' +
+        '<button class="ip-back" id="ipBack">الرجوع لكل الأقسام</button></div>' +
+        '<input class="inp" id="ipSearch" placeholder="دوّر في ' + esc(ipState.cat) + '" autocomplete="off" style="margin-top:10px">' +
+        '<div class="lst" id="ipGrid" style="margin-top:6px"></div>';
+    } else {
+      body = '<input class="inp" id="ipSearch" placeholder="دوّر على صنف أو قسم" autocomplete="off">' +
+        '<div class="lst" id="ipGrid" style="margin-top:6px"></div>';
+    }
+
+    openPop('<div class="ip-sheet">' +
+      '<div class="ip-title"><span>أضف أصناف</span>' + (picked.length ? '<span class="badge">' + picked.length + ' صنف</span>' : '') + '</div>' +
+      sumHtml + '<div class="ip-body">' + body + '</div>' +
+      (picked.length ? '<button class="btn wide ip-done" id="ipDone">تم — رجوع للفاتورة</button>' : '') + '</div>');
+
+    var sheetEl = document.querySelector('#popWrap .pop-sheet');
+    if (sheetEl) sheetEl.classList.add('sheet-tall');
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-psdel]'), function (b) {
+      b.onclick = function () {
+        draft.lines.splice(+b.getAttribute('data-psdel'), 1);
+        saveDraft(); drawItemsSheet();
+      };
+    });
+
+    var bk = $('#ipBack');
+    if (bk) bk.onclick = function () {
+      ipState = { mode: ipState.mode === 'units' ? 'types' : 'cats', cat: ipState.cat, itemId: '' };
+      if (ipState.mode === 'cats') ipState.cat = '';
+      drawItemsSheet();
     };
 
-    var itemTile = function (x) {
-      var n = itemUnits(x).length;
-      return '<button class="tile" data-pick-id="' + esc(x.id) + '">' +
-        '<span class="tl-n">' + esc(x.name) + '</span>' +
-        '<span class="tl-foot">' +
-        '<span class="tl-p num">' + (r2(x.sale) > 0 ? fmt(x.sale) + ' <em>ج.م</em>' : '<span class="tl-none">بدون سعر</span>') + '</span>' +
-        '<span class="badge">' + esc(unitsLabel(n)) + '</span>' +
-        '</span></button>';
-    };
-    var wireItems = function (box) {
+    var done = $('#ipDone');
+    if (done) done.onclick = function () { closePop(); if (!refreshInvoiceSheet()) openInvoiceSheet('', true); };
+
+    function wireItemRows(box) {
+      if (!box) return;
       Array.prototype.forEach.call(box.querySelectorAll('[data-pick-id]'), function (b) {
-        b.onclick = function () { choose(findItem(b.getAttribute('data-pick-id'))); };
+        b.onclick = function () { pickItem(findItem(b.getAttribute('data-pick-id'))); };
       });
-    };
+    }
+    function paintList(box, html) { if (!box) return; box.innerHTML = html; }
 
-    var level2 = function (cat) {
-      var list = all.filter(function (x) { return catOf(x) === cat; });
-      shell('<div class="sheet-h">' + esc(cat) + '</div>' +
-        '<button class="ip-back" id="ipBack"><span class="ip-back-ic">&rsaquo;</span> الرجوع لكل الأقسام</button>' +
-        '<div id="ipBox"><div class="tile-grid">' + list.map(itemTile).join('') + '</div></div>');
-      var box = $('#ipBox'); if (box) wireItems(box);
-      var bk = $('#ipBack'); if (bk) bk.onclick = function () { level1(''); };
-    };
-
-    var level1 = function () {
-      shell('<div class="sheet-h">اختر الصنف</div>' +
-        '<input class="inp" id="ipSearch" placeholder="دوّر على صنف أو قسم" autocomplete="off">' +
-        '<div id="ipBox" style="margin-top:10px"></div>');
-      var paint = function (query) {
-        var box = $('#ipBox'); if (!box) return;
-        var qq = String(query || '').trim().toLowerCase();
+    if (ipState.mode === 'cats') {
+      var paintCats = function (q) {
+        var box = $('#ipGrid'); if (!box) return;
+        var qq = String(q || '').trim().toLowerCase();
+        var all = S.items.slice().sort(byNameAr);
         if (qq) {
           var hits = all.filter(function (x) {
             return String(x.name || '').toLowerCase().indexOf(qq) >= 0 || catOf(x).toLowerCase().indexOf(qq) >= 0;
           });
-          box.innerHTML = hits.length
-            ? '<div class="tile-grid">' + hits.map(itemTile).join('') + '</div>'
-            : '<div class="empty-s" style="color:#1B3A5A">مفيش صنف بالاسم ده.</div>';
-          wireItems(box);
+          paintList(box, hits.length ? hits.map(function (x) { return itemRowHtml(x, true); }).join('') : ipEmpty('مفيش صنف بالاسم ده.'));
+          wireItemRows(box);
           return;
         }
-        if (!all.length) {
-          box.innerHTML = '<div class="empty-s" style="color:#1B3A5A">لسه مفيش أصناف — زوّد أصنافك من «المخزون» الأول.</div>';
-          return;
-        }
+        if (!all.length) { paintList(box, ipEmpty('لسه مفيش أصناف — زوّد أصنافك من «المخزون» الأول.')); return; }
         var cats = [];
         all.forEach(function (x) { var c = catOf(x); if (cats.indexOf(c) < 0) cats.push(c); });
-        box.innerHTML = '<div class="tile-grid">' + cats.map(function (c) {
+        paintList(box, cats.map(function (c) {
           var n = all.filter(function (x) { return catOf(x) === c; }).length;
-          return '<button class="tile cat" data-cat="' + esc(c) + '">' +
-            '<span class="tl-n">' + esc(c) + '</span>' +
-            '<span class="tl-foot"><span class="badge">' + esc(typesLabel(n)) + '</span><span class="tl-arrow">&rsaquo;</span></span>' +
-            '</button>';
-        }).join('') + '</div>';
+          return '<button class="lrow" data-cat="' + esc(c) + '">' +
+            '<span class="lr-main"><span class="lr-n">' + esc(c) + '</span></span>' +
+            '<span class="lr-meta">' + esc(typesLabel(n)) + '</span>' +
+            '<span class="lr-arrow">&rsaquo;</span></button>';
+        }).join(''));
         Array.prototype.forEach.call(box.querySelectorAll('[data-cat]'), function (b) {
-          b.onclick = function () {
-            var c = b.getAttribute('data-cat');
-            var list = all.filter(function (x) { return catOf(x) === c; });
-            if (list.length === 1) choose(list[0]);
-            else level2(c);
-          };
+          b.onclick = function () { openCat(b.getAttribute('data-cat')); };
         });
       };
-      paint('');
-      var se = $('#ipSearch'); if (se) se.addEventListener('input', function () { paint(this.value); });
-    };
+      paintCats('');
+      var se = $('#ipSearch'); if (se) se.addEventListener('input', function () { paintCats(this.value); });
+    } else if (ipState.mode === 'types') {
+      var paintTypes = function (q) {
+        var box = $('#ipGrid'); if (!box) return;
+        var qq = String(q || '').trim().toLowerCase();
+        var list = S.items.filter(function (x) { return catOf(x) === ipState.cat; }).sort(byNameAr)
+          .filter(function (x) { return !qq || String(x.name || '').toLowerCase().indexOf(qq) >= 0; });
+        paintList(box, list.length ? list.map(function (x) { return itemRowHtml(x, false); }).join('') : ipEmpty('مفيش صنف بالاسم ده.'));
+        wireItemRows(box);
+      };
+      paintTypes('');
+      var ts = $('#ipSearch'); if (ts) ts.addEventListener('input', function () { paintTypes(this.value); });
+    } else if (ipState.mode === 'units') {
+      Array.prototype.forEach.call(document.querySelectorAll('[data-unit]'), function (b) {
+        b.onclick = function () {
+          var it = findItem(ipState.itemId);
+          if (it) addPickedLine(it, b.getAttribute('data-unit'));
+          ipState = { mode: 'cats', cat: '', itemId: '' };
+          drawItemsSheet();
+          toast('اتضاف ✓');
+        };
+      });
+    }
 
-    level1();
+    function openCat(cat) {
+      var list = S.items.filter(function (x) { return catOf(x) === cat; });
+      if (list.length === 1) { pickItem(list[0]); return; }
+      ipState = { mode: 'types', cat: cat, itemId: '' };
+      drawItemsSheet();
+    }
+    function pickItem(it) {
+      if (!it) return;
+      var pu = itemUnits(it);
+      if (pu.length > 1) { ipState = { mode: 'units', cat: ipState.cat, itemId: it.id }; drawItemsSheet(); return; }
+      addPickedLine(it, '');
+      ipState = { mode: 'cats', cat: '', itemId: '' };
+      drawItemsSheet();
+      toast('اتضاف ✓');
+    }
   }
 
   function customerPickerSheet() {
@@ -1274,15 +1351,11 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
 
     view.addEventListener('click', function (e) {
       if (!invSheetOpen || !draft) return;
-      var pk = e.target.closest('[data-pick]');
-      if (pk) { itemPickerSheet(+pk.getAttribute('data-pick')); return; }
       var upk = e.target.closest('[data-upick]');
       if (upk) { unitPickerSheet(+upk.getAttribute('data-upick')); return; }
       var rm = e.target.closest('[data-rm]'); if (!rm) return;
       var i = +rm.getAttribute('data-rm');
-      if (draft.lines.length > MIN_LINES) draft.lines.splice(i, 1);
-      else draft.lines[i] = blankLine();
-      padLines(draft);
+      draft.lines.splice(i, 1);
       saveDraft(); redrawForm();
     });
   }
