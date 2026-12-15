@@ -464,7 +464,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       try { history.replaceState(null, '', '#/invoices'); } catch (e) { }
       route = { name: 'invoices', id: '' };
       renderBase();
-    }, function () { reopenInvoiceSheet(); }, { title: 'حذف الفاتورة؟', yes: 'حذف الفاتورة', no: 'رجوع' });
+    }, function () { reopenInvoiceSheet(); }, { title: 'مسح الفاتورة؟', yes: 'مسح الفاتورة', no: 'رجوع' });
   }
   function setTabs() {
     var map = { invoices: 'invoices', invoice: 'invoices', data: 'data', more: 'more' };
@@ -587,8 +587,9 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       '<div class="actions">' +
       '<button class="btn wide" id="saveBtn">حفظ الفاتورة</button>' +
       '<button class="btn ghost wide" id="savePdfBtn">حفظ واعمل PDF</button>' +
-      '<button class="btn link" id="clearBtn">مسح الفاتورة والبدء من جديد</button>' +
-      (d.id ? '<button class="btn link danger wide" id="delInvBtn">حذف الفاتورة</button>' : '') +
+      (d.id
+        ? '<button class="btn danger solid wide" id="delInvBtn">مسح الفاتورة</button>'
+        : '<button class="btn danger solid wide" id="clearBtn">مسح الفاتورة</button>') +
       '</div>';
   }
 
@@ -633,8 +634,8 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
 
     $('#saveBtn').addEventListener('click', function () { saveInvoice(false); });
     $('#savePdfBtn').addEventListener('click', function () { saveInvoice(true); });
-    $('#clearBtn').addEventListener('click', function () {
-      confirmSheet('اللي كتبته في الفاتورة دي هيتشال، وتبدأ فاتورة جديدة من الأول.', function () { clearDraft(); toast('مسحناها'); openInvoiceSheet(''); }, function () { reopenInvoiceSheet(); }, { title: 'إلغاء الفاتورة؟', yes: 'إلغاء الفاتورة', no: 'رجوع' });
+    var cb = $('#clearBtn'); if (cb) cb.addEventListener('click', function () {
+      confirmSheet('اللي كتبته في الفاتورة دي هيتشال، وتبدأ فاتورة جديدة من الأول.', function () { clearDraft(); toast('مسحناها'); openInvoiceSheet(''); }, function () { reopenInvoiceSheet(); }, { title: 'مسح الفاتورة؟', yes: 'مسح الفاتورة', no: 'رجوع' });
     });
     var dv = $('#delInvBtn'); if (dv) dv.addEventListener('click', function () { confirmDeleteInvoice(); });
   }
@@ -989,6 +990,17 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     var u = null;
     if (unitName) { for (var i = 0; i < pu.length; i++) if (pu[i].name === unitName) { u = pu[i]; break; } }
     if (!u) u = pu[0] || null;
+    var uName = u ? u.name : (it.unit || '');
+    /* نفس الصنف بنفس الوحدة = تزوّد كمية السطر الموجود، مش سطر جديد */
+    for (var j = 0; j < draft.lines.length; j++) {
+      var L = draft.lines[j];
+      if (L && L.itemId && L.itemId === it.id && String(L.unit || '').trim() === String(uName || '').trim()) {
+        L.qty = (Number(L.qty) || 0) + 1;
+        if (!(r2(L.price) > 0) && r2(it.sale) > 0) L.price = it.sale;
+        saveDraft();
+        return;
+      }
+    }
     draft.lines.push({
       itemId: it.id, name: it.name,
       unit: u ? u.name : (it.unit || ''),
@@ -1049,16 +1061,16 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     if (ipState.mode === 'units') {
       var it = findItem(ipState.itemId);
       var us = itemUnits(it);
-      body = '<div class="ip-head"><div class="sheet-h">' + esc(it ? it.name : '') + '</div>' +
-        '<button class="ip-back" id="ipBack">الرجوع للأصناف</button></div>' +
+      body = '<div class="ip-head"><button class="ip-back" id="ipBack">الرجوع للأصناف</button></div>' +
+        '<div class="ip-name">' + esc(it ? it.name : '') + '</div>' +
         '<div class="lst lst-plain" id="ipUnits"><div class="cat-grid">' + us.map(function (u) {
           return '<button class="cat-card type-card" data-unit="' + esc(u.name) + '">' +
             '<span class="cc-n">' + esc(u.name) + '</span>' +
             '<span class="cc-c">' + (u.kg ? u.kg + ' كجم' : '') + '</span></button>';
         }).join('') + '</div></div>';
     } else if (ipState.mode === 'types') {
-      body = '<div class="ip-head"><div class="sheet-h">' + esc(ipState.cat) + '</div>' +
-        '<button class="ip-back" id="ipBack">الرجوع لكل الأقسام</button></div>' +
+      body = '<div class="ip-head"><button class="ip-back" id="ipBack">الرجوع لكل الأقسام</button></div>' +
+        '<div class="ip-name">' + esc(ipState.cat) + '</div>' +
         '<input class="inp" id="ipSearch" placeholder="دوّر في ' + esc(ipState.cat) + '" autocomplete="off" style="margin-top:10px">' +
         '<div class="lst" id="ipGrid" style="margin-top:6px"></div>';
     } else {

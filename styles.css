@@ -534,3 +534,11 @@ select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.
 .pop-full .cat-grid .type-card{min-height:74px;justify-content:flex-start;gap:6px}
 .pop-full .cat-grid .type-card .cc-n{font-size:13px;line-height:1.3}
 .pop-full .cat-grid .type-card .cc-c{font-size:10.5px;line-height:1.35;margin-top:auto}
+
+/* sub-step title: always full, wraps instead of getting cut */
+.ip-name{font-size:16.5px;font-weight:800;color:var(--green-dk);line-height:1.45;margin:10px 0 12px;white-space:normal;overflow:visible;text-overflow:clip;word-break:break-word}
+.ip-head{margin:0 0 2px}
+
+/* destructive button: solid red */
+.btn.danger.solid{background:var(--red);color:#fff;border:1px solid var(--red);box-shadow:0 4px 14px rgba(208,52,44,.22)}
+.btn.danger.solid:active{background:#B92C25;border-color:#B92C25}
