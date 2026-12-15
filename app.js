@@ -516,7 +516,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       '<div class="card">' +
       '<div class="card-h"><div class="h-l"><span class="t">الأصناف</span></div><span class="tiny muted">' + d.lines.length + '</span></div>' +
       (d.lines.length ? '<div id="lines">' + d.lines.map(lineHtml).join('') + '</div>' : '') +
-      '<button class="btn wide add-items" id="addItemsBtn">+ إضافة أصناف</button>' +
+      '<button class="btn wide add-items" id="addItemsBtn"><span>إضافة صنف</span><span class="ai-plus">+</span></button>' +
       '</div>' +
 
       '<div class="card">' +
@@ -988,7 +988,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     }
 
     openPop('<div class="ip-sheet">' +
-      '<div class="ip-title"><span>أضف أصناف</span>' + (picked.length ? '<span class="badge">' + picked.length + ' صنف</span>' : '') + '</div>' +
+      '<div class="ip-title"><span>إضافة صنف</span>' + (picked.length ? '<span class="badge">' + picked.length + ' صنف</span>' : '') + '</div>' +
       sumHtml + '<div class="ip-body">' + body + '</div>' +
       (picked.length ? '<button class="btn wide ip-done" id="ipDone">تم — رجوع للفاتورة</button>' : '') + '</div>');
 
