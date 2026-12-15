@@ -929,7 +929,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     draft.lines.push({
       itemId: it.id, name: it.name,
       unit: u ? u.name : (it.unit || ''),
-      qty: (u && u.kg != null && r2(u.kg) > 0) ? u.kg : 1,
+      qty: 1,
       price: r2(it.sale) > 0 ? it.sale : ''
     });
     saveDraft();
@@ -961,9 +961,11 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       var grand = 0;
       sumHtml = '<div class="ps-wrap">' + picked.map(function (p) {
         var l = p.l, tot = r2(r2(l.qty) * r2(l.price)); grand = r2(grand + tot);
+        var hasPrice = r2(l.price) > 0;
+        var metaTxt = [l.unit || '', fmt(r2(l.qty) || 1) + (hasPrice ? ' × ' + fmt(l.price) : ' · بدون سعر')].filter(Boolean).join(' · ');
         return '<div class="ps-row"><div class="ps-main"><b>' + esc(l.name) + '</b>' +
-          '<span class="ps-meta">' + [l.unit || '', r2(l.qty) ? fmt(l.qty) : '', fmt(l.price) ? '× ' + fmt(l.price) : ''].filter(Boolean).map(esc).join(' · ') + '</span></div>' +
-          '<span class="ps-tot num">' + fmt(tot) + '</span>' +
+          '<span class="ps-meta">' + esc(metaTxt) + '</span></div>' +
+          '<span class="ps-tot num">' + (hasPrice ? fmt(tot) : '—') + '</span>' +
           '<button class="icon-x sm" data-psdel="' + p.idx + '" aria-label="شيل">&times;</button></div>';
       }).join('') + '<div class="ps-sum"><span>إجمالي الأصناف</span><b class="num">' + fmt(grand) + ' ج.م</b></div></div>';
     }
@@ -998,12 +1000,18 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     var sheetEl = document.querySelector('#popWrap .pop-sheet');
     if (sheetEl) sheetEl.classList.add('sheet-tall');
 
-    Array.prototype.forEach.call(document.querySelectorAll('[data-psdel]'), function (b) {
-      b.onclick = function () {
-        draft.lines.splice(+b.getAttribute('data-psdel'), 1);
+    var pw = document.getElementById('popWrap');
+    if (pw && !pw._psdelBound) {
+      pw._psdelBound = true;
+      pw.addEventListener('click', function (e) {
+        var t = e.target;
+        while (t && t !== pw && !(t.getAttribute && t.getAttribute('data-psdel') !== null)) t = t.parentNode;
+        if (!t || t === pw) return;
+        e.preventDefault(); e.stopPropagation();
+        draft.lines.splice(+t.getAttribute('data-psdel'), 1);
         saveDraft(); drawItemsSheet();
-      };
-    });
+      }, true);
+    }
 
     var bk = $('#ipBack');
     if (bk) bk.onclick = function () {
@@ -1039,13 +1047,12 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
         if (!all.length) { paintList(box, ipEmpty('لسه مفيش أصناف — زوّد أصنافك من «المخزون» الأول.')); return; }
         var cats = [];
         all.forEach(function (x) { var c = catOf(x); if (cats.indexOf(c) < 0) cats.push(c); });
-        paintList(box, cats.map(function (c) {
+        paintList(box, '<div class="cat-grid">' + cats.map(function (c) {
           var n = all.filter(function (x) { return catOf(x) === c; }).length;
-          return '<button class="lrow" data-cat="' + esc(c) + '">' +
-            '<span class="lr-main"><span class="lr-n">' + esc(c) + '</span></span>' +
-            '<span class="lr-meta">' + esc(typesLabel(n)) + '</span>' +
-            '<span class="lr-arrow">&rsaquo;</span></button>';
-        }).join(''));
+          return '<button class="cat-card" data-cat="' + esc(c) + '">' +
+            '<span class="cc-n">' + esc(c) + '</span>' +
+            '<span class="cc-c">' + esc(typesLabel(n)) + '</span></button>';
+        }).join('') + '</div>');
         Array.prototype.forEach.call(box.querySelectorAll('[data-cat]'), function (b) {
           b.onclick = function () { openCat(b.getAttribute('data-cat')); };
         });

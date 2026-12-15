@@ -416,3 +416,11 @@ select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.
 .lr-arrow{flex:0 0 auto;font-size:17px;line-height:1;color:#C2CEDA;margin-top:-2px}
 .lst-empty{padding:18px 4px;font-size:13px;font-weight:600;color:#5C7288}
 .chip.draft{background:#EEF3F8;color:#5C7C99}
+
+/* categories: two clean cards per row */
+.cat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:4px 0 2px}
+.cat-card{display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:80px;background:#fff;border:1px solid #E5EDF4;border-radius:16px;padding:14px;font-family:inherit;text-align:right;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 1px 2px rgba(16,40,64,.05)}
+.cat-card:active{background:#F6FAFD;border-color:#D6E3EE}
+.cc-n{font-size:15px;font-weight:800;color:var(--green-dk);line-height:1.3;word-break:break-word}
+.cc-c{font-size:11.5px;font-weight:600;color:#94A5B5}
+.ps-row .icon-x.sm{width:30px;height:30px;font-size:15px;border-radius:10px}
