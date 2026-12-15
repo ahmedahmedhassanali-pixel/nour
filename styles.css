@@ -181,6 +181,8 @@ select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.
 .rem-chip{font-size:13px;font-weight:700;padding:4px 10px;border-radius:20px;background:var(--ok-fill);color:#fff}
 .rem-chip.part{background:var(--yellow);color:var(--yellow-ink)}
 .rem-chip.no{background:var(--red-bg);color:var(--red)}
+.rem-row.due .rem-lbl{color:var(--red);font-weight:700}
+.rem-chip.due{background:transparent;color:var(--red);font-size:16px;padding:0;font-weight:800}
 
 /* invoice view */
 .inv-top{display:flex;justify-content:space-between;align-items:flex-start}

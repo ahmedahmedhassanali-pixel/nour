@@ -443,7 +443,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       '<div class="trow big"><span>الإجمالي</span><b class="num" id="tTotal">' + fmt(t.total) + '</b></div>' +
       '<label class="fld paid"><span>المدفوع <em class="tiny muted">(فاضي = مدفوعة)</em></span>' +
       '<input class="inp num" id="paidInp" type="number" inputmode="decimal" min="0" step="any" value="' + esc(paidVal) + '" placeholder="' + fmt(t.total) + '"></label>' +
-      '<div class="rem-row"><span class="tiny muted">المتبقي</span><span class="rem-chip ' + (t.rem <= 0 ? 'ok' : (t.paid > 0 ? 'part' : 'no')) + '" id="remOut">' + (t.rem <= 0 ? 'مدفوعة بالكامل' : fmt(t.rem) + ' ج.م') + '</span></div>' +
+      '<div class="rem-row' + (t.rem > 0 ? ' due' : '') + '"><span class="tiny rem-lbl">المتبقي</span><span class="rem-chip ' + (t.rem <= 0 ? 'ok' : 'due') + '" id="remOut">' + (t.rem <= 0 ? 'مدفوعة بالكامل' : fmt(t.rem) + ' ج.م') + '</span></div>' +
       '</div>' +
 
       '<div class="card"><label class="fld"><span>ملاحظات (اختياري)</span><input class="inp" id="fNote" value="' + esc(d.note) + '" placeholder="مثال: التسليم بعد أسبوع"></label></div>' +
@@ -467,7 +467,9 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     if ((el = $('#paidInp'))) el.placeholder = fmt(t.total);
     if ((el = $('#remOut'))) {
       el.textContent = t.rem <= 0 ? 'مدفوعة بالكامل' : fmt(t.rem) + ' ج.م';
-      el.className = 'rem-chip ' + (t.rem <= 0 ? 'ok' : (t.paid > 0 ? 'part' : 'no'));
+      el.className = 'rem-chip ' + (t.rem <= 0 ? 'ok' : 'due');
+      var rr = el.parentNode;
+      if (rr && rr.classList) rr.classList.toggle('due', t.rem > 0);
     }
     draft.lines.forEach(function (l, i) {
       var e = $('[data-lt="' + i + '"]');
