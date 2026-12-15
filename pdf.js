@@ -58,7 +58,7 @@
     '.p-thead>div,.p-trow>div{padding:10px 7px}' +
     '.c1{width:34px;flex:0 0 auto;text-align:center}' +
     '.c2{flex:1 1 auto;min-width:0;padding-right:10px!important}' +
-    '.c3{width:100px;flex:0 0 auto;text-align:center}' +
+    '.c3{width:124px;flex:0 0 auto;text-align:center;white-space:nowrap}' +
     '.c4{width:68px;flex:0 0 auto;text-align:center}' +
     '.c5{width:92px;flex:0 0 auto;text-align:center}' +
     '.c6{width:106px;flex:0 0 auto;text-align:center}' +
@@ -168,14 +168,23 @@
       '<div class="c5">سعر الوحدة</div><div class="c6">الإجمالي</div></div>';
   }
 
+  function lineKgP(l) {
+    if (!l || l.kg == null || l.kg === '') return 1;
+    var k = B.r2(l.kg);
+    return k > 0 ? k : 1;
+  }
+  function lineAmtP(l) { return B.r2(B.r2(l.qty) * lineKgP(l) * B.r2(l.price)); }
+
   function rowHtml(l, i) {
+    var kg = lineKgP(l);
+    var unitTxt = (l.unit || '') + (kg > 1 ? ' · ' + B.fmt(kg) + ' كجم' : '');
     return '<div class="p-trow' + (i % 2 ? ' alt' : '') + '">' +
       '<div class="c1 num">' + (i + 1) + '</div>' +
       '<div class="c2 nm">' + esc(l.name || '') + '</div>' +
-      '<div class="c3">' + esc(l.unit || '') + '</div>' +
+      '<div class="c3">' + esc(unitTxt) + '</div>' +
       '<div class="c4 num">' + B.fmt(l.qty) + '</div>' +
       '<div class="c5 num">' + B.fmt(l.price) + '</div>' +
-      '<div class="c6 num b">' + B.fmt(B.r2(l.qty * l.price)) + '</div></div>';
+      '<div class="c6 num b">' + B.fmt(lineAmtP(l)) + '</div></div>';
   }
 
   function bottomHtml(inv, st) {
