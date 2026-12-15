@@ -367,7 +367,16 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
   }
   function ensureDraft() {
     if (draft) return draft;
-    try { var raw = localStorage.getItem(DKEY); if (raw) { draft = JSON.parse(raw); if (draft && draft.lines && draft.lines.length) { mergeDupLines(draft.lines); padLines(draft); return draft; } } } catch (e) { }
+    try {
+      var raw = localStorage.getItem(DKEY);
+      if (raw) {
+        draft = JSON.parse(raw);
+        if (draft && typeof draft === 'object') {
+          if (draft.lines) { mergeDupLines(draft.lines); padLines(draft); }
+          return draft;
+        }
+      }
+    } catch (e) { }
     draft = emptyDraft(); saveDraft(); return draft;
   }
   function draftFromInvoice(id) {
@@ -385,6 +394,21 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     saveDraft(); return draft;
   }
   function draftTotals(d) { return invTotals({ lines: d.lines, discount: d.discount, shipping: d.shipping, paid: d.paid, vat: d.vat }); }
+
+  /* ---------- آخر شاشة — البرنامج يفتح على نفس المكان ---------- */
+  var UIKEY = 'bebo_ui_v1';
+  function readUI() {
+    try { var u = JSON.parse(localStorage.getItem(UIKEY) || 'null'); return (u && u.name) ? u : null; } catch (e) { return null; }
+  }
+  function saveUI(patch) {
+    try {
+      var u = readUI() || { name: 'invoices', id: '' };
+      for (var k in patch) { if (Object.prototype.hasOwnProperty.call(patch, k)) u[k] = patch[k]; }
+      u.at = Date.now();
+      localStorage.setItem(UIKEY, JSON.stringify(u));
+    } catch (e) { }
+  }
+  function clearUI() { try { localStorage.removeItem(UIKEY); } catch (e) { } }
 
   /* ---------- router ---------- */
   var route = { name: 'invoices', id: '' };
@@ -419,6 +443,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     setTabs();
     var fb = $('#fabNew'); if (fb) fb.classList.toggle('show', route.name === 'invoices');
     window.scrollTo(0, 0);
+    saveUI({ name: route.name, id: route.id || '', sheet: !!invSheetOpen, sheetId: (invSheetOpen && draft && draft.id) ? draft.id : '', dataTab: ui.dataTab });
   }
 
   /* ---------- invoice sheet ---------- */
@@ -438,6 +463,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     wireNew();
     var cx = $('#closeInvSheet'); if (cx) cx.onclick = function () { closeInvoiceSheet(); };
     var fb = $('#fabNew'); if (fb) fb.classList.remove('show');
+    saveUI({ name: 'invoices', id: '', sheet: true, sheetId: draft && draft.id ? draft.id : '', dataTab: ui.dataTab });
   }
   function refreshInvoiceSheet() {
     var w = $('#sheetWrap'); if (!w || !invSheetOpen) return false;
@@ -1549,11 +1575,37 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
 
   /* ---------- init ---------- */
   if (!SHOW_PAID_BADGE) document.documentElement.classList.add('no-paid-badge');
-  if (!location.hash) location.replace('#/invoices');
-  document.addEventListener('DOMContentLoaded', function () {
-    installDelegation(); render();
+
+  function resumeTarget() {
+    var u = readUI();
+    if (!u) return null;
+    if (u.dataTab === 'customers' || u.dataTab === 'items') ui.dataTab = u.dataTab;
+    if (u.name === 'invoice' && (!u.id || !findInv(u.id))) { u.name = 'invoices'; u.id = ''; }
+    if (u.sheet && u.sheetId && !findInv(u.sheetId)) u.sheet = false;
+    if (u.name === 'invoices' && !u.sheet) return null;
+    return u;
+  }
+  var RESUME = resumeTarget();
+  if (!RESUME && !location.hash) location.replace('#/invoices');
+
+  function startApp() {
+    installDelegation();
+    if (RESUME && RESUME.sheet) {
+      try { history.replaceState(null, '', '#/invoices'); } catch (e) { }
+      route = { name: 'invoices', id: '' };
+      renderBase();
+      openInvoiceSheet(RESUME.sheetId || '', !RESUME.sheetId);
+    } else if (RESUME && RESUME.name !== 'invoices') {
+      try { history.replaceState(null, '', '#/' + RESUME.name + (RESUME.id ? '/' + RESUME.id : '')); } catch (e) { }
+      render();
+    } else {
+      render();
+    }
     var fb0 = $('#fabNew'); if (fb0) fb0.addEventListener('click', function () { newInvoiceFlow(); });
     window.addEventListener('beforeunload', function () { if (draft) saveDraft(); });
-  });
-  if (document.readyState !== 'loading') { installDelegation(); render(); }
+  }
+  var started = false;
+  function bootOnce() { if (started) return; started = true; startApp(); }
+  document.addEventListener('DOMContentLoaded', bootOnce);
+  if (document.readyState !== 'loading') bootOnce();
 })();
