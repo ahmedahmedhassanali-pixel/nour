@@ -852,11 +852,9 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     var l = draft && draft.lines[idx]; if (!l) return;
     var items = S.items.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ar'); });
     var body = items.length
-      ? '<div class="tile-grid">' + items.map(function (x) {
-        return '<button class="tile" data-pick-id="' + esc(x.id) + '">' +
-          '<span class="tl-n">' + esc(x.name) + '</span>' +
-          (x.sale ? '<span class="tl-p num">' + fmt(x.sale) + ' <em>ج.م</em></span>' : '') +
-          '</button>';
+      ? '<div class="pick-list">' + items.map(function (x) {
+        return '<button class="pick-row" data-pick-id="' + esc(x.id) + '"><span class="pr-n">' + esc(x.name) + '</span>' +
+          '<span class="pr-p num">' + fmt(x.sale) + ' <em>ج.م</em></span></button>';
       }).join('') + '</div>'
       : '<div class="empty-s" style="color:#1B3A5A">لسه مفيش أصناف — زوّد أصنافك من «المخزون» الأول.</div>';
     var inSheet2 = sheetVisible();
@@ -865,10 +863,8 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     Array.prototype.forEach.call(document.querySelectorAll('[data-pick-id]'), function (b) {
       b.onclick = function () {
         var it = findItem(b.getAttribute('data-pick-id'));
-        var hasUnits = false;
         if (it) {
           var pu = itemUnits(it);
-          hasUnits = pu.length > 1;
           l.itemId = it.id; l.name = it.name;
           l.unit = pu[0] ? pu[0].name : (it.unit || '');
           if (!l.price) l.price = it.sale || '';
@@ -878,7 +874,6 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
         }
         if (inSheet2) { closePop(); if (!refreshInvoiceSheet()) openInvoiceSheet('', true); }
         else openInvoiceSheet('', true);
-        if (hasUnits) unitPickerSheet(idx);
       };
     });
   }
