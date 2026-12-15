@@ -458,7 +458,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       '<span class="inv-sheet-acts">' +
       '<button class="inv-close" id="closeInvSheet" aria-label="قفل">&times;</button></span></div>' +
       '<div id="invSheetBody">' + newView() + '</div>', true);
-    var sh = w.querySelector('.sheet'); if (sh) sh.classList.add('sheet-full');
+    var sh = w.querySelector('.sheet'); if (sh) { sh.classList.add('sheet-full'); sh.classList.add('inv-ui'); }
     invSheetOpen = true;
     wireNew();
     var cx = $('#closeInvSheet'); if (cx) cx.onclick = function () { closeInvoiceSheet(); };
