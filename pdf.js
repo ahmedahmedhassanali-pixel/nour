@@ -14,7 +14,11 @@
     'font-family:Cairo,"Noto Kufi Arabic",Tahoma,sans-serif;direction:rtl;display:flex;flex-direction:column;position:relative}' +
 
     /* ---- header ---- */
-    '.pg-head{background:#14304F;color:#fff;padding:24px 30px 22px;display:flex;align-items:center;justify-content:space-between;position:relative}' +
+    '.pg-head{background:#14304F;color:#fff;padding:22px 30px 16px;display:flex;flex-direction:column;align-items:stretch;position:relative}' +
+    '.pg-head-row{display:flex;align-items:center;justify-content:space-between;gap:20px}' +
+    '.pg-legal-strip{margin-top:12px;padding-top:9px;border-top:1px solid rgba(255,255,255,.16);display:flex;align-items:center;flex-wrap:wrap;gap:7px;font-size:10px;color:rgba(255,255,255,.78)}' +
+    '.pg-legal-strip .ldot{color:rgba(255,255,255,.35);font-size:11px}' +
+    '.pg-legal-strip .lname{font-weight:700;color:rgba(255,255,255,.92)}' +
     '.pg-head:after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:#C9A227}' +
     '.pg-brand{display:flex;align-items:center;gap:16px;flex:0 0 auto}' +
     '.pg-logo{width:54px;height:54px;flex:0 0 auto}' +
@@ -22,6 +26,7 @@
     '.pg-btxt{flex:0 0 auto;padding-right:2px}' +
     '.pg-name{font-size:25px;font-weight:700;line-height:1.25;white-space:nowrap}' +
     '.pg-tag{font-size:12px;color:rgba(255,255,255,.8);margin-top:4px;white-space:nowrap}' +
+    '.pg-legal{font-size:9px;color:rgba(255,255,255,.55);margin-top:4px;white-space:nowrap;letter-spacing:.3px}' +
     '.pg-meta{text-align:left;min-width:200px;flex:0 0 auto;padding-left:2px}' +
     '.pg-kicker{font-size:12px;font-weight:600;color:rgba(255,255,255,.78)}' +
     '.pg-no{font-size:25px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums;direction:ltr;text-align:left}' +
@@ -85,6 +90,8 @@
     '.pg-foot{margin-top:auto;border-top:1px solid #E3E9F0;padding:11px 30px 13px;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#14304F}' +
     '.pg-foot .fr{display:flex;flex-direction:column;gap:2px}' +
     '.pg-foot .fb{color:#0F2A44;font-weight:700;font-size:11.5px}' +
+    '.pg-foot .fl2{font-size:10px;color:#5A6B7C}' +
+    '.pg-foot .fl3{font-size:10px;color:#14304F}' +
     '.pg-foot .fl{font-variant-numeric:tabular-nums}' +
     '.num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;display:inline-block}';
 
@@ -107,15 +114,31 @@
     return { cls: 'no', txt: 'غير مدفوعة' };
   }
 
+  function legalStrip(st) {
+    var bits = [];
+    if (st.bizLegal) bits.push('<b class="lname">' + esc(st.bizLegal) + '</b>');
+    if (st.bizCR) bits.push('س.ت <span class="num">' + esc(st.bizCR) + '</span>');
+    if (st.bizTax) bits.push('س.ض <span class="num">' + esc(st.bizTax) + '</span>');
+    var addr = st.bizAddrLegal || st.bizAddr || '';
+    if (addr) bits.push(esc(addr));
+    var ph = st.bizPhone2 || st.bizPhone || '';
+    if (ph) bits.push('<span class="num">' + esc(ph) + '</span>');
+    if (!bits.length) return '';
+    return '<div class="pg-legal-strip">' + bits.join('<span class="ldot">·</span>') + '</div>';
+  }
+
   function headHtml(inv, st) {
     var t = B.invTotals(inv), s = statusOf(t);
     return '<div class="pg-head">' +
+      '<div class="pg-head-row">' +
       '<div class="pg-brand"><div class="pg-logo">' + LOGO + '</div>' +
-      '<div class="pg-btxt"><div class="pg-name">' + esc(st.bizName || 'شركة النور') + '</div></div></div>' +
+      '<div class="pg-btxt"><div class="pg-name">' + esc(st.bizName || 'شركة النور') + '</div>' +
+      (st.bizLegalEn ? '<div class="pg-legal">' + esc(st.bizLegalEn) + '</div>' : '') + '</div></div>' +
       '<div class="pg-meta"><div class="pg-kicker">فاتورة</div>' +
       '<div class="pg-no">#' + esc(String(inv.no || '')) + '</div>' +
       '<div class="pg-date">' + esc(B.dmy(inv.date)) + '</div>' +
       '<div class="pg-chip ' + s.cls + '">' + s.txt + '</div></div>' +
+      '</div>' + legalStrip(st) +
       '</div>';
   }
 
@@ -179,8 +202,10 @@
 
   function footHtml(st, page, total) {
     var l1 = [];
-    if (st.bizPhone) l1.push('<span class="num">' + esc(st.bizPhone) + '</span>');
-    if (st.bizAddr) l1.push(esc(st.bizAddr));
+    var ph1 = st.bizPhone2 || st.bizPhone || '';
+    if (ph1) l1.push('<span class="num">' + esc(ph1) + '</span>');
+    var addr = st.bizAddrLegal || st.bizAddr || '';
+    if (addr) l1.push(esc(addr));
     return '<div class="pg-foot">' +
       '<div class="fr"><span class="fb">' + esc(st.bizName || 'شركة النور') + '</span>' +
       (l1.length ? '<span>' + l1.join(' · ') + '</span>' : '') + '</div>' +

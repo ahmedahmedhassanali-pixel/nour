@@ -64,7 +64,7 @@
   /* ---------- state ---------- */
   var KEY = 'nour_v1', DKEY = 'nour_draft_v1';
   var ui = { search: '', dataTab: 'items' };
-  function defaults() { return { items: [], customers: [], invoices: [], settings: { bizName: 'شركة النور', bizPhone: '', bizAddr: '', nextNo: 1, lastBackup: '', sound: true } }; }
+  function defaults() { return { items: [], customers: [], invoices: [], settings: { bizName: 'شركة النور', bizPhone: '01142608041', bizAddr: '٣ ش العدل، المرج الغربية، القاهرة', nextNo: 1, lastBackup: '', sound: true, bizLegal: 'شركة النور لتوريد خامات ومنتجات البوليستر والفيبرجلاس', bizLegalEn: 'AL NOOR COMPANY FOR POLYESTER & FIBERGLASS', bizTax: '291353355', bizCR: '24672', bizPhone2: '01111255531', bizAddrLegal: '٣ ش العدل، المرج الغربية، القاهرة' } }; }
   function load() {
     try {
       var raw = localStorage.getItem(KEY), base = defaults();
