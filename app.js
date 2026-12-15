@@ -523,8 +523,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
 
       '<div class="card">' +
       '<div class="card-h"><div class="h-l"><span class="t">الأصناف</span></div><span class="tiny muted">' + d.lines.length + '</span></div>' +
-      (d.lines.length ? '<div id="lines">' + d.lines.map(lineHtml).join('') + '</div>'
-        : '<div class="lines-empty">لسه مفيش أصناف — دوس «إضافة أصناف» تحت.</div>') +
+      (d.lines.length ? '<div id="lines">' + d.lines.map(lineHtml).join('') + '</div>' : '') +
       '<button class="btn wide add-items" id="addItemsBtn">+ إضافة أصناف</button>' +
       '</div>' +
 
