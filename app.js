@@ -321,8 +321,8 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       '<button class="btn ghost wide" id="rsFresh">امسحها وابدأ جديدة</button>' +
       '</div>');
     var a = $('#rsResume'), b = $('#rsFresh');
-    if (a) a.onclick = function () { closeSheet(); onResume(); };
-    if (b) b.onclick = function () { closeSheet(); onFresh(); };
+    if (a) a.onclick = function () { onResume(); };
+    if (b) b.onclick = function () { onFresh(); };
   }
   function newInvoiceFlow() {
     var mem = draft;
