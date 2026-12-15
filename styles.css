@@ -144,6 +144,8 @@ select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.
 .unit-row .u-kg{flex:0 0 82px;height:42px;padding:6px 8px;font-size:15px;text-align:center}
 .unit-row .icon-x.sm{width:34px;height:34px;font-size:16px;border-radius:10px}
 .btn.sm{padding:9px 12px;font-size:14px}
+.cust-pick{display:block;text-align:right;height:46px;cursor:pointer;font-weight:600}
+.cust-pick:active{background:#EFF4F9}
 .pick-list{max-height:250px;overflow:auto;border:1px solid var(--line);border-radius:14px}
 .pick-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:0;border-bottom:1px solid var(--line);background:#fff;padding:12px 14px;font-family:inherit;font-size:15px;cursor:pointer;text-align:right}
 .pick-row:last-child{border-bottom:0}

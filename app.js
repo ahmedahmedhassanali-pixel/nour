@@ -341,7 +341,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     confirmSheet('تحذف الفاتورة رقم ' + no + '؟ مش هينفع ترجع تاني.', function () {
       S.invoices = S.invoices.filter(function (x) { return x.id !== id; });
       save(); clearDraft(); toast('اتحذفت');
-      invSheetOpen = false;
+      invSheetOpen = false; closeSheet(true);
       try { history.replaceState(null, '', '#/invoices'); } catch (e) { }
       route = { name: 'invoices', id: '' };
       renderBase();
@@ -438,7 +438,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
 
       '<div class="card">' +
       '<div class="card-h"><div class="h-l"><span class="t">العميل</span></div><button class="ic-add cust-add" id="addCustMini" aria-label="إضافة عميل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.5" cy="8" r="3.3"/><path d="M4 19.4c0-3 2.5-5 5.5-5 1.4 0 2.6.4 3.6 1.2"/><path d="M18.5 7.5v6M15.5 10.5h6"/></svg></button></div>' +
-      '<select class="inp" id="fCust">' + custOpts + '</select>' +
+      '<button class="inp cust-pick" id="fCustBtn" type="button">' + (d.cName ? esc(d.cName) : '— اختر العميل —') + '</button>' +
       ((d.cPhone || d.cArea) ? '<div class="cust-line tiny muted">' + [d.cPhone ? showPhone(d.cPhone) : '', d.cArea].filter(Boolean).map(esc).join(' · ') + '</div>' : '') +
       '</div>' +
 
@@ -508,15 +508,10 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     var fde = $('#fDate'); if (fde) fde.addEventListener('change', function () { d.date = this.value || todayStr(); saveDraft(); });
     var fno = $('#fNo'); if (fno) fno.addEventListener('input', function () { d.no = this.value; saveDraft(); });
 
-    $('#fCust').addEventListener('change', function () {
-      var c = findCust(this.value);
-      d.customerId = this.value;
-      if (c) { d.cName = c.name; d.cPhone = c.phone || ''; d.cArea = c.area || ''; }
-      else { d.cName = ''; d.cPhone = ''; d.cArea = ''; }
-      saveDraft(); redrawForm();
-    });
+    var fcb = $('#fCustBtn');
+    if (fcb) fcb.onclick = function () { customerPickerSheet(); };
 
-    var acm = $('#addCustMini'); if (acm) acm.addEventListener('click', function () { customerSheet('', true); });
+    var acm = $('#addCustMini'); if (acm) acm.addEventListener('click', function () { customerSheet('', true, true); });
     var alm = $('#addLineMini'); if (alm) alm.addEventListener('click', function () {
       d.lines.push(blankLine()); saveDraft(); redrawForm();
     });
@@ -755,7 +750,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       var nm = $('#fName').value.trim() || it.name;
       confirmSheet('تحذف الصنف «' + nm + '»؟', function () {
         S.items = S.items.filter(function (x) { return x.id !== id; });
-        save(); render(); toast('اتحذف');
+        save(); closeSheet(true); render(); toast('اتحذف');
       }, function () { itemSheet(id); });
     };
     var wireUnitRows = function () {
@@ -857,22 +852,62 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     });
   }
 
-  function customerSheet(id, pickAfter) {
+  function customerPickerSheet() {
+    if (!draft) return;
+    var inSheet = sheetVisible();
+    var head = '<div class="sheet-h">اختر العميل</div>' +
+      '<input class="inp" id="cpSearch" placeholder="دوّر بالاسم أو التليفون" autocomplete="off">' +
+      '<div class="pick-list" id="cpList" style="margin-top:10px"></div>' +
+      '<button class="btn ghost wide" id="cpNew" style="margin-top:10px">+ عميل جديد</button>';
+    if (inSheet) openPop(head); else openSheet(head);
+    var paint = function (q) {
+      q = String(q || '').trim().toLowerCase();
+      var list = S.customers.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ar'); })
+        .filter(function (c) {
+          return !q || String(c.name || '').toLowerCase().indexOf(q) >= 0 ||
+            String(c.phone || '').indexOf(q) >= 0 || String(c.area || '').toLowerCase().indexOf(q) >= 0;
+        });
+      var box = $('#cpList'); if (!box) return;
+      box.innerHTML = list.length ? list.map(function (c) {
+        return '<button class="pick-row" data-cpid="' + esc(c.id) + '"><span class="pr-n">' + esc(c.name) + '</span>' +
+          '<span class="pr-p num">' + esc(showPhone(c.phone) || c.area || '') + '</span></button>';
+      }).join('') : '<div class="empty-s" style="color:#1B3A5A">مفيش عميل بالاسم ده.</div>';
+      Array.prototype.forEach.call(box.querySelectorAll('[data-cpid]'), function (b) {
+        b.onclick = function () {
+          var c = findCust(b.getAttribute('data-cpid'));
+          if (c) {
+            draft.customerId = c.id; draft.cName = c.name;
+            draft.cPhone = c.phone || ''; draft.cArea = c.area || '';
+            saveDraft();
+          }
+          if (inSheet) { closePop(); if (!refreshInvoiceSheet()) openInvoiceSheet('', true); }
+          else { closeSheet(); render(); }
+        };
+      });
+    };
+    paint('');
+    var se = $('#cpSearch'); if (se) se.addEventListener('input', function () { paint(this.value); });
+    var nb = $('#cpNew'); if (nb) nb.onclick = function () { if (inSheet) closePop(); customerSheet('', true, true); };
+  }
+
+  function customerSheet(id, pickAfter, asPop) {
     var c = id ? findCust(id) : { id: '', name: '', phone: '', area: '', note: '' };
     if (!c) return;
-    openSheet('<div class="sheet-h">' + (id ? 'تعديل عميل' : 'عميل جديد') + '</div>' +
+    var inPop = !!asPop;
+    var cform = '<div class="sheet-h">' + (id ? 'تعديل عميل' : 'عميل جديد') + '</div>' +
       '<label class="fld"><span>الاسم</span><input class="inp" id="cName" value="' + esc(c.name) + '" placeholder="شركة النور للبوليستر"></label>' +
       '<label class="fld"><span>التليفون</span><input class="inp num" id="cPhone" type="tel" inputmode="tel" value="' + esc(showPhone(c.phone)) + '" placeholder="01xxxxxxxxx"></label>' +
       '<label class="fld"><span>المنطقة</span><input class="inp" id="cArea" value="' + esc(c.area) + '" placeholder="المرج - القاهرة"></label>' +
       '<label class="fld"><span>ملاحظات</span><input class="inp" id="cNote" value="' + esc(c.note) + '" placeholder="اختياري"></label>' +
       '<div class="sheet-actions"><button class="btn ghost" data-cancel>إلغاء</button><button class="btn" id="cSave">حفظ</button></div>' +
-      (id ? '<button class="btn link danger wide" id="cDel">حذف العميل</button>' : ''));
+      ((id && !inPop) ? '<button class="btn link danger wide" id="cDel">حذف العميل</button>' : '');
+    if (inPop) openPop(cform); else openSheet(cform);
     if (id) $('#cDel').onclick = function () {
       var nm = $('#cName').value.trim() || c.name;
       confirmSheet('تحذف العميل «' + nm + '»؟ الفواتير القديمة مش هتتأثر.', function () {
         S.customers = S.customers.filter(function (x) { return x.id !== id; });
-        save(); render(); toast('اتحذف');
-      }, function () { customerSheet(id, pickAfter); });
+        save(); closeSheet(true); render(); toast('اتحذف');
+      }, function () { customerSheet(id, pickAfter, inPop); });
     };
     $('#cSave').onclick = function () {
       var name = $('#cName').value.trim();
@@ -884,12 +919,18 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       save();
       if (pickAfter && draft) {
         draft.customerId = saved.id; draft.cName = saved.name; draft.cPhone = saved.phone; draft.cArea = saved.area; saveDraft();
-        openInvoiceSheet('', true); toast('اتحفظ ✓'); return;
+        if (inPop) { closePop(); if (!refreshInvoiceSheet()) openInvoiceSheet('', true); }
+        else openInvoiceSheet('', true);
+        toast('اتحفظ ✓'); return;
       }
+      if (inPop) { closePop(); render(); toast('اتحفظ ✓'); return; }
       closeSheet();
       render(); toast('اتحفظ ✓');
     };
-    $('[data-cancel]').onclick = function () { if (pickAfter && draft) { openInvoiceSheet('', true); } else { closeSheet(); } };
+    $('[data-cancel]').onclick = function () {
+      if (inPop) { closePop(); if (pickAfter && draft) refreshInvoiceSheet(); return; }
+      if (pickAfter && draft) { openInvoiceSheet('', true); } else { closeSheet(); }
+    };
   }
 
   /* ---------- more / settings / backup ---------- */
