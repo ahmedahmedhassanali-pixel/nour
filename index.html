@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="شركة النور">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="build" content="nour-v10">
+<meta name="build" content="nour-v11">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
@@ -37,22 +37,35 @@ if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
       .then(function (rs) { return Promise.all(rs.map(function (r) { r.unregister(); })); })
       .then(function () { location.replace(location.pathname + '?u=' + Date.now()); });
   };
-  window.beboCheckUpdate = function (manual) {
-    return fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+  var readBuild = function () {
+    var a = fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.json(); })
-      .then(function (j) {
-        if (j && j.build && j.build !== BUILD) {
-          if (sessionStorage.getItem(RK) === j.build) return;
-          sessionStorage.setItem(RK, j.build);
+      .then(function (j) { return (j && j.build) || ''; })
+      .catch(function () { return ''; });
+    var b = fetch('index.html?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.text(); })
+      .then(function (t) { var m = /name="build"\s+content="([^"]+)"/.exec(t); return m ? m[1] : ''; })
+      .catch(function () { return ''; });
+    return Promise.all([a, b]);
+  };
+  window.beboCheckUpdate = function (manual) {
+    return readBuild().then(function (v) {
+      var fresh = [v[0], v[1]].filter(function (x) { return x && x !== BUILD; });
+      if (fresh.length) {
+        var last = Number(sessionStorage.getItem('bebo.lastTry') || 0);
+        if (Date.now() - last > 45000) {
+          sessionStorage.setItem('bebo.lastTry', String(Date.now()));
           return hardRefresh();
         }
-        return navigator.serviceWorker.getRegistrations()
-          .then(function (rs) { return Promise.all(rs.map(function (r) { return r.update().catch(function () {}); })); })
-          .then(function () { if (manual && window.__bebotoast) window.__bebotoast('أحدث نسخة ✓'); });
-      })
-      .catch(function () { if (manual && window.__bebotoast) window.__bebotoast('محتاج نت عشان أتأكد من التحديث'); });
+      }
+      return navigator.serviceWorker.getRegistrations()
+        .then(function (rs) { return Promise.all(rs.map(function (r) { return r.update().catch(function () {}); })); })
+        .then(function () { if (manual && window.__bebotoast) window.__bebotoast('أحدث نسخة ✓'); });
+    }).catch(function () { if (manual && window.__bebotoast) window.__bebotoast('محتاج نت عشان أتأكد من التحديث'); });
   };
   window.beboCheckUpdate(false);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) window.beboCheckUpdate(false); });
+  setInterval(function () { if (!document.hidden) window.beboCheckUpdate(false); }, 120000);
 }
 </script>
 </head>
