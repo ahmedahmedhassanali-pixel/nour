@@ -239,13 +239,13 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     }
   }
   function popVisible() { var p = $('#popWrap'); return !!(p && !p.hidden); }
-  function openPop(html) {
+  function openPop(html, noX) {
     var p = $('#popWrap'); if (!p) return null;
     var tst = $('#toast'); if (tst) { tst.classList.remove('show'); tst.hidden = true; }
     p.hidden = false;
-    p.innerHTML = '<div class="pop-bg"></div><div class="pop-sheet">' +
-      '<div class="sheet-xrow"><button class="sheet-x" id="popX" aria-label="قفل">&times;</button></div>' + html + '</div>';
-    p.querySelector('#popX').addEventListener('click', function () { closePop(); });
+    p.innerHTML = '<div class="pop-bg"></div><div class="pop-sheet' + (noX ? ' pop-plain' : '') + '">' +
+      (noX ? '' : '<div class="sheet-xrow"><button class="sheet-x" id="popX" aria-label="قفل">&times;</button></div>') + html + '</div>';
+    var px = p.querySelector('#popX'); if (px) px.addEventListener('click', function () { closePop(); });
     requestAnimationFrame(function () { p.classList.add('open'); });
     return p;
   }
@@ -258,10 +258,21 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     if (popVisible()) { closePop(); sheetPushed = false; return; }
     if (sheetVisible()) { sheetPushed = false; closeSheet(true); invSheetOpen = false; render(); }
   });
-  function confirmSheet(text, onYes, onCancel) {
-    var html = '<div class="sheet-h">' + esc(text) + '</div>' +
-      '<div class="sheet-actions"><button class="btn ghost" data-cancel>إلغاء</button><button class="btn danger" id="cfYes">أيوة</button></div>';
-    if (sheetVisible()) openPop(html); else openSheet(html);
+  function confirmSheet(text, onYes, onCancel, opts) {
+    opts = opts || {};
+    var title = opts.title || text;
+    var sub = opts.title ? text : (opts.sub || '');
+    var yes = opts.yes || 'أيوة';
+    var no = opts.no || 'رجوع';
+    var html = '<div class="cf">' +
+      '<div class="cf-ic' + (opts.ok ? ' ok' : '') + '">' + (opts.ok ? '&#10003;' : '!') + '</div>' +
+      '<div class="cf-t">' + esc(title) + '</div>' +
+      (sub ? '<div class="cf-s">' + esc(sub) + '</div>' : '') +
+      '<div class="cf-acts">' +
+      '<button class="btn ' + (opts.ok ? '' : 'danger') + ' wide" id="cfYes">' + esc(yes) + '</button>' +
+      '<button class="btn ghost wide" data-cancel>' + esc(no) + '</button>' +
+      '</div></div>';
+    if (sheetVisible()) openPop(html, true); else openSheet(html, true);
     $('#cfYes').onclick = function () { closeTop(true); onYes(); };
     $('[data-cancel]').onclick = function () { closeTop(true); if (onCancel) onCancel(); };
   }
@@ -404,14 +415,12 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     if (!draft) ensureDraft();
     var w = openSheet('<div class="inv-sheet-h"><span class="sheet-h">' + (draft.id ? (draft.draft ? 'مسودة — لسه ما اتحفظتش' : 'تعديل فاتورة رقم ' + esc(String(draft.no))) : 'فاتورة جديدة') + '</span>' +
       '<span class="inv-sheet-acts">' +
-      (draft.id ? '<button class="inv-del" id="delInvTop" aria-label="حذف الفاتورة">&times;</button>' : '') +
       '<button class="inv-close" id="closeInvSheet" aria-label="قفل">&times;</button></span></div>' +
       '<div id="invSheetBody">' + newView() + '</div>', true);
     var sh = w.querySelector('.sheet'); if (sh) sh.classList.add('sheet-full');
     invSheetOpen = true;
     wireNew();
     var cx = $('#closeInvSheet'); if (cx) cx.onclick = function () { closeInvoiceSheet(); };
-    var dt = $('#delInvTop'); if (dt) dt.onclick = function () { confirmDeleteInvoice(); };
     var fb = $('#fabNew'); if (fb) fb.classList.remove('show');
   }
   function refreshInvoiceSheet() {
@@ -438,14 +447,14 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
   function confirmDeleteInvoice() {
     if (!draft || !draft.id) return;
     var id = draft.id, no = draft.no;
-    confirmSheet('تحذف الفاتورة رقم ' + no + '؟ مش هينفع ترجع تاني.', function () {
+    confirmSheet('الفاتورة رقم ' + no + ' هتتشال من السجل ومش هينفع ترجع تاني.', function () {
       S.invoices = S.invoices.filter(function (x) { return x.id !== id; });
       save(); clearDraft(); toast('اتحذفت');
       invSheetOpen = false; closeSheet(true);
       try { history.replaceState(null, '', '#/invoices'); } catch (e) { }
       route = { name: 'invoices', id: '' };
       renderBase();
-    }, function () { reopenInvoiceSheet(); });
+    }, function () { reopenInvoiceSheet(); }, { title: 'حذف الفاتورة؟', yes: 'حذف الفاتورة', no: 'رجوع' });
   }
   function setTabs() {
     var map = { invoices: 'invoices', invoice: 'invoices', data: 'data', more: 'more' };
@@ -569,6 +578,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       '<button class="btn wide" id="saveBtn">حفظ الفاتورة</button>' +
       '<button class="btn ghost wide" id="savePdfBtn">حفظ واعمل PDF</button>' +
       '<button class="btn link" id="clearBtn">مسح الفاتورة والبدء من جديد</button>' +
+      (d.id ? '<button class="btn link danger wide" id="delInvBtn">حذف الفاتورة</button>' : '') +
       '</div>';
   }
 
@@ -614,8 +624,9 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     $('#saveBtn').addEventListener('click', function () { saveInvoice(false); });
     $('#savePdfBtn').addEventListener('click', function () { saveInvoice(true); });
     $('#clearBtn').addEventListener('click', function () {
-      confirmSheet('تمسح الفاتورة اللي بتكتبها وتبدأ من جديد؟', function () { clearDraft(); toast('مسحناها'); openInvoiceSheet(''); }, function () { reopenInvoiceSheet(); });
+      confirmSheet('اللي كتبته في الفاتورة دي هيتشال، وتبدأ فاتورة جديدة من الأول.', function () { clearDraft(); toast('مسحناها'); openInvoiceSheet(''); }, function () { reopenInvoiceSheet(); }, { title: 'إلغاء الفاتورة؟', yes: 'إلغاء الفاتورة', no: 'رجوع' });
     });
+    var dv = $('#delInvBtn'); if (dv) dv.addEventListener('click', function () { confirmDeleteInvoice(); });
   }
 
   function saveInvoice(goPdf) {
