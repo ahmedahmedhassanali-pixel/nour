@@ -395,7 +395,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       '<button class="inp item-sel item-pick" data-pick="' + i + '" aria-label="الصنف">' + (l.name ? esc(l.name) : '— اختر الصنف —') + '</button>' +
       '</div>' +
       '<div class="line-3">' +
-      '<label class="cell"><span>الوحدة</span><select class="inp unit-in" data-unit="' + i + '" aria-label="الوحدة">' + uOpts + '</select></label>' +
+      '<label class="cell"><span>الوحدة</span><button class="inp unit-in unit-pick" data-upick="' + i + '" aria-label="الوحدة">' + (l.unit ? esc(l.unit) : 'وحدة') + '</button></label>' +
       '<label class="cell"><span>الوزن</span><input class="inp num qty-in" type="number" inputmode="decimal" min="0" step="any" aria-label="الوزن" data-qty="' + i + '" value="' + esc(l.qty) + '"></label>' +
       '<label class="cell"><span>السعر</span><input class="inp num price-in" type="number" inputmode="decimal" min="0" step="any" aria-label="السعر" data-price="' + i + '" value="' + esc(l.price) + '"></label>' +
       '</div>' +
@@ -758,6 +758,33 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     $('[data-cancel]').onclick = closeSheet;
   }
 
+  function unitPickerSheet(idx) {
+    var l = draft && draft.lines[idx]; if (!l) return;
+    var it = l.itemId ? findItem(l.itemId) : null;
+    var us = itemUnits(it);
+    var body;
+    if (us.length) {
+      body = '<div class="pick-list">' + us.map(function (u) {
+        return '<button class="pick-row" data-upick-name="' + esc(u.name) + '"><span class="pr-n">' + esc(u.name) + '</span>' +
+          '<span class="pr-p num">' + (u.kg ? u.kg + ' كجم' : '') + '</span></button>';
+      }).join('') + '</div>';
+    } else {
+      body = '<div class="empty-s" style="color:#1B3A5A">الصنف ده مش متسجل له وحدات. زوّدها من «المخزون».</div>';
+    }
+    openSheet('<div class="sheet-h">وحدة الصنف</div>' + body);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-upick-name]'), function (b) {
+      b.onclick = function () {
+        var nm = b.getAttribute('data-upick-name');
+        l.unit = nm;
+        var kg = unitKg(it, nm);
+        if (kg != null) l.qty = kg;
+        saveDraft();
+        maybeGrowLines();
+        openInvoiceSheet('', true);
+      };
+    });
+  }
+
   function itemPickerSheet(idx) {
     var l = draft && draft.lines[idx]; if (!l) return;
     var items = S.items.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ar'); });
@@ -1024,6 +1051,8 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       if (!invSheetOpen || !draft) return;
       var pk = e.target.closest('[data-pick]');
       if (pk) { itemPickerSheet(+pk.getAttribute('data-pick')); return; }
+      var upk = e.target.closest('[data-upick]');
+      if (upk) { unitPickerSheet(+upk.getAttribute('data-upick')); return; }
       var rm = e.target.closest('[data-rm]'); if (!rm) return;
       var i = +rm.getAttribute('data-rm');
       if (draft.lines.length > MIN_LINES) draft.lines.splice(i, 1);

@@ -157,7 +157,8 @@ select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.
 .line-3 .cell{flex:1 1 0;min-width:0}
 .line-3 .cell>span{text-align:center}
 .line-3 .cell .inp{width:100%;text-align:center;padding:9px 4px;font-size:15px;height:44px}
-.line-3 .unit-in{padding-left:26px;font-size:14px}
+.line-3 .unit-in{padding-left:6px;font-size:14px;cursor:pointer;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.line-3 .unit-pick{background:#fff;border:1.5px solid var(--line);text-align:center}
 .cell>span{font-size:11.5px;color:var(--muted);text-align:center;line-height:1.15;font-weight:700}
 .cell .qty-in{width:60px;text-align:center;padding:9px 4px;font-size:15px}
 .cell .price-in{width:80px;text-align:center;padding:9px 4px;font-size:15px}
