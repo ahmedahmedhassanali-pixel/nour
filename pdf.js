@@ -16,15 +16,17 @@
     /* ---- header ---- */
     '.pg-head{background:#14304F;color:#fff;padding:22px 30px 16px;display:flex;flex-direction:column;align-items:stretch;position:relative}' +
     '.pg-head-row{display:flex;align-items:center;justify-content:space-between;gap:20px}' +
-    '.pg-legal-strip{margin-top:12px;padding-top:9px;border-top:1px solid rgba(255,255,255,.16);display:flex;align-items:center;flex-wrap:wrap;gap:7px;font-size:10px;color:rgba(255,255,255,.78)}' +
-    '.pg-legal-strip .ldot{color:rgba(255,255,255,.35);font-size:11px}' +
+    '.pg-legal-strip{margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.26);display:flex;align-items:center;flex-wrap:wrap;gap:9px;font-size:11.5px;color:rgba(255,255,255,.93);font-weight:600}' +
+    '.pg-legal-strip .num{color:#fff;font-weight:800}' +
+    '.pg-legal-strip .ph{margin-right:auto;display:inline-flex;align-items:center;gap:5px;padding:3px 11px;border-radius:999px;background:rgba(255,255,255,.12)}' +
+    '.pg-legal-strip .ldot{color:rgba(255,255,255,.5);font-size:13px}' +
     '.pg-legal-strip .lname{font-weight:700;color:rgba(255,255,255,.92)}' +
     '.pg-head:after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:#C9A227}' +
-    '.pg-brand{display:flex;align-items:center;gap:16px;flex:0 0 auto}' +
+    '.pg-brand{display:flex;align-items:center;gap:16px;flex:1 1 auto;min-width:0}' +
     '.pg-logo{width:54px;height:54px;flex:0 0 auto}' +
     '.pg-logo img,.slogo img{width:100%;height:100%;object-fit:contain;display:block}' +
-    '.pg-btxt{flex:0 0 auto;padding-right:2px}' +
-    '.pg-name{font-size:25px;font-weight:700;line-height:1.25;white-space:nowrap}' +
+    '.pg-btxt{flex:1 1 auto;min-width:0;padding-right:2px}' +
+    '.pg-name{font-size:23px;font-weight:700;line-height:1.28;white-space:normal;max-width:430px}' +
     '.pg-tag{font-size:12px;color:rgba(255,255,255,.8);margin-top:4px;white-space:nowrap}' +
     '.pg-legal{font-size:9px;color:rgba(255,255,255,.55);margin-top:4px;white-space:nowrap;letter-spacing:.3px}' +
     '.pg-meta{text-align:left;min-width:200px;flex:0 0 auto;padding-left:2px}' +
@@ -116,13 +118,12 @@
 
   function legalStrip(st) {
     var bits = [];
-    if (st.bizLegal) bits.push('<b class="lname">' + esc(st.bizLegal) + '</b>');
     if (st.bizCR) bits.push('س.ت <span class="num">' + esc(st.bizCR) + '</span>');
     if (st.bizTax) bits.push('س.ض <span class="num">' + esc(st.bizTax) + '</span>');
     var addr = st.bizAddrLegal || st.bizAddr || '';
     if (addr) bits.push(esc(addr));
     var ph = st.bizPhone2 || st.bizPhone || '';
-    if (ph) bits.push('<span class="num">' + esc(ph) + '</span>');
+    if (ph) bits.push('<span class="ph">موبايل <b class="num">' + esc(ph) + '</b></span>');
     if (!bits.length) return '';
     return '<div class="pg-legal-strip">' + bits.join('<span class="ldot">·</span>') + '</div>';
   }
@@ -132,7 +133,7 @@
     return '<div class="pg-head">' +
       '<div class="pg-head-row">' +
       '<div class="pg-brand"><div class="pg-logo">' + LOGO + '</div>' +
-      '<div class="pg-btxt"><div class="pg-name">' + esc(st.bizName || 'شركة النور') + '</div>' +
+      '<div class="pg-btxt"><div class="pg-name">' + esc(st.bizLegal || st.bizName || 'شركة النور') + '</div>' +
       (st.bizLegalEn ? '<div class="pg-legal">' + esc(st.bizLegalEn) + '</div>' : '') + '</div></div>' +
       '<div class="pg-meta"><div class="pg-kicker">فاتورة</div>' +
       '<div class="pg-no">#' + esc(String(inv.no || '')) + '</div>' +
@@ -216,8 +217,7 @@
     var addr = st.bizAddrLegal || st.bizAddr || '';
     if (addr) l1.push(esc(addr));
     return '<div class="pg-foot">' +
-      '<div class="fr"><span class="fb">' + esc(st.bizName || 'شركة النور') + '</span>' +
-      (l1.length ? '<span>' + l1.join(' · ') + '</span>' : '') + '</div>' +
+      '<div class="fr">' + (l1.length ? '<span>' + l1.join(' · ') + '</span>' : '') + '</div>' +
       '<div class="fl">صفحة ' + page + ' من ' + total + '</div>' +
       '</div>';
   }
