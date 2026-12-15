@@ -210,10 +210,17 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
   }
 
   /* ---------- draft ---------- */
+  var MIN_LINES = 5;
+  function blankLine() { return { itemId: '', name: '', unit: '', qty: '', price: '' }; }
+  function padLines(d) {
+    if (!d || !d.lines) return;
+    while (d.lines.length < MIN_LINES) d.lines.push(blankLine());
+  }
   function emptyDraft() {
+    var ls = []; for (var i = 0; i < MIN_LINES; i++) ls.push(blankLine());
     return {
       id: '', no: S.settings.nextNo || 1, date: todayStr(), customerId: '', cName: '', cPhone: '', cArea: '',
-      lines: [{ itemId: '', name: '', unit: '', qty: 1, price: '' }], discount: '', shipping: '', paid: '', note: '', vat: false
+      lines: ls, discount: '', shipping: '', paid: '', note: '', vat: false
     };
   }
   var draft = null;
@@ -221,7 +228,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
   function clearDraft() { draft = null; try { localStorage.removeItem(DKEY); } catch (e) { } }
   function ensureDraft() {
     if (draft) return draft;
-    try { var raw = localStorage.getItem(DKEY); if (raw) { draft = JSON.parse(raw); if (draft && draft.lines && draft.lines.length) return draft; } } catch (e) { }
+    try { var raw = localStorage.getItem(DKEY); if (raw) { draft = JSON.parse(raw); if (draft && draft.lines && draft.lines.length) { padLines(draft); return draft; } } } catch (e) { }
     draft = emptyDraft(); saveDraft(); return draft;
   }
   function draftFromInvoice(id) {
@@ -233,6 +240,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       lines: (inv.lines || []).map(function (l) { var it = S.items.filter(function (x) { return x.name === l.name; })[0]; return { itemId: it ? it.id : '', name: l.name, unit: l.unit, qty: l.qty, price: l.price }; }),
       discount: inv.discount || '', shipping: inv.shipping || '', paid: inv.paid, note: inv.note || ''
     };
+    padLines(draft);
     saveDraft(); return draft;
   }
   function draftTotals(d) { return invTotals({ lines: d.lines, discount: d.discount, shipping: d.shipping, paid: d.paid, vat: d.vat }); }
@@ -302,6 +310,12 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     return true;
   }
   function redrawForm() { if (!refreshInvoiceSheet()) render(); }
+  function maybeGrowLines() {
+    if (!draft) return false;
+    var last = draft.lines[draft.lines.length - 1];
+    if (last && String(last.name || '').trim()) { draft.lines.push(blankLine()); saveDraft(); return true; }
+    return false;
+  }
   function reopenInvoiceSheet() { openInvoiceSheet('', true); }
   function closeInvoiceSheet() { invSheetOpen = false; closeSheet(); render(); }
   function confirmDeleteInvoice() {
@@ -410,9 +424,8 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       '</div>' +
 
       '<div class="card">' +
-      '<div class="card-h"><div class="h-l"><span class="t">الأصناف</span></div><span class="tiny muted">' + d.lines.length + '</span></div>' +
+      '<div class="card-h"><div class="h-l"><span class="t">الأصناف</span></div><span class="tiny muted">' + d.lines.filter(function (l) { return String(l.name || '').trim(); }).length + '</span></div>' +
       '<div id="lines">' + d.lines.map(lineHtml).join('') + '</div>' +
-      '<button class="btn ghost wide" id="addLine">+ زوّد صنف</button>' +
       '</div>' +
 
       '<div class="card">' +
@@ -484,10 +497,10 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
 
     var acm = $('#addCustMini'); if (acm) acm.addEventListener('click', function () { customerSheet('', true); });
     var alm = $('#addLineMini'); if (alm) alm.addEventListener('click', function () {
-      d.lines.push({ itemId: '', name: '', unit: '', qty: 1, price: '' }); saveDraft(); redrawForm();
+      d.lines.push(blankLine()); saveDraft(); redrawForm();
     });
-    $('#addLine').addEventListener('click', function () {
-      d.lines.push({ itemId: '', name: '', unit: '', qty: 1, price: '' }); saveDraft(); redrawForm();
+    var alw = $('#addLine'); if (alw) alw.addEventListener('click', function () {
+      d.lines.push(blankLine()); saveDraft(); redrawForm();
     });
 
     $('#saveBtn').addEventListener('click', function () { saveInvoice(false); });
@@ -765,6 +778,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
           if (!l.price) l.price = it.sale || '';
           if (pu[0] && pu[0].kg != null) l.qty = pu[0].kg;
           saveDraft();
+          maybeGrowLines();
         }
         openInvoiceSheet('', true);
       };
@@ -971,7 +985,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
         if (ul) {
           ul.unit = usel.value;
           var uw = unitKg(ul.itemId ? findItem(ul.itemId) : null, ul.unit);
-          if (uw != null) { ul.qty = uw; saveDraft(); redrawForm(); return; }
+          if (uw != null) { ul.qty = uw; saveDraft(); maybeGrowLines(); redrawForm(); return; }
           saveDraft();
         }
         return;
@@ -1012,8 +1026,9 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       if (pk) { itemPickerSheet(+pk.getAttribute('data-pick')); return; }
       var rm = e.target.closest('[data-rm]'); if (!rm) return;
       var i = +rm.getAttribute('data-rm');
-      if (draft.lines.length <= 1) draft.lines[0] = { itemId: '', name: '', unit: '', qty: 1, price: '' };
-      else draft.lines.splice(i, 1);
+      if (draft.lines.length > MIN_LINES) draft.lines.splice(i, 1);
+      else draft.lines[i] = blankLine();
+      padLines(draft);
       saveDraft(); redrawForm();
     });
   }
