@@ -468,3 +468,7 @@ select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.
 .pop-full .ps-wrap{max-height:32vh}
 .pop-full .sheet-xrow{margin-bottom:2px}
 .pop-full .ip-done{margin-top:10px}
+
+/* smaller, equal × marks inside the picker sheet */
+#popWrap .ps-row .icon-x.sm{width:28px;height:28px;font-size:14px;border-radius:9px}
+#popWrap .sheet-x{width:28px;height:28px;font-size:16px;border-radius:9px;padding:0 0 2px;box-shadow:0 1px 5px rgba(208,52,44,.22)}

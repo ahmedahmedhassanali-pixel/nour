@@ -995,6 +995,20 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     var sheetEl = document.querySelector('#popWrap .pop-sheet');
     if (sheetEl) { sheetEl.classList.add('sheet-tall'); sheetEl.classList.add('pop-full'); }
 
+    /* دوس في مكان فاضي وأنت جوه الأنواع أو الوحدات = رجوع خطوة، مش قفل الصفحة */
+    if (sheetEl && ipState.mode !== 'cats') {
+      sheetEl.addEventListener('click', function (e) {
+        var t = e.target;
+        if (t && t.closest && t.closest('button, a, input, label, .ps-row, .cat-card, .lrow, .ps-wrap')) return;
+        if (ipState.mode === 'types') { ipState = { mode: 'cats', cat: '', itemId: '' }; drawItemsSheet(); }
+        else if (ipState.mode === 'units') {
+          if (ipState.cat) { ipState = { mode: 'types', cat: ipState.cat, itemId: '' }; }
+          else { ipState = { mode: 'cats', cat: '', itemId: '' }; }
+          drawItemsSheet();
+        }
+      });
+    }
+
     var pw = document.getElementById('popWrap');
     if (pw && !pw._psdelBound) {
       pw._psdelBound = true;
@@ -1086,7 +1100,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     function pickItem(it) {
       if (!it) return;
       var pu = itemUnits(it);
-      if (pu.length > 1) { ipState = { mode: 'units', cat: ipState.cat, itemId: it.id }; drawItemsSheet(); return; }
+      if (pu.length > 1) { ipState = { mode: 'units', cat: ipState.cat || catOf(it), itemId: it.id }; drawItemsSheet(); return; }
       addPickedLine(it, '');
       ipState = { mode: 'cats', cat: '', itemId: '' };
       drawItemsSheet();
