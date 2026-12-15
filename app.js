@@ -446,6 +446,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     body.innerHTML = newView();
     wireNew();
     if (sheet) sheet.scrollTop = st;
+    applyDupFlash();
     return true;
   }
   function redrawForm() { if (!refreshInvoiceSheet()) render(); }
@@ -542,7 +543,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       '<button type="button" class="qs-btn" data-qplus="' + i + '" aria-label="أكتر">+</button>' +
       '</div>' +
       '<label class="ln-price"><input class="num price-in" type="number" inputmode="decimal" min="0" step="any" aria-label="السعر" placeholder="السعر" data-price="' + i + '" value="' + esc(nz(l.price)) + '"></label>' +
-      '<button class="icon-x sm line-del" data-rm="' + i + '" aria-label="مسح">&times;</button>' +
+      '<button class="line-del" data-rm="' + i + '" aria-label="مسح الصنف">' + ic('trash', 19) + '</button>' +
       '</div>' +
       '</div>';
   }
@@ -980,6 +981,22 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     ipToCats(); return true;
   }
 
+  var dupFlash = null;
+  function applyDupFlash() {
+    if (!dupFlash) return;
+    var key = dupFlash; dupFlash = null;
+    var idx = -1;
+    (draft && draft.lines || []).forEach(function (l, i) {
+      if (idx < 0 && l && l.itemId === key.itemId && String(l.unit || '').trim() === String(key.unit || '').trim()) idx = i;
+    });
+    if (idx < 0) return;
+    var el = document.querySelector('#lines .line[data-line="' + idx + '"]');
+    if (!el) return;
+    el.classList.add('dup-flash');
+    try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { }
+    setTimeout(function () { el.classList.remove('dup-flash'); }, 1800);
+  }
+
   function mergeDupLines(lines) {
     if (!Array.isArray(lines) || lines.length < 2) return false;
     var changed = false, out = [];
@@ -1015,14 +1032,12 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     if (unitName) { for (var i = 0; i < pu.length; i++) if (pu[i].name === unitName) { u = pu[i]; break; } }
     if (!u) u = pu[0] || null;
     var uName = u ? u.name : (it.unit || '');
-    /* نفس الصنف بنفس الوحدة = تزوّد كمية السطر الموجود، مش سطر جديد */
+    /* نفس الصنف بنفس الوحدة موجود؟ مفيش سطر جديد ومفيش زيادة كمية — نبرز السطر بس */
     for (var j = 0; j < draft.lines.length; j++) {
       var L = draft.lines[j];
       if (L && L.itemId && L.itemId === it.id && String(L.unit || '').trim() === String(uName || '').trim()) {
-        L.qty = (Number(L.qty) || 0) + 1;
-        if (!(r2(L.price) > 0) && r2(it.sale) > 0) L.price = it.sale;
-        saveDraft();
-        return;
+        dupFlash = { itemId: it.id, unit: uName };
+        return 'dup';
       }
     }
     draft.lines.push({
@@ -1107,7 +1122,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       '<div class="ip-title"><span>إضافة صنف</span>' + (picked.length ? '<span class="badge">' + picked.length + ' صنف</span>' : '') + '</div>' +
       '<button class="sheet-x" id="ipClose" aria-label="قفل">&times;</button>' +
       '</div>' +
-      sumHtml + '<div class="ip-body">' + body + '</div>' +
+      '<div class="ip-body">' + body + '</div>' +
       (picked.length ? '<button class="btn wide ip-done" id="ipDone">تم — رجوع للفاتورة</button>' : '') + '</div>');
 
     var sheetEl = document.querySelector('#popWrap .pop-sheet');
@@ -1196,10 +1211,10 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       Array.prototype.forEach.call(document.querySelectorAll('[data-unit]'), function (b) {
         b.onclick = function () {
           var it = findItem(ipState.itemId);
-          if (it) addPickedLine(it, b.getAttribute('data-unit'));
+          var res = it ? addPickedLine(it, b.getAttribute('data-unit')) : '';
           ipState = { mode: 'cats', cat: '', itemId: '' };
           drawItemsSheet();
-          toast('اتضاف ✓');
+          toast(res === 'dup' ? 'الصنف موجود في الفاتورة — عدّل الكمية من السطر' : 'اتضاف ✓');
         };
       });
     }
@@ -1214,10 +1229,10 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       if (!it) return;
       var pu = itemUnits(it);
       if (pu.length > 1) { ipState = { mode: 'units', cat: ipState.cat || catOf(it), itemId: it.id }; drawItemsSheet(); return; }
-      addPickedLine(it, '');
+      var res2 = addPickedLine(it, '');
       ipState = { mode: 'cats', cat: '', itemId: '' };
       drawItemsSheet();
-      toast('اتضاف ✓');
+      toast(res2 === 'dup' ? 'الصنف موجود في الفاتورة — عدّل الكمية من السطر' : 'اتضاف ✓');
     }
   }
 

@@ -442,7 +442,7 @@ select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.
 #lines .line{padding:15px 0 13px;border-bottom:1px solid #EEF3F8}
 #lines .line:last-child{border-bottom:0}
 .ln-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
-.ln-name{flex:1 1 auto;min-width:0;font-size:14.5px;font-weight:700;color:var(--green-dk);line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ln-name{flex:1 1 auto;min-width:0;font-size:16.5px;font-weight:800;color:var(--green-dk);line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ln-amt{flex:0 0 auto;display:flex;align-items:baseline;gap:3px}
 .ln-amt b{font-size:16px;font-weight:800;color:var(--green-dk)}
 .ln-amt .ln-cur{font-size:10.5px;font-weight:600;color:#93A3B3}
@@ -553,3 +553,11 @@ select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.
 .items-card .ln-price input{border-bottom:1.5px solid #C9D8E8;color:#16324E}
 .items-card .ln-price input:focus{border-bottom-color:#16324E}
 .items-card .add-items{margin-top:12px}
+
+/* existing line highlight when the same item+unit is added again */
+#lines .line.dup-flash{background:#FFF6DC;box-shadow:inset 0 0 0 2px #E7C56B;border-radius:12px;transition:background .3s}
+
+/* line delete: obvious red trash button */
+#lines .line .line-del{width:42px;height:42px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;background:#FDECEA;color:#D0342C;border:1px solid #F3CFCB;border-radius:12px;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#lines .line .line-del:active{background:#FADAD6;border-color:#EFBDB7}
+#lines .line .line-del svg{width:19px;height:19px}
