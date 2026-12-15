@@ -123,9 +123,9 @@
     var addr = st.bizAddrLegal || st.bizAddr || '';
     if (addr) bits.push(esc(addr));
     var ph = st.bizPhone2 || st.bizPhone || '';
-    if (ph) bits.push('<span class="ph">موبايل <b class="num">' + esc(ph) + '</b></span>');
-    if (!bits.length) return '';
-    return '<div class="pg-legal-strip">' + bits.join('<span class="ldot">·</span>') + '</div>';
+    var phHtml = ph ? '<span class="ph">موبايل <b class="num">' + esc(ph) + '</b></span>' : '';
+    if (!bits.length && !phHtml) return '';
+    return '<div class="pg-legal-strip">' + bits.join('<span class="ldot">·</span>') + phHtml + '</div>';
   }
 
   function headHtml(inv, st) {
