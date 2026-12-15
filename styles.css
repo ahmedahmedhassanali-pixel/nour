@@ -209,6 +209,7 @@ select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.
 .cell{flex:0 0 auto;display:flex;flex-direction:column;gap:3px}
 .line-3{display:flex;gap:6px;align-items:flex-end;margin-top:8px}
 .line-3 .cell{flex:1 1 0;min-width:0}
+.line-3 .cell:first-child{flex:1.15 1 0}
 .line-3 .cell>span{text-align:center}
 .line-3 .cell .inp{width:100%;text-align:center;padding:9px 4px;font-size:15px;height:44px}
 .line-3 .unit-in{padding-left:6px;font-size:14px;cursor:pointer;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -424,3 +425,15 @@ select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.
 .cc-n{font-size:15px;font-weight:800;color:var(--green-dk);line-height:1.3;word-break:break-word}
 .cc-c{font-size:11.5px;font-weight:600;color:#94A5B5}
 .ps-row .icon-x.sm{width:30px;height:30px;font-size:15px;border-radius:10px}
+
+/* invoice lines: one card, rows split by a thin line */
+#lines{display:block;margin-top:2px}
+#lines .line{border:0;border-radius:0;box-shadow:none;background:transparent;padding:12px 0 10px;margin:0;border-bottom:1px solid #E6EDF4}
+#lines .line:last-child{border-bottom:0}
+.line-3 .cell .unit-lock{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;background:#F1F5F9;border:1px solid #E7EDF4;color:#5C7288;height:42px;padding:0 4px;overflow:hidden}
+.unit-lock b{font-size:12.5px;font-weight:800;color:#456176;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.unit-lock em{font-size:9.5px;font-style:normal;font-weight:700;color:#93A3B3;white-space:nowrap}
+.qty-step{display:flex;align-items:center;justify-content:space-between;gap:4px;background:#F7FAFC;border:1px solid #E4EBF2;border-radius:11px;height:42px;padding:0 5px}
+.qs-btn{width:26px;height:28px;border:0;border-radius:8px;background:#fff;color:var(--green-dk);font-family:inherit;font-size:16px;font-weight:800;line-height:1;box-shadow:0 1px 2px rgba(16,40,64,.1);cursor:pointer;padding:0}
+.qs-btn:active{background:#E9F1F8}
+.qty-step b{flex:1 1 auto;text-align:center;font-size:15px;font-weight:800;color:var(--green-dk)}

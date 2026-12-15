@@ -128,9 +128,16 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     return UNIT_WEIGHT[unitName];
   }
   var SHOW_PAID_BADGE = true; /* شارة «مدفوعة» الخضرا — خليها false تشيلها من كل الأبلكشن */
+  /* كمية × وزن الوحدة × السعر — السطور القديمة اللي ملهاش وزن تتحسب كمية × سعر زي الأول */
+  function lineKg(l) {
+    if (!l || l.kg == null || l.kg === '') return 1;
+    var k = r2(l.kg);
+    return k > 0 ? k : 1;
+  }
+  function lineAmt(l) { return r2(r2(l.qty) * lineKg(l) * r2(l.price)); }
   function invTotals(inv) {
     var sub = 0;
-    (inv.lines || []).forEach(function (l) { sub = r2(sub + r2(r2(l.qty) * r2(l.price))); });
+    (inv.lines || []).forEach(function (l) { sub = r2(sub + lineAmt(l)); });
     var disc = r2(inv.discount || 0), ship = r2(inv.shipping || 0);
     var base = r2(sub - disc);
     var vatOn = !!inv.vat;
@@ -318,7 +325,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       id: inv.id, no: inv.no, date: inv.date, customerId: inv.customerId || '', cName: inv.cName || '',
       cPhone: inv.cPhone || '', cArea: inv.cArea || '',
       vat: !!inv.vat,
-      lines: (inv.lines || []).map(function (l) { var it = S.items.filter(function (x) { return x.name === l.name; })[0]; return { itemId: it ? it.id : '', name: l.name, unit: l.unit, qty: l.qty, price: l.price }; }),
+      lines: (inv.lines || []).map(function (l) { var it = S.items.filter(function (x) { return x.name === l.name; })[0]; return { itemId: it ? it.id : '', name: l.name, unit: l.unit, kg: l.kg, qty: l.qty, price: l.price }; }),
       discount: inv.discount || '', shipping: inv.shipping || '', paid: inv.paid, note: inv.note || '',
       draft: !!inv.draft, createdAt: inv.createdAt || ''
     };
@@ -467,37 +474,22 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
 
   /* ---------- new / edit invoice ---------- */
   function lineHtml(l, i) {
-    var opts = '';
-    S.items.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ar'); }).forEach(function (x) {
-      opts += '<option value="' + esc(x.id) + '"' + (l.itemId === x.id ? ' selected' : '') + '>' + esc(x.name) + '</option>';
-    });
-    if (!l.itemId) opts = '<option value="" selected>' + (l.name ? esc(l.name) : '— اختر الصنف —') + '</option>' + opts;
-    var tot = r2(r2(l.qty) * r2(l.price));
-    var itm = l.itemId ? findItem(l.itemId) : null;
-    var ius = itemUnits(itm);
-    var uOpts = '';
-    if (ius.length) {
-      ius.forEach(function (u) {
-        uOpts += '<option value="' + esc(u.name) + '"' + (l.unit === u.name ? ' selected' : '') + '>' + esc(u.name) + (u.kg ? ' · ' + u.kg + ' ك' : '') + '</option>';
-      });
-      if (l.unit && !ius.some(function (u) { return u.name === l.unit; })) uOpts = '<option value="' + esc(l.unit) + '" selected>' + esc(l.unit) + '</option>' + uOpts;
-    } else if (l.unit) {
-      uOpts = '<option value="' + esc(l.unit) + '" selected>' + esc(l.unit) + '</option>';
-    } else {
-      uOpts = '<option value="" selected>وحدة</option>';
-    }
-    return '<div class="line' + (String(l.name || '').trim() ? '' : ' is-empty') + '" data-line="' + i + '">' +
+    var qty = r2(l.qty) > 0 ? r2(l.qty) : 1;
+    var kg = lineKg(l);
+    var tot = lineAmt(l);
+    return '<div class="line" data-line="' + i + '">' +
       '<div class="line-row">' +
       '<div class="inp item-sel item-static">' + esc(l.name) + '</div>' +
       '</div>' +
       '<div class="line-3">' +
-      '<label class="cell"><span>الوحدة</span>' + (!l.itemId
-        ? '<button class="inp unit-in unit-pick locked" data-upick="' + i + '" disabled aria-disabled="true" aria-label="الوحدة">اختار الصنف الأول</button>'
-        : '<button class="inp unit-in unit-pick" data-upick="' + i + '" aria-label="الوحدة">' + (l.unit ? esc(l.unit) : 'وحدة') + '</button>') + '</label>' +
-      '<label class="cell"><span>الوزن</span><input class="inp num qty-in" type="number" inputmode="decimal" min="0" step="any" aria-label="الوزن" placeholder="0" data-qty="' + i + '" value="' + esc(nz(l.qty)) + '"></label>' +
+      '<label class="cell"><span>الوحدة</span><div class="inp unit-in unit-lock"><b>' + esc(l.unit || '—') + '</b>' + (kg > 1 ? '<em>' + fmt(kg) + ' كجم</em>' : '') + '</div></label>' +
+      '<label class="cell"><span>الكمية</span><div class="qty-step">' +
+      '<button type="button" class="qs-btn" data-qminus="' + i + '" aria-label="أقل">−</button>' +
+      '<b class="num" data-qv="' + i + '">' + fmt(qty) + '</b>' +
+      '<button type="button" class="qs-btn" data-qplus="' + i + '" aria-label="أكتر">+</button>' +
+      '</div></label>' +
       '<label class="cell"><span>السعر</span><input class="inp num price-in" type="number" inputmode="decimal" min="0" step="any" aria-label="السعر" placeholder="0" data-price="' + i + '" value="' + esc(nz(l.price)) + '"></label>' +
       '</div>' +
-      (!l.itemId && !S.items.length ? '<div class="tiny muted" style="margin:6px 2px">لسه مفيش أصناف — زوّد أصنافك من «المخزون» الأول.</div>' : '') +
       '<div class="line-foot">' +
       '<span class="line-sum"><span class="lf-lbl">الإجمالي</span><b class="num" data-lt="' + i + '">' + fmt(tot) + '</b><span class="lf-cur">ج.م</span></span>' +
       '<button class="icon-x sm line-del" data-rm="' + i + '" aria-label="مسح">&times;</button>' +
@@ -573,7 +565,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     }
     draft.lines.forEach(function (l, i) {
       var e = $('[data-lt="' + i + '"]');
-      if (e) e.textContent = fmt(r2(r2(l.qty) * r2(l.price)));
+      if (e) e.textContent = fmt(lineAmt(l));
     });
   }
 
@@ -629,7 +621,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       vat: !!d.vat,
       date: d.date || todayStr(),
       customerId: d.customerId || '', cName: d.cName || '', cPhone: d.cPhone || '', cArea: d.cArea || '',
-      lines: lines.map(function (l) { return { name: String(l.name).trim(), unit: l.unit || '', qty: r2(l.qty), price: r2(l.price) }; }),
+      lines: lines.map(function (l) { return { name: String(l.name).trim(), unit: l.unit || '', kg: lineKg(l), qty: r2(l.qty), price: r2(l.price) }; }),
       discount: r2(d.discount), shipping: r2(d.shipping),
       paid: (d.paid === '' || d.paid == null) ? t.total : r2(d.paid),
       note: String(d.note || '').trim(),
@@ -675,8 +667,8 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
   function itemsRows(inv, cls) {
     return (inv.lines || []).map(function (l) {
       return '<div class="' + cls + '">' +
-        '<div class="ir-n"><b>' + esc(l.name) + '</b><span>' + esc(l.unit || '') + (l.unit ? ' · ' : '') + fmt(l.qty) + ' × ' + fmt(l.price) + '</span></div>' +
-        '<div class="ir-v num">' + fmt(r2(r2(l.qty) * r2(l.price))) + '</div></div>';
+        '<div class="ir-n"><b>' + esc(l.name) + '</b><span>' + esc(l.unit || '') + (l.unit ? ' · ' : '') + (lineKg(l) > 1 ? fmt(lineKg(l)) + ' كجم · ' : '') + fmt(l.qty) + ' × ' + fmt(l.price) + '</span></div>' +
+        '<div class="ir-v num">' + fmt(lineAmt(l)) + '</div></div>';
     }).join('');
   }
 
@@ -929,6 +921,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     draft.lines.push({
       itemId: it.id, name: it.name,
       unit: u ? u.name : (it.unit || ''),
+      kg: (u && r2(u.kg) > 0) ? r2(u.kg) : 1,
       qty: 1,
       price: r2(it.sale) > 0 ? it.sale : ''
     });
@@ -960,9 +953,11 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     if (picked.length) {
       var grand = 0;
       sumHtml = '<div class="ps-wrap">' + picked.map(function (p) {
-        var l = p.l, tot = r2(r2(l.qty) * r2(l.price)); grand = r2(grand + tot);
+        var l = p.l, tot = lineAmt(l); grand = r2(grand + tot);
         var hasPrice = r2(l.price) > 0;
-        var metaTxt = [l.unit || '', fmt(r2(l.qty) || 1) + (hasPrice ? ' × ' + fmt(l.price) : ' · بدون سعر')].filter(Boolean).join(' · ');
+        var kgv = lineKg(l);
+        var unitTxt = (l.unit || '') + (kgv > 1 ? ' · ' + fmt(kgv) + ' كجم' : '');
+        var metaTxt = [unitTxt, fmt(r2(l.qty) || 1) + (hasPrice ? ' × ' + fmt(l.price) : ' · بدون سعر')].filter(Boolean).join(' · ');
         return '<div class="ps-row"><div class="ps-main"><b>' + esc(l.name) + '</b>' +
           '<span class="ps-meta">' + esc(metaTxt) + '</span></div>' +
           '<span class="ps-tot num">' + (hasPrice ? fmt(tot) : '—') + '</span>' +
@@ -1385,6 +1380,18 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       if (!invSheetOpen || !draft) return;
       var upk = e.target.closest('[data-upick]');
       if (upk) { unitPickerSheet(+upk.getAttribute('data-upick')); return; }
+      var qp = e.target.closest('[data-qplus]');
+      if (qp) {
+        var qi = +qp.getAttribute('data-qplus'), li = draft.lines[qi];
+        if (li) { li.qty = r2(li.qty) + 1; saveDraft(); redrawForm(); }
+        return;
+      }
+      var qm = e.target.closest('[data-qminus]');
+      if (qm) {
+        var qj = +qm.getAttribute('data-qminus'), lj = draft.lines[qj];
+        if (lj) { lj.qty = Math.max(1, r2(lj.qty) - 1); saveDraft(); redrawForm(); }
+        return;
+      }
       var rm = e.target.closest('[data-rm]'); if (!rm) return;
       var i = +rm.getAttribute('data-rm');
       draft.lines.splice(i, 1);
