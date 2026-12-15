@@ -768,7 +768,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       '<button class="btn ghost wide sm" id="addUnit">+ زوّد وحدة</button></div>' +
       '<datalist id="unitList">' + UNITS.map(function (u) { return '<option value="' + u + '">'; }).join('') + '</datalist>' +
       '<div class="two">' +
-      '<label class="fld"><span>سعر البيع</span><input class="inp num" id="fSale" type="number" inputmode="decimal" min="0" step="any" value="' + esc(nz(it.sale)) + '" placeholder="0"></label>' +
+      '<label class="fld"><span>سعر البيع <em class="tiny muted">(اختياري)</em></span><input class="inp num" id="fSale" type="number" inputmode="decimal" min="0" step="any" value="' + esc(nz(it.sale)) + '" placeholder="0"></label>' +
       '<label class="fld"><span>سعر التكلفة <em class="tiny muted">(اختياري)</em></span><input class="inp num" id="fCost" type="number" inputmode="decimal" min="0" step="any" value="' + esc(nz(it.cost)) + '" placeholder="0"></label>' +
       '</div>' +
       '<div class="sheet-actions"><button class="btn ghost" data-cancel>إلغاء</button><button class="btn" id="fSave">حفظ</button></div>' +
@@ -811,7 +811,6 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       });
       if (!us.length) { toast('زوّد وحدة للصنف'); return; }
       var saleRaw = String($('#fSale').value || '').trim();
-      if (saleRaw === '' || !(numOr(saleRaw) > 0)) { toast('اكتب سعر البيع'); try { $('#fSale').focus(); } catch (e) { } return; }
       var obj = { name: name, unit: us[0].name, units: us, sale: numOr(saleRaw), cost: numOr($('#fCost').value) };
       if (id) Object.assign(findItem(id), obj); else S.items.push(Object.assign({ id: uid() }, obj));
       save(); closeSheet(); render(); toast('اتحفظ ✓');
