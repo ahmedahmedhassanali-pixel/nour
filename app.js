@@ -697,7 +697,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     if (!it) return;
     var urows = function (list) {
       return list.map(function (u) {
-        return '<div class="unit-row"><input class="inp u-name" list="unitList" value="' + esc(u.name) + '" placeholder="الوحدة">' +
+        return '<div class="unit-row"><input class="inp u-name" type="text" value="' + esc(u.name) + '" placeholder="الوحدة">' +
           '<input class="inp num u-kg" type="number" inputmode="decimal" min="0" step="any" value="' + esc(u.kg) + '" placeholder="كجم">' +
           '<button class="icon-x sm" data-urm aria-label="مسح الوحدة">&times;</button></div>';
       }).join('');
@@ -735,7 +735,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       var box = $('#unitRows');
       var d = document.createElement('div');
       d.className = 'unit-row';
-      d.innerHTML = '<input class="inp u-name" list="unitList" placeholder="الوحدة">' +
+      d.innerHTML = '<input class="inp u-name" type="text" placeholder="الوحدة">' +
         '<input class="inp num u-kg" type="number" inputmode="decimal" min="0" step="any" placeholder="كجم">' +
         '<button class="icon-x sm" data-urm aria-label="مسح الوحدة">&times;</button>';
       box.appendChild(d); wireUnitRows();
