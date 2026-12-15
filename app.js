@@ -309,10 +309,35 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     clearDraft();
     return true;
   }
+  function parkedDraft() {
+    var ds = S.invoices.filter(function (x) { return x.draft; });
+    ds.sort(function (a, b) { return String(b.savedAt || b.createdAt || '').localeCompare(String(a.savedAt || a.createdAt || '')); });
+    return ds[0] || null;
+  }
+  function askResume(onResume, onFresh) {
+    openSheet('<div class="sheet-h">فيه فاتورة لسه مخلصتش — نكملها ولا نبدأ واحدة جديدة؟</div>' +
+      '<div class="resume-acts">' +
+      '<button class="btn wide" id="rsResume">كمّل الفاتورة</button>' +
+      '<button class="btn ghost wide" id="rsFresh">امسحها وابدأ جديدة</button>' +
+      '</div>');
+    var a = $('#rsResume'), b = $('#rsFresh');
+    if (a) a.onclick = function () { closeSheet(); onResume(); };
+    if (b) b.onclick = function () { closeSheet(); onFresh(); };
+  }
   function newInvoiceFlow() {
-    parkDraft();
-    clearDraft();
-    openInvoiceSheet('');
+    var mem = draft;
+    if (!mem) { try { mem = JSON.parse(localStorage.getItem(DKEY) || 'null'); } catch (e) { mem = null; } }
+    var parked = parkedDraft();
+    var memOpen = !!(mem && !mem.id && draftHasContent(mem));
+    if (!parked && !memOpen) { clearDraft(); openInvoiceSheet(''); return; }
+    askResume(function () {
+      if (parked) { clearDraft(); openInvoiceSheet(parked.id); }
+      else { openInvoiceSheet('', true); }
+    }, function () {
+      if (parked) { S.invoices = S.invoices.filter(function (x) { return x.id !== parked.id; }); save(); }
+      clearDraft();
+      openInvoiceSheet('');
+    });
   }
   function ensureDraft() {
     if (draft) return draft;
@@ -988,7 +1013,10 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     }
 
     openPop('<div class="ip-sheet">' +
+      '<div class="ip-bar">' +
       '<div class="ip-title"><span>إضافة صنف</span>' + (picked.length ? '<span class="badge">' + picked.length + ' صنف</span>' : '') + '</div>' +
+      '<button class="sheet-x" id="ipClose" aria-label="قفل">&times;</button>' +
+      '</div>' +
       sumHtml + '<div class="ip-body">' + body + '</div>' +
       (picked.length ? '<button class="btn wide ip-done" id="ipDone">تم — رجوع للفاتورة</button>' : '') + '</div>');
 
@@ -1021,6 +1049,8 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
         saveDraft(); drawItemsSheet();
       }, true);
     }
+
+    var icx = $('#ipClose'); if (icx) icx.onclick = function () { closePop(); };
 
     var bk = $('#ipBack');
     if (bk) bk.onclick = function () {

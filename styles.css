@@ -481,3 +481,20 @@ select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.
 .cat-card{min-height:74px;padding:11px 9px;gap:7px;border-radius:14px}
 .cc-n{font-size:13px;font-weight:800;line-height:1.25}
 .cc-c{font-size:10px;font-weight:600}
+
+/* full-screen picker: safe top spacing, title never squashed or clipped */
+#popWrap .pop-sheet.pop-full{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+.pop-full .sheet-xrow{flex:0 0 auto;margin:0 0 14px}
+.pop-full .ip-title{flex:0 0 auto;margin:0 0 12px;line-height:1.45;min-height:24px}
+.pop-full .ip-title span:first-child{display:block;overflow:visible}
+.pop-full .ps-wrap{flex:0 0 auto}
+.pop-full .ip-body{flex:1 1 auto;min-height:0}
+.pop-full .ip-done{flex:0 0 auto;margin-top:12px}
+
+/* picker header: title on one side, close on the other, never overlapping */
+.pop-full .sheet-xrow{display:none}
+.ip-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:0 0 auto;margin:0 0 12px;min-height:32px}
+.ip-bar .ip-title{margin:0;flex:1 1 auto;min-width:0}
+.ip-bar .sheet-x{width:28px;height:28px;flex:0 0 auto;font-size:16px}
+#popWrap .pop-sheet.pop-full{padding-top:calc(18px + env(safe-area-inset-top))}
+.resume-acts{display:flex;flex-direction:column;gap:10px;margin-top:4px}
