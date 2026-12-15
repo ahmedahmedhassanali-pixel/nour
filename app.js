@@ -80,7 +80,7 @@
 
   /* الأصناف الأساسية — تتضاف مرة واحدة، ومبتلمسش أي صنف موجود */
   function seedCoreItems() {
-    var VER = 'v1';
+    var VER = 'v2';
     if (S.settings.itemSeed === VER) return;
     var defs = [
       { name: 'ايروزيل HIFULL HL200', cat: 'ايروزيل', units: [{ name: 'شيكارة', kg: 10 }, { name: 'كيلو', kg: 1 }] },
@@ -548,7 +548,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       '</div>' +
 
       '<div class="card">' +
-      '<div class="card-h"><div class="h-l"><span class="t">الأصناف</span></div><span class="tiny muted">' + d.lines.length + '</span></div>' +
+      '<div class="card-h"><span class="cnt-chip">' + linesCountLabel(d.lines.length) + '</span></div>' +
       (d.lines.length ? '<div id="lines">' + d.lines.map(lineHtml).join('') + '</div>' : '') +
       '<button class="btn wide add-items" id="addItemsBtn"><span>إضافة صنف</span><span class="ai-plus">+</span></button>' +
       '</div>' +
@@ -947,6 +947,15 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
   }
   function catOf(it) { return String((it && it.cat) || '').trim() || 'أخرى'; }
 
+  function linesCountLabel(n) {
+    n = Number(n) || 0;
+    if (n === 0) return 'مفيش أصناف';
+    if (n === 1) return 'صنف واحد';
+    if (n === 2) return 'صنفين';
+    if (n <= 10) return n + ' أصناف';
+    return n + ' صنف';
+  }
+
   var ipState = { mode: 'cats', cat: '', itemId: '' };
 
   function addPickedLine(it, unitName) {
@@ -1084,6 +1093,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     if (ipState.mode === 'cats') {
       var paintCats = function (q) {
         var box = $('#ipGrid'); if (!box) return;
+        box.classList.add('lst-plain');
         var qq = String(q || '').trim().toLowerCase();
         var all = S.items.slice().sort(byNameAr);
         if (qq) {
@@ -1112,6 +1122,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     } else if (ipState.mode === 'types') {
       var paintTypes = function (q) {
         var box = $('#ipGrid'); if (!box) return;
+        box.classList.remove('lst-plain');
         var qq = String(q || '').trim().toLowerCase();
         var list = S.items.filter(function (x) { return catOf(x) === ipState.cat; }).sort(byNameAr)
           .filter(function (x) { return !qq || String(x.name || '').toLowerCase().indexOf(qq) >= 0; });

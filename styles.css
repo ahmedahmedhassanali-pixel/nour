@@ -522,3 +522,10 @@ select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.
 .cf-acts .btn{width:100%;min-height:48px}
 .cf-acts .btn.danger{background:var(--red);color:#fff;border:1px solid var(--red);box-shadow:0 4px 14px rgba(208,52,44,.24)}
 .cf-acts .btn.ghost{background:#fff;color:var(--green-dk);border:1.5px solid #D3DFEC}
+
+/* items card count chip */
+.cnt-chip{display:inline-flex;align-items:center;gap:6px;background:var(--green-lt);color:var(--green-dk);font-size:12.5px;font-weight:700;padding:5px 12px;border-radius:999px;line-height:1.6}
+/* cats grid: no panel, equal columns, aligned from the right edge */
+.pop-full .lst.lst-plain{background:transparent;border:0;border-radius:0;padding:0}
+.pop-full .cat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0;margin:0;direction:rtl;justify-content:stretch;justify-items:stretch}
+.pop-full .cat-grid .cat-card{width:100%;min-width:0;box-sizing:border-box}
