@@ -268,13 +268,35 @@
   }
   function unsupportedSheet() {
     A.openSheet('<div class="sheet-h">اختيار من جهات الاتصال</div>' +
-      '<div class="small" style="line-height:1.7">المتصفح ده مش بيدعم الاختيار المباشر.</div>' +
-      '<div class="pv-list" style="margin-top:12px">' +
-      '<div class="pv-row"><span class="pv-n">صدّر جهات الاتصال من التليفون كملف .vcf، وبعدها اضغط «ملف جهات الاتصال»</span></div>' +
-      '</div>' +
+      '<div class="small" style="line-height:1.7">قراءة جهات الاتصال مباشرة بتشتغل في نسخة الأبلكيشن بس.</div>' +
+      '<div class="tiny muted" style="margin-top:12px;line-height:1.8">دلوقتي تقدر تستورد من ملف Excel، أو من ملف جهات الاتصال (.vcf).</div>' +
       '<div class="sheet-actions"><button class="btn ghost" data-cancel>تمام</button></div>');
     var cn = document.querySelector('#sheetWrap [data-cancel]');
     if (cn) cn.onclick = A.closeSheet;
+  }
+
+  /* جسر نسخة الأندرويد: window.BeboNative.getContacts() بترجع JSON
+     [{name:'اسم', phones:['0100…','0111…']}, …] — بيستخدم في الـAPK بس. */
+  function nativeBridge() {
+    var n = window.BeboNative;
+    return (n && typeof n.getContacts === 'function') ? n : null;
+  }
+  function bridgePairs(raw) {
+    var list = raw;
+    if (typeof raw === 'string') { try { list = JSON.parse(raw); } catch (e) { list = []; } }
+    if (!Array.isArray(list)) list = [];
+    var pairs = [];
+    list.forEach(function (c) {
+      if (!c) return;
+      var nm = String(c.name == null ? '' : c.name).trim();
+      var tels = c.phones || c.tel || c.numbers || [];
+      if (!Array.isArray(tels)) tels = [tels];
+      tels.forEach(function (t) {
+        var ph = String(t == null ? '' : (typeof t === 'object' ? (t.number || t.value || '') : t)).trim();
+        if (ph) pairs.push({ name: nm, phone: ph });
+      });
+    });
+    return pairs;
   }
   function contactPairs(list) {
     var pairs = [];
@@ -300,6 +322,22 @@
     if (cn) cn.onclick = A.closeSheet;
   }
   function fromContacts() {
+    var nb = nativeBridge();
+    if (nb) {
+      var raw = null;
+      try { raw = nb.getContacts(); } catch (e) { raw = null; }
+      if (raw == null) { nothingSheet('الأبلكيشن ماسمحش بقراءة جهات الاتصال.', 'جهات الاتصال'); return; }
+      var bp = bridgePairs(raw);
+      if (!bp.length) { nothingSheet('مفيش أرقام في جهات الاتصال.', 'جهات الاتصال'); return; }
+      var bres = prepare(bp);
+      if (!bres.add.length) {
+        nothingSheet(bres.dup ? ('كل الأرقام اللي في جهات الاتصال موجودة عندك قبل كده (' + bres.dup + ' رقم).')
+          : 'الأرقام اللي في جهات الاتصال مش بصيغة تليفون صحيحة.', 'جهات الاتصال');
+        return;
+      }
+      showPreview(bres, 'جهات الاتصال');
+      return;
+    }
     if (!supported()) { unsupportedSheet(); return; }
     var p;
     try { p = navigator.contacts.select(['name', 'tel'], { multiple: true }); }

@@ -114,6 +114,25 @@
   function findCust(id) { return S.customers.filter(function (x) { return x.id === id; })[0]; }
   function findInv(id) { return S.invoices.filter(function (x) { return x.id === id; })[0]; }
 
+  /* ---------- المخزون: وارد / مخزون / مبيعات ---------- */
+  function normName(v) { return String(v == null ? '' : v).toLowerCase().replace(/\s+/g, ' ').trim(); }
+  function itemSales(name) {
+    var key = normName(name), qty = 0, val = 0;
+    (S.invoices || []).forEach(function (inv) {
+      if (inv.draft) return;
+      (inv.lines || []).forEach(function (l) {
+        if (normName(l.name) !== key) return;
+        var kg = lineKg(l);
+        var q = r2(r2(l.qty) * kg);
+        qty = r2(qty + q);
+        val = r2(val + r2(q * r2(l.price)));
+      });
+    });
+    return { qty: qty, value: val };
+  }
+  function itemReceived(it) { return r2(it && it.received); }
+  function itemStock(it) { return r2(itemReceived(it) - itemSales(it.name).qty); }
+
   var VAT_RATE = 0.14; /* نسبة ضريبة القيمة المضافة — مكان واحد بس */
 var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كرتونة', 'برميل', 'صفيحة', 'لتر', 'متر'];
   /* الوزن الافتراضي المرتبط بالوحدة (كجم) — الوزن يفضل قابل للتعديل بعد كده */
@@ -821,8 +840,16 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     if (ui.dataTab === 'items') {
       var items = S.items.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ar'); });
       body = items.length ? '<div class="card list">' + items.map(function (x) {
+        var sold = itemSales(x.name), rec = itemReceived(x), stk = r2(rec - sold.qty);
         return '<div class="li"><div class="li-main"><div class="li-t">' + esc(x.name) + '</div>' +
-          '<div class="li-s">' + (String(x.cat || '').trim() ? esc(x.cat) + ' · ' : '') + itemUnits(x).map(function (u) { return esc(u.name) + (u.kg ? ' ' + u.kg + ' ك' : ''); }).join(' · ') + (x.cost ? ' · تكلفة ' + fmt(x.cost) : '') + '</div></div>' +
+          '<div class="li-s">' + (String(x.cat || '').trim() ? esc(x.cat) + ' · ' : '') + itemUnits(x).map(function (u) { return esc(u.name) + (u.kg ? ' ' + u.kg + ' ك' : ''); }).join(' · ') + (x.cost ? ' · تكلفة ' + fmt(x.cost) : '') + '</div>' +
+          '<div class="stk">' +
+          '<span>وارد <b class="num">' + fmt(rec) + '</b> كجم</span>' +
+          '<span class="stk-sep">·</span>' +
+          '<span>مخزون <b class="num' + (stk < 0 ? ' neg' : '') + '">' + fmt(stk) + '</b> كجم</span>' +
+          '<span class="stk-sep">·</span>' +
+          '<span>مبيعات <b class="num">' + fmt(sold.qty) + '</b> كجم <em class="num">(' + fmt(sold.value) + ' ج.م)</em></span>' +
+          '</div></div>' +
           '<div class="li-end"><div class="amt"><b class="num">' + fmt(x.sale) + '</b><span class="egp">ج.م</span></div></div>' +
           '<button class="icon-btn sm" data-edit-item="' + x.id + '">' + ic('edit') + '</button></div>';
       }).join('') + '</div>'
@@ -898,6 +925,14 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       '<label class="fld"><span>سعر البيع <em class="tiny muted">(اختياري)</em></span><input class="inp num" id="fSale" type="number" inputmode="decimal" min="0" step="any" value="' + esc(nz(it.sale)) + '" placeholder="0"></label>' +
       '<label class="fld"><span>سعر التكلفة <em class="tiny muted">(اختياري)</em></span><input class="inp num" id="fCost" type="number" inputmode="decimal" min="0" step="any" value="' + esc(nz(it.cost)) + '" placeholder="0"></label>' +
       '</div>' +
+      '<label class="fld"><span>الوارد <em class="tiny muted">(كجم)</em></span><input class="inp num" id="fReceived" type="number" inputmode="decimal" min="0" step="any" value="' + esc(nz(it.received)) + '" placeholder="0"></label>' +
+      (id ? (function () {
+        var sl = itemSales(it.name), stk = r2(itemReceived(it) - sl.qty);
+        return '<div class="stk-line">' +
+          '<span>مخزون <b class="num' + (stk < 0 ? ' neg' : '') + '">' + fmt(stk) + '</b> كجم</span>' +
+          '<span>مبيعات <b class="num">' + fmt(sl.qty) + '</b> كجم · <b class="num">' + fmt(sl.value) + '</b> ج.م</span>' +
+          '</div>';
+      })() : '') +
       '<div class="sheet-actions"><button class="btn ghost" data-cancel>إلغاء</button><button class="btn" id="fSave">حفظ</button></div>' +
       (id ? '<button class="btn link danger wide" id="fDel">حذف الصنف</button>' : ''));
     if (id) $('#fDel').onclick = function () {
@@ -941,7 +976,8 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       });
       if (!us.length) { toast('زوّد وحدة للصنف'); return; }
       var saleRaw = String($('#fSale').value || '').trim();
-      var obj = { name: name, cat: String($('#fCat').value || '').trim(), unit: us[0].name, units: us, sale: numOr(saleRaw), cost: numOr($('#fCost').value) };
+      var recIn = $('#fReceived');
+      var obj = { name: name, cat: String($('#fCat').value || '').trim(), unit: us[0].name, units: us, sale: numOr(saleRaw), cost: numOr($('#fCost').value), received: recIn ? numOr(recIn.value) : 0 };
       if (id) Object.assign(findItem(id), obj); else S.items.push(Object.assign({ id: uid() }, obj));
       save(); closeSheet(); render(); toast('اتحفظ ✓');
     };
@@ -1371,10 +1407,16 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
 
       '<div class="card">' +
       '<div class="card-h"><span class="t">نسخة احتياطية</span></div>' +
-      '' +
+      '<div class="tiny muted" style="line-height:1.7;margin-bottom:10px">بتحفظ كل حاجة: الأصناف، العملاء، الفواتير. احتفظ بالملف بره التليفون كمان.</div>' +
       '<div class="two"><button class="btn ghost" id="expBtn">تصدير نسخة</button><button class="btn ghost" id="impBtn">استيراد نسخة</button></div>' +
       '<input type="file" id="impFile" accept="application/json,.json" hidden>' +
       (st.lastBackup ? '<div class="tiny muted" style="margin-top:10px">آخر نسخة: ' + dmy(st.lastBackup) + '</div>' : '') +
+      '</div>' +
+
+      '<div class="card">' +
+      '<div class="card-h"><span class="t">تصدير Excel</span></div>' +
+      '<div class="tiny muted" style="line-height:1.7;margin-bottom:10px">ملف واحد فيه 5 صفحات: ملخص، الفواتير، بنود الفواتير، المخزون، العملاء.</div>' +
+      '<button class="btn ghost wide" id="xlsBtn">تصدير Excel (.xlsx)</button>' +
       '</div>' +
 
       '<div class="card">' +
@@ -1401,6 +1443,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       if (this.checked) playSfx();
     };
     $('#expBtn').onclick = exportBackup;
+    var xb = $('#xlsBtn'); if (xb) xb.onclick = exportExcel;
     $('#impBtn').onclick = function () { $('#impFile').click(); };
     $('#impFile').onchange = function () {
       var f = this.files && this.files[0]; if (!f) return;
@@ -1429,6 +1472,134 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     var name = 'نسخة-شركة-النور-' + todayStr() + '.json';
     shareOrDownload(blob, name, 'نسخة احتياطية — شركة النور');
     S.settings.lastBackup = todayStr(); save();
+  }
+
+  /* ---------- تصدير Excel ---------- */
+  function xlSheets() {
+    var co = (S.settings && S.settings.bizName) || 'شركة النور';
+    var invs = S.invoices.slice().sort(function (a, b) { return (a.no || 0) - (b.no || 0); });
+    var sheets = [];
+
+    /* 1) ملخص */
+    var tSum = 0, pSum = 0, rSum = 0, kgSum = 0, salesVal = 0, stockVal = 0;
+    invs.forEach(function (inv) {
+      var t = invTotals(inv);
+      tSum = r2(tSum + t.total); pSum = r2(pSum + t.paid); rSum = r2(rSum + t.rem);
+      (inv.lines || []).forEach(function (l) { kgSum = r2(kgSum + r2(r2(l.qty) * lineKg(l))); });
+    });
+    S.items.forEach(function (it) {
+      var sl = itemSales(it.name);
+      salesVal = r2(salesVal + sl.value);
+      stockVal = r2(stockVal + r2(itemStock(it) * r2(it.cost || 0)));
+    });
+    sheets.push({
+      name: 'ملخص', title: co + ' — ملخص', tab: 'FF16324E',
+      cols: [{ w: 36, t: 't' }, { w: 20, t: 'm' }],
+      head: ['البيان', 'القيمة'],
+      rows: [
+        ['عدد الفواتير', { v: invs.length, t: 'i' }],
+        ['إجمالي المبيعات', tSum],
+        ['المحصّل من العملاء', pSum],
+        ['المتبقي على العملاء', rSum],
+        ['عدد العملاء', { v: S.customers.length, t: 'i' }],
+        ['عدد الأصناف', { v: S.items.length, t: 'i' }],
+        ['إجمالي المبيعات (كجم)', kgSum],
+        ['قيمة المبيعات المسجلة', salesVal],
+        ['قيمة المخزون الحالي (بالتكلفة)', stockVal]
+      ]
+    });
+
+    /* 2) الفواتير */
+    var iRows = [], tS = { n: 0, sub: 0, disc: 0, ship: 0, vat: 0, total: 0, paid: 0, rem: 0 };
+    invs.forEach(function (inv) {
+      var t = invTotals(inv);
+      tS.n++; tS.sub = r2(tS.sub + t.sub); tS.disc = r2(tS.disc + t.disc); tS.ship = r2(tS.ship + t.ship);
+      tS.vat = r2(tS.vat + t.vat); tS.total = r2(tS.total + t.total); tS.paid = r2(tS.paid + t.paid); tS.rem = r2(tS.rem + t.rem);
+      iRows.push([inv.no, inv.date, inv.cName || '', inv.cPhone || '', inv.cArea || '', (inv.lines || []).length,
+        t.sub, t.disc, t.ship, t.vat, t.total, t.paid, t.rem, inv.draft ? 'مسودة' : 'محفوظة']);
+    });
+    sheets.push({
+      name: 'الفواتير', title: co + ' — الفواتير', tab: 'FF16324E',
+      cols: [{ w: 11, t: 'i' }, { w: 13, t: 'd' }, { w: 26, t: 't' }, { w: 16, t: 't' }, { w: 16, t: 't' }, { w: 11, t: 'i' },
+        { w: 14, t: 'm' }, { w: 11, t: 'm' }, { w: 11, t: 'm' }, { w: 11, t: 'm' }, { w: 14, t: 'm' }, { w: 14, t: 'm' }, { w: 14, t: 'm' }, { w: 11, t: 't' }],
+      head: ['رقم الفاتورة', 'التاريخ', 'العميل', 'التليفون', 'المنطقة', 'عدد الأصناف', 'قبل الضريبة', 'الخصم', 'الشحن', 'الضريبة', 'الإجمالي', 'المدفوع', 'المتبقي', 'الحالة'],
+      rows: iRows,
+      totals: ['الإجمالي', '', '', '', '', tS.n, tS.sub, tS.disc, tS.ship, tS.vat, tS.total, tS.paid, tS.rem, '']
+    });
+
+    /* 3) بنود الفواتير */
+    var lRows = [], lKg = 0, lVal = 0;
+    invs.forEach(function (inv) {
+      (inv.lines || []).forEach(function (l) {
+        var w = r2(r2(l.qty) * lineKg(l)), v = lineAmt(l);
+        lKg = r2(lKg + w); lVal = r2(lVal + v);
+        lRows.push([inv.no, inv.date, inv.cName || '', l.name || '', l.unit || '', r2(l.qty), lineKg(l), w, r2(l.price), v]);
+      });
+    });
+    sheets.push({
+      name: 'بنود الفواتير', title: co + ' — بنود الفواتير', tab: 'FF16324E',
+      cols: [{ w: 11, t: 'i' }, { w: 13, t: 'd' }, { w: 24, t: 't' }, { w: 28, t: 't' }, { w: 11, t: 't' },
+        { w: 10, t: 'm' }, { w: 15, t: 'm' }, { w: 15, t: 'm' }, { w: 12, t: 'm' }, { w: 14, t: 'm' }],
+      head: ['رقم الفاتورة', 'التاريخ', 'العميل', 'الصنف', 'الوحدة', 'الكمية', 'وزن الوحدة (كجم)', 'إجمالي الوزن (كجم)', 'سعر الكيلو', 'القيمة'],
+      rows: lRows,
+      totals: ['الإجمالي', '', '', '', '', '', '', lKg, '', lVal]
+    });
+
+    /* 4) المخزون */
+    var sRows = [], rRec = 0, rSold = 0, rLeft = 0, rValS = 0, rValK = 0;
+    S.items.forEach(function (it) {
+      var sl = itemSales(it.name), rec = it.received, stk = itemStock(it);
+      var recCell = (rec === null || rec === undefined || rec === '') ? '' : r2(rec);
+      var kv = r2(stk * r2(it.cost || 0));
+      if (recCell !== '') rRec = r2(rRec + recCell);
+      rSold = r2(rSold + sl.qty); rLeft = r2(rLeft + stk); rValS = r2(rValS + sl.value); rValK = r2(rValK + kv);
+      sRows.push([it.name, it.cat || '', recCell, sl.qty, stk, sl.value, r2(it.sale), r2(it.cost), kv]);
+    });
+    sheets.push({
+      name: 'المخزون', title: co + ' — المخزون', tab: 'FF16324E',
+      cols: [{ w: 28, t: 't' }, { w: 15, t: 't' }, { w: 12, t: 'm' }, { w: 14, t: 'm' }, { w: 12, t: 'm' },
+        { w: 15, t: 'm' }, { w: 12, t: 'm' }, { w: 12, t: 'm' }, { w: 15, t: 'm' }],
+      head: ['الصنف', 'القسم', 'الوارد', 'المبيعات (كجم)', 'المخزون', 'قيمة المبيعات', 'سعر البيع', 'سعر التكلفة', 'قيمة المخزون'],
+      rows: sRows,
+      totals: ['الإجمالي', '', rRec, rSold, rLeft, rValS, '', '', rValK]
+    });
+
+    /* 5) العملاء */
+    var cRows = [], cN = 0, cT = 0, cR = 0;
+    S.customers.forEach(function (c) {
+      var n = 0, tot = 0, rem = 0;
+      invs.forEach(function (inv) {
+        var mine = (inv.customerId && inv.customerId === c.id) || (!inv.customerId && inv.cName === c.name);
+        if (!mine) return;
+        var t = invTotals(inv);
+        n++; tot = r2(tot + t.total); rem = r2(rem + t.rem);
+      });
+      cN += n; cT = r2(cT + tot); cR = r2(cR + rem);
+      cRows.push([c.name || '', c.phone || '', c.area || '', n, tot, rem]);
+    });
+    sheets.push({
+      name: 'العملاء', title: co + ' — العملاء', tab: 'FF16324E',
+      cols: [{ w: 28, t: 't' }, { w: 16, t: 't' }, { w: 17, t: 't' }, { w: 12, t: 'i' }, { w: 15, t: 'm' }, { w: 15, t: 'm' }],
+      head: ['العميل', 'التليفون', 'المنطقة', 'عدد الفواتير', 'إجمالي المبيعات', 'المتبقي عليه'],
+      rows: cRows,
+      totals: ['الإجمالي', '', '', cN, cT, cR]
+    });
+
+    return sheets;
+  }
+  function exportExcel() {
+    if (!window.SheetGen) { toast('مش عارف أجهّز Excel — جرّب تاني'); return; }
+    toast('بجهّز ملف Excel…');
+    setTimeout(function () {
+      try {
+        var bytes = window.SheetGen.build({ sheets: xlSheets() });
+        var blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        var co = (S.settings && S.settings.bizName) || 'شركة النور';
+        shareOrDownload(blob, co + ' - ' + todayStr() + '.xlsx', 'تصدير Excel — ' + co);
+      } catch (e) {
+        toast('مش عارف أجهّز Excel — جرّب تاني');
+      }
+    }, 80);
   }
 
   /* ---------- sharing ---------- */

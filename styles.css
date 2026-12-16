@@ -623,3 +623,13 @@ select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.
 .sheet.inv-ui .actions .btn.ghost{background:#fff;border:1px solid #DCE6F1;color:#16324E}
 .sheet.inv-ui .actions .btn.danger.solid{background:#D0342C}
 
+
+/* ===== stock line (وارد / مخزون / مبيعات) ===== */
+.stk{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px;margin-top:7px;font-size:11.5px;font-weight:700;color:#8CA0B2;letter-spacing:.1px}
+.stk b{font-size:12.5px;font-weight:800;color:#16324E;font-variant-numeric:tabular-nums}
+.stk b.neg{color:#D0342C}
+.stk em{font-style:normal;font-size:11px;font-weight:700;color:#9AABB9}
+.stk .stk-sep{color:#C9D6E2;font-size:11px}
+.stk-line{display:flex;justify-content:space-between;gap:10px;margin-top:12px;padding:11px 13px;border-radius:12px;background:#F5F9FD;border:1px solid #E6EEF6;font-size:12px;font-weight:700;color:#7E92A6}
+.stk-line b{font-size:13px;font-weight:800;color:#16324E;font-variant-numeric:tabular-nums}
+.stk-line b.neg{color:#D0342C}
