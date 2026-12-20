@@ -87,12 +87,12 @@
     var m = w.match(/^([^\d]+?)\s+[\d]/);
     return m ? m[1].trim() : '';
   }
+  /* الكمية في الورقة: رقم بس — الوحدة ليها عمود لوحدها */
   function qtyOf(r) {
     if (!r) return '';
     var w = String(r.w || '').trim();
-    if (r.u) return w;
-    var m = w.match(/^([^\d]+?)\s+([\d].*)$/);
-    return m ? m[2].trim() : w;
+    var m = w.match(/[\d]+(?:\.[\d]+)?/);
+    return m ? m[0] : '';
   }
   function sheet(q, st) {
     st = st || {};

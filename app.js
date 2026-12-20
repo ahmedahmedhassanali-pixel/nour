@@ -118,9 +118,26 @@
       .replace(/[\u0660-\u0669]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x0660 + 48); })
       .replace(/[\u06F0-\u06F9]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x06F0 + 48); });
   }
+  function onlyNum(str) {
+    var v = latDigits(str).replace(/[,\u066B\u066C]/g, '.').replace(/[^\d.]/g, '');
+    var i = v.indexOf('.');
+    if (i >= 0) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/\./g, '');
+    return v;
+  }
   document.addEventListener('input', function (e) {
     var t = e.target;
-    if (!t || typeof t.value !== 'string' || !AR_DIG.test(t.value)) return;
+    if (!t || typeof t.value !== 'string') return;
+    if (t.hasAttribute && t.hasAttribute('data-qnum')) {
+      var cv = onlyNum(t.value);
+      if (cv !== t.value) {
+        var a2 = null, b2 = null;
+        try { a2 = t.selectionStart; b2 = t.selectionEnd; } catch (err0) { }
+        t.value = cv;
+        try { if (a2 != null) t.setSelectionRange(Math.max(0, a2 - 1), Math.max(0, b2 - 1)); } catch (err1) { }
+      }
+      return;
+    }
+    if (!AR_DIG.test(t.value)) return;
     var a = null, b = null;
     try { a = t.selectionStart; b = t.selectionEnd; } catch (err) { }
     t.value = latDigits(t.value);
@@ -1758,7 +1775,7 @@ var UNITS = ['كيلو', 'شيكارة', 'برميل', 'صفيحة', 'جالون
         '<div class="qrow-b">' +
         '<button type="button" class="inp qpick' + (r.t ? '' : ' empty') + '" data-qtype="' + i + '"><span>' + (r.t ? esc(r.t) : 'الصنف') + '</span></button>' +
         '<button type="button" class="inp qpick qunit' + (quoteRowUnit(r) ? '' : ' empty') + '" data-qunit="' + i + '" aria-label="الوحدة"><span>' + (quoteRowUnit(r) ? esc(quoteRowUnit(r)) : 'الوحدة') + '</span><svg class="q-caret" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>' +
-        '<input class="inp num" data-qf="w" value="' + esc(quoteQtyOnly(r)) + '" placeholder="الكمية">' +
+        '<input class="inp num" data-qf="w" data-qnum type="text" inputmode="decimal" autocomplete="off" value="' + esc(quoteQtyOnly(r)) + '" placeholder="الكمية">' +
         '<input class="inp num" data-qf="p" inputmode="decimal" value="' + esc(r.p == null ? '' : r.p) + '" placeholder="السعر">' +
         '</div>' +
         '</div>';
