@@ -1212,5 +1212,8 @@ button.ln-unit:active{background:#E7EEF6}
 .pick-card .pc-v.empty{color:#2E6FA8;font-weight:700}
 
 /* v130 — boot line under the logo */
-.boot-msg{padding:40px 18px 0;text-align:center;font-size:14px;font-weight:700;color:#C7D6E4;letter-spacing:.2px}
-.boot-msg.fail{color:#FFCF9B;cursor:pointer;padding-top:26px}
+.boot-msg{padding:44px 0 0;display:flex;justify-content:center;align-items:center;gap:7px;height:auto}
+.boot-dot{width:8px;height:8px;border-radius:50%;background:#C7D6E4;opacity:.3;animation:bootPulse 1.15s infinite ease-in-out}
+.boot-dot:nth-child(2){animation-delay:.15s}
+.boot-dot:nth-child(3){animation-delay:.3s}
+@keyframes bootPulse{0%,80%,100%{opacity:.22;transform:scale(.85)}40%{opacity:1;transform:scale(1)}}

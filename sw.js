@@ -1,6 +1,6 @@
 /* شركة النور — service worker */
-const CACHE = 'nour-v131';
-const CORE = ['./', 'index.html', 'styles.css?v=nour-v131', 'sheetgen.js?v=nour-v131', 'app.js?v=nour-v131', 'import.js?v=nour-v131', 'pdf.js?v=nour-v131', 'quote.js?v=nour-v131', 'manifest.webmanifest',
+const CACHE = 'nour-v132';
+const CORE = ['./', 'index.html', 'styles.css?v=nour-v132', 'sheetgen.js?v=nour-v132', 'app.js?v=nour-v132', 'import.js?v=nour-v132', 'pdf.js?v=nour-v132', 'quote.js?v=nour-v132', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png',
   'fonts/cairo-400-ar.woff2', 'fonts/cairo-400-lat.woff2', 'fonts/cairo-600-ar.woff2', 'fonts/cairo-600-lat.woff2',
   'fonts/cairo-700-ar.woff2', 'fonts/cairo-700-lat.woff2', 'fonts/cairo-800-ar.woff2', 'fonts/cairo-800-lat.woff2', 'sfx/confirm.mp3'];
