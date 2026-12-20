@@ -254,6 +254,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     return w;
   }
   function closeSheet(skipHistory) {
+    quoteNewItemRow = -1;
     var w = $('#sheetWrap'); if (!w) return;
     var was = sheetVisible();
     w.classList.remove('open'); w.hidden = true; w.innerHTML = '';
@@ -462,6 +463,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     else if (route.name === 'quote') { v.innerHTML = quoteView(); wireQuote(); }
     else { route = { name: 'invoices', id: '' }; v.innerHTML = invoicesView(); wireInvoices(); }
     v.classList.toggle('has-bar', INV_STYLE === 'b' && route.name === 'invoice');
+    v.classList.toggle('more-tight', route.name === 'more');
     $('#barTitle').textContent = (route.name === 'data' ? (ui.dataTab === 'customers' ? 'العملاء' : 'المخزون') : (TITLES[route.name] || 'شركة النور'));
     setTabs();
     var fb = $('#fabBar'); if (fb) fb.classList.toggle('show', route.name === 'invoices');
@@ -1071,8 +1073,17 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       var saleRaw = String($('#fSale').value || '').trim();
       var recIn = $('#fReceived');
       var obj = { name: name, cat: String($('#fCat').value || '').trim(), unit: us[0].name, units: us, sale: numOr(saleRaw), cost: numOr($('#fCost').value), received: recIn ? numOr(recIn.value) : 0 };
+      var forQuote = quoteNewItemRow; quoteNewItemRow = -1;
       if (id) Object.assign(findItem(id), obj); else S.items.push(Object.assign({ id: uid() }, obj));
       save(); closeSheet(); render(); toast('اتحفظ ✓');
+      if (forQuote >= 0 && !id) {
+        var ni = S.items[S.items.length - 1];
+        var qq = ensureQuote();
+        var rr = qq.rows[forQuote] || (qq.rows[forQuote] = { n: '', t: '', w: '', p: '' });
+        rr.n = ni.name; rr.iid = ni.id; rr.t = catOf(ni); rr.w = quoteWeight(ni);
+        if (r2(ni.sale) > 0) rr.p = String(r2(ni.sale));
+        save(); render(); toast('اتضاف للمخزون وللعرض ✓');
+      }
     };
     $('[data-cancel]').onclick = closeSheet;
   }
@@ -1539,11 +1550,15 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     if (u.name && kg && kg !== 1) return u.name + ' ' + fmt(kg) + ' كجم';
     return u.name || (kg ? fmt(kg) + ' كجم' : '');
   }
+  var quoteNewItemRow = -1;
   function quoteItemPicker(i) {
     var q = ensureQuote();
     openPop('<div class="sheet-h">اختر الصنف</div>' +
       '<input class="inp" id="qpSearch" placeholder="دوّر بالاسم أو النوع" autocomplete="off">' +
-      '<div class="pick-list" id="qpList" style="margin-top:10px"></div>');
+      '<div class="pick-list" id="qpList" style="margin-top:10px"></div>' +
+      '<button class="btn ghost wide" id="qpNew" style="margin-top:10px"><span>إضافة صنف جديد</span><span class="ai-plus">+</span></button>');
+    var nb = $('#qpNew');
+    if (nb) nb.onclick = function () { quoteNewItemRow = i; closePop(); itemSheet(''); };
     var paint = function (v) {
       var box = $('#qpList'); if (!box) return;
       var qq = String(v || '').trim().toLowerCase();
@@ -1554,10 +1569,16 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
         box.innerHTML = '<div class="empty-s" style="color:#1B3A5A">' + (S.items.length ? 'مفيش صنف بالاسم ده.' : 'لسه مفيش أصناف — زوّد أصنافك من «المخزون» الأول.') + '</div>';
         return;
       }
+      var used = {};
+      q.rows.forEach(function (r) { if (r && r.n) used[r.n] = 1; });
+      var usedId = {};
+      q.rows.forEach(function (r) { if (r && r.iid) usedId[r.iid] = 1; });
       box.innerHTML = list.map(function (x) {
         var p = r2(x.sale) > 0 ? fmt(x.sale) + ' ج.م' : 'بدون سعر';
-        return '<button class="pick-row" data-qit="' + esc(x.id) + '"><span class="pr-n">' + esc(x.name) +
-          '</span><span class="pr-p num">' + esc(catOf(x) + ' · ' + p) + '</span></button>';
+        var done = !!(usedId[x.id] || used[x.name]);
+        return '<button class="pick-row' + (done ? ' done' : '') + '" data-qit="' + esc(x.id) + '">' +
+          '<span class="pr-n">' + esc(x.name) + '</span>' +
+          '<span class="pr-p num">' + (done ? '<span class="picked-chip">مضاف ✓</span>' : esc(catOf(x) + ' · ' + p)) + '</span></button>';
       }).join('');
       Array.prototype.forEach.call(box.querySelectorAll('[data-qit]'), function (b) {
         b.onclick = function () {
@@ -1565,6 +1586,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
           if (!it) return;
           var r = q.rows[i] || (q.rows[i] = { n: '', t: '', w: '', p: '' });
           r.n = it.name;
+          r.iid = it.id;
           r.t = catOf(it);
           r.w = quoteWeight(it);
           if (r2(it.sale) > 0) r.p = String(r2(it.sale));
@@ -1628,23 +1650,20 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       '<label class="sw"><input type="checkbox" id="sndTgl"' + (st.sound !== false ? ' checked' : '') + '><span></span></label></div>' +
       '</div>' +
 
+      '<div class="mrow2">' +
       '<div class="card">' +
       '<div class="card-h"><span class="t">نسخة احتياطية</span></div>' +
-      '<div class="tiny muted" style="line-height:1.7;margin-bottom:10px">بتحفظ كل حاجة: الأصناف، العملاء، الفواتير. احتفظ بالملف بره التليفون كمان.</div>' +
-      '<div class="two"><button class="btn ghost" id="expBtn">تصدير نسخة</button><button class="btn ghost" id="impBtn">استيراد نسخة</button></div>' +
+      '<div class="tiny muted m2-desc" style="line-height:1.7;margin-bottom:10px">كل حاجة: الأصناف، العملاء، الفواتير. احتفظ بالملف بره التليفون كمان.</div>' +
+      '<button class="btn ghost wide" id="expBtn">تصدير نسخة</button>' +
+      '<button class="btn ghost wide" id="impBtn" style="margin-top:8px">استيراد نسخة</button>' +
       '<input type="file" id="impFile" accept="application/json,.json" hidden>' +
-      (st.lastBackup ? '<div class="tiny muted" style="margin-top:10px">آخر نسخة: ' + dmy(st.lastBackup) + '</div>' : '') +
+      (st.lastBackup ? '<div class="tiny muted" style="margin-top:8px">آخر نسخة: ' + dmy(st.lastBackup) + '</div>' : '') +
       '</div>' +
-
       '<div class="card">' +
       '<div class="card-h"><span class="t">تصدير Excel</span></div>' +
-      '<div class="tiny muted" style="line-height:1.7;margin-bottom:10px">ملف واحد فيه 5 صفحات: ملخص، الفواتير، بنود الفواتير، المخزون، العملاء.</div>' +
+      '<div class="tiny muted m2-desc" style="line-height:1.7;margin-bottom:10px">ملف واحد فيه 5 صفحات: ملخص، الفواتير، بنودها، المخزون، العملاء.</div>' +
       '<button class="btn ghost wide" id="xlsBtn">تصدير Excel (.xlsx)</button>' +
       '</div>' +
-
-      '<div class="card">' +
-      '<div class="card-h"><span class="t">التخزين</span><span class="tiny muted">' + si.pct + '%</span></div>' +
-      '<div class="bar"><i style="width:' + si.pct + '%"></i></div>' +
       '</div>' +
 
       '<div class="card">' +
