@@ -1,0 +1,162 @@
+/* ===== بيبو — عرض سعر (صورة + PDF) ===== */
+(function () {
+  var W = 794, H = 1123;              /* A4 @96dpi */
+  var AR = '٠١٢٣٤٥٦٧٨٩';
+  var NAVY = '#11315A', GOLD = '#BFA24C';
+
+  function ad(s) {
+    return String(s == null ? '' : s).replace(/[0-9]/g, function (d) { return AR.charAt(+d); });
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  function money(v) {
+    var raw = String(v == null ? '' : v).replace(/[^\d.]/g, '');
+    if (!raw) return '';
+    var n = Number(raw);
+    if (!isFinite(n) || !n) return '';
+    var s = (Math.round(n * 100) / 100).toString();
+    return ad(s);
+  }
+  function dmy(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+    if (!m) return '';
+    return ad(m[3] + '/' + m[2] + '/' + m[1]);
+  }
+
+  var CSS = ''
+    + '.qs-page{width:' + W + 'px;height:' + H + 'px;background:#fff;position:relative;overflow:hidden;box-sizing:border-box;'
+    + 'padding:0 40px;font-family:Cairo,"Segoe UI",Tahoma,sans-serif;color:' + NAVY + ';direction:rtl;text-align:right}'
+    + '.qs-page *{box-sizing:border-box}'
+    + '.qs-band{position:absolute;top:0;left:0;width:50%;height:34px;background:' + NAVY + '}'
+    + '.qs-band3{position:absolute;top:0;right:0;width:26%;height:6px;background:' + GOLD + ';opacity:.9}'
+    + '.qs-band2{position:absolute;top:34px;left:0;right:0;height:3px;background:' + GOLD + '}'
+    + '.qs-head{margin-top:62px;display:flex;align-items:center;justify-content:space-between;gap:18px}'
+    + '.qs-brand{display:flex;align-items:center;gap:12px;flex:1 1 auto;min-width:0}'
+    + '.qs-logo{width:76px;height:76px;border-radius:50%;flex:0 0 auto;overflow:hidden}'
+    + '.qs-logo img{width:100%;height:100%;object-fit:contain;display:block}'
+    + '.qs-name{font-size:19px;font-weight:800;line-height:1.45}'
+    + '.qs-addr{font-size:12px;font-weight:600;margin-top:4px;color:#2A4A6E}'
+    + '.qs-reg{font-size:12.5px;font-weight:700;line-height:2.05;color:#1B3A5A;flex:0 0 auto;white-space:nowrap}'
+    + '.qs-rl{display:flex;align-items:center;gap:6px;justify-content:flex-start;direction:rtl}'
+    + '.qs-rl svg{width:16px;height:16px;flex:0 0 auto;opacity:.85}'
+    + '.qs-dot{opacity:.55;margin:0 2px}'
+    + '.qs-rule{height:1.5px;background:' + GOLD + ';margin-top:22px}'
+    + '.qs-date{font-size:15px;font-weight:700;margin-top:14px;text-align:left}'
+    + '.qs-titlewrap{margin-top:20px;text-align:center}'
+    + '.qs-title{display:inline-block;background:' + NAVY + ';color:#fff;font-size:27px;font-weight:800;'
+    + 'padding:8px 46px;border-radius:7px}'
+    + '.qs-hello{margin-top:26px;font-size:17px;font-weight:800}'
+    + '.qs-intro{margin-top:6px;font-size:15px;font-weight:600;line-height:1.95}'
+    + '.qs-tbl{margin-top:14px;width:100%;border-collapse:collapse;table-layout:fixed}'
+    + '.qs-tbl th{background:' + NAVY + ';color:#fff;font-size:15.5px;font-weight:800;padding:10px 6px;'
+    + 'border:1px solid ' + NAVY + ';text-align:center}'
+    + '.qs-tbl td{border:1px solid #D3DAE2;font-size:15px;font-weight:700;padding:8px 6px;text-align:center;color:#14314F}'
+    + '.qs-tbl tbody tr:nth-child(even){background:#F5F8FA}'
+    + '.qs-tbl .qs-price{font-weight:800}'
+    + '.qs-tbl.qs-dense td{padding:5px 6px;font-size:14px}'
+    + '.qs-tbl.qs-denser td{padding:3px 6px;font-size:13px}'
+    + '.qs-deliv{margin-top:16px;font-size:15.5px;font-weight:800}'
+    + '.qs-sign{margin-top:26px;font-size:15px;font-weight:700;line-height:2.3;text-align:left}'
+    + '.qs-dots{opacity:.75}'
+    + '.qs-foot{position:absolute;bottom:34px;left:40px;right:40px;height:2.5px;background:' + GOLD + '}';
+
+  function injectStyle() {
+    if (document.getElementById('qsStyle')) return;
+    var s = document.createElement('style');
+    s.id = 'qsStyle'; s.textContent = CSS;
+    document.head.appendChild(s);
+  }
+
+  var IC_BRIEF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2"/><path d="M3 12h18"/></svg>';
+  var IC_PHONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h3l2 5-2.5 1.5a11 11 0 0 0 5 5L16 12l5 2v3a2 2 0 0 1-2.2 2A16 16 0 0 1 5 5.2 2 2 0 0 1 7 3z"/></svg>';
+
+  function sheet(q, st) {
+    st = st || {};
+    var rows = (q && q.rows) || [];
+    var count = Math.max(12, rows.length);
+    var cls = 'qs-tbl' + (rows.length > 16 ? ' qs-denser' : (rows.length > 12 ? ' qs-dense' : ''));
+    var body = '';
+    for (var i = 0; i < count; i++) {
+      var r = rows[i] || {};
+      body += '<tr>' +
+        '<td>' + ad(esc(r.n || '')) + '</td>' +
+        '<td>' + ad(esc(r.t || '')) + '</td>' +
+        '<td>' + ad(esc(r.w || '')) + '</td>' +
+        '<td class="qs-price">' + money(r.p) + '</td>' +
+        '</tr>';
+    }
+    var dateTxt = (q && q.date) ? dmy(q.date) : '<span class="qs-dots">............................</span>';
+    var name = st.bizLegal || st.bizName || 'شركة النور لتوريد خامات ومنتجات البوليستر والفيبرجلاس';
+    var addr = st.bizAddrLegal || st.bizAddr || '';
+    var en = st.bizLegalEn || '';
+
+    return '<div class="qs-page" dir="rtl">' +
+      '<div class="qs-band"></div><div class="qs-band3"></div><div class="qs-band2"></div>' +
+      '<div class="qs-head">' +
+      '<div class="qs-brand">' +
+      '<div class="qs-logo"><img src="icons/logo-header.png" alt=""></div>' +
+      '<div><div class="qs-name">' + esc(name).replace(' ومنتجات ', '<br>ومنتجات ') + '</div>' +
+      (addr ? '<div class="qs-addr">العنوان: ' + esc(addr) + '</div>' : '') +
+      '</div></div>' +
+      '<div class="qs-reg">' +
+      '<div class="qs-rl">' + IC_BRIEF + '<span>س.ت: ' + esc(st.bizCR || '') + '</span><span class="qs-dot">•</span><span>س.ض: ' + esc(st.bizTax || '') + '</span></div>' +
+      '<div class="qs-rl">' + IC_PHONE + '<span>موبايل: ' + esc(st.bizPhone2 || st.bizPhone || '') + '</span></div>' +
+      '</div></div>' +
+      '<div class="qs-rule"></div>' +
+      '<div class="qs-date">التاريخ: ' + dateTxt + '</div>' +
+      '<div class="qs-titlewrap"><div class="qs-title">عرض سعر</div></div>' +
+      '<div class="qs-hello">تحية طيبة وبعد،</div>' +
+      '<div class="qs-intro">يسعدنا أن نقدم إلى سيادتكم عرض الأسعار الخاص بشركة النور لتوريد خامات ومنتجات البوليستر والفيبرجلاس، وآملين أن ينال العرض قبولكم ...</div>' +
+      '<table class="' + cls + '"><thead><tr><th style="width:40%">اسم الصنف</th><th style="width:22%">النوع</th><th style="width:16%">الوزن</th><th style="width:22%">السعر</th></tr></thead><tbody>' + body + '</tbody></table>' +
+      '<div class="qs-deliv">سيتم التوريد خلال أسبوع من تاريخ العرض.</div>' +
+      '<div class="qs-sign">وتفضلوا بقبول فائق الاحترام والتقدير<br>التوقيع والختم: <span class="qs-dots">............................</span></div>' +
+      '<div class="qs-foot"></div>' +
+      '</div>';
+  }
+
+  function fileName(q, ext) {
+    var d = (q && q.date) ? String(q.date).replace(/-/g, '-') : '';
+    return 'عرض سعر - شركة النور' + (d ? ' - ' + d : '') + '.' + ext;
+  }
+
+  function canvasBlob(canvas) {
+    return new Promise(function (res, rej) {
+      try { canvas.toBlob(function (b) { b ? res(b) : rej(new Error('blob')); }, 'image/png'); }
+      catch (e) { rej(e); }
+    });
+  }
+
+  function build(q, st, kind) {
+    injectStyle();
+    var host = document.getElementById('quoteHost');
+    if (!host) return Promise.reject(new Error('no host'));
+    host.innerHTML = sheet(q, st);
+    var page = host.querySelector('.qs-page');
+    var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+    return ready.then(function () {
+      return new Promise(function (r) { setTimeout(r, 120); });
+    }).then(function () {
+      return window.html2canvas(page, {
+        scale: 3, backgroundColor: '#ffffff', useCORS: true, logging: false,
+        width: W, height: H, windowWidth: W, windowHeight: H
+      });
+    }).then(function (canvas) {
+      host.innerHTML = '';
+      if (kind === 'png') {
+        return canvasBlob(canvas).then(function (b) { return { blob: b, name: fileName(q, 'png'), type: 'image/png' }; });
+      }
+      var jsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+      var pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+      pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, 210, 297, undefined, 'FAST');
+      return { blob: pdf.output('blob'), name: fileName(q, 'pdf'), type: 'application/pdf' };
+    }).catch(function (e) {
+      host.innerHTML = '';
+      throw e;
+    });
+  }
+
+  window.BeboQuote = { sheet: sheet, build: build, injectStyle: injectStyle, digits: ad, money: money };
+})();

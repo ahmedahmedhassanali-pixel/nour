@@ -9,11 +9,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="شركة النور">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="build" content="nour-v50">
+<meta name="build" content="nour-v74">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=nour-v50">
+<link rel="stylesheet" href="styles.css?v=nour-v74">
 <script>
 /* التسجيل فورًا عشان الكاش يتعمل حتى لو التحميل اتقطع */
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
@@ -74,11 +74,22 @@ if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
   <header class="appbar">
     <div class="appbar-title" id="barTitle">الفواتير</div>
     <div class="appbar-brand"><span class="appbar-logo"><img src="icons/logo-header.png" alt="شركة النور"></span>شركة النور</div>
+    <div class="brand">
+      <span class="brand-logo"><img src="icons/logo-header.png" alt="النور"></span>
+      <span class="brand-txt">
+        <b>النور لتوريد خامات ومنتجات البوليستر والفيبرجلاس</b>
+        <em>AL NOOR COMPANY FOR POLYESTER &amp; FIBERGLASS</em>
+      </span>
+    </div>
   </header>
 
   <main id="view" class="screen"></main>
 
   <nav class="tabs" id="tabs">
+    <a class="tab tab-home" data-r="home" href="#/home">
+      <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
+      <span>الرئيسية</span>
+    </a>
     <a class="tab" data-r="invoices" href="#/invoices">
       <svg viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-3-2-2 2-2-2-2 2-2-2-3 2V4a1 1 0 0 1 1-1z"/><path d="M9 8h6M9 12h6"/></svg>
       <span>الفواتير</span>
@@ -93,9 +104,14 @@ if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
     </a>
   </nav>
 
-  <button class="fab" id="fabNew" aria-label="إضافة فاتورة">
-    <span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>إضافة فاتورة</span>
-  </button>
+  <div class="fabbar" id="fabBar">
+    <button class="fab" id="fabNew" aria-label="إضافة فاتورة">
+      <span><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>إضافة فاتورة</span>
+    </button>
+    <button class="fab sec" id="fabQuote" aria-label="عرض سعر">
+      <span><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>عرض سعر</span>
+    </button>
+  </div>
   <div id="sheetWrap" hidden></div>
   <div id="popWrap" hidden></div>
   <div class="toast" id="toast" hidden></div>
@@ -104,12 +120,14 @@ if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
 <audio id="sfx" src="sfx/confirm.mp3" preload="auto"></audio>
 
 <div id="pdfHost" aria-hidden="true"></div>
+<div id="quoteHost" aria-hidden="true"></div>
 
 <script src="libs/jspdf.umd.min.js"></script>
 <script src="libs/html2canvas.min.js"></script>
-<script src="sheetgen.js?v=nour-v50"></script>
-<script src="app.js?v=nour-v50"></script>
-<script src="import.js?v=nour-v50"></script>
-<script src="pdf.js?v=nour-v50"></script>
+<script src="sheetgen.js?v=nour-v74"></script>
+<script src="quote.js?v=nour-v74"></script>
+<script src="app.js?v=nour-v74"></script>
+<script src="import.js?v=nour-v74"></script>
+<script src="pdf.js?v=nour-v74"></script>
 </body>
 </html>
