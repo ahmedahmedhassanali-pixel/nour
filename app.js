@@ -1764,6 +1764,171 @@ var UNITS = ['كيلو', 'شيكارة', 'برميل', 'صفيحة', 'جالون
     if (!S.quote.date) S.quote.date = todayStr();
     return S.quote;
   }
+  /* ---------- اختيار الصنف في عرض السعر — نفس شكل اختيار الفاتورة ---------- */
+  var qip = { mode: 'cats', cat: '', itemId: '', target: -1 };
+  function quoteItemsSheet(target) {
+    qip = { mode: 'cats', cat: '', itemId: '', target: (typeof target === 'number' ? target : -1) };
+    drawQuoteItems();
+  }
+  function quotePickItem(it, unitName) {
+    if (!it) return 'none';
+    var q = ensureQuote();
+    var us = itemUnits(it), u = null;
+    if (unitName) { for (var k = 0; k < us.length; k++) { if (us[k].name === unitName) { u = us[k]; break; } } }
+    if (!u) u = us[0] || null;
+    var uName = u ? (u.name || '') : (it.unit || '');
+    var cat = String(it.cat || '').trim() || catOf(it);
+    var price = r2(it.sale) > 0 ? String(r2(it.sale)) : '';
+    var tgt = qip.target;
+    if (tgt >= 0) {
+      var R = q.rows[tgt] || (q.rows[tgt] = { n: '', t: '', w: '', p: '' });
+      R.iid = it.id; R.t = it.name; R.n = cat; R.u = uName; R.w = quoteQty(it);
+      if (price) R.p = price;
+      qip.target = -1;
+      save();
+      return 'ok';
+    }
+    for (var j = 0; j < q.rows.length; j++) {
+      var L = q.rows[j];
+      if (L && L.iid === it.id && String(quoteRowUnit(L)).trim() === String(uName).trim()) return 'dup';
+    }
+    q.rows.push({ n: cat, t: it.name, iid: it.id, u: uName, w: quoteQty(it), p: price });
+    save();
+    return 'ok';
+  }
+  function drawQuoteItems() {
+    var q = ensureQuote();
+    var picked = [];
+    q.rows.forEach(function (r, i) { if (r && String(r.t || '').trim()) picked.push({ r: r, i: i }); });
+    var sumHtml = '';
+    if (picked.length) {
+      var grand = 0;
+      sumHtml = '<div class="ps-wrap">' + picked.map(function (p) {
+        var r = p.r, pv = r2(r.p); grand = r2(grand + pv);
+        var qn = quoteQtyOnly(r);
+        var metaTxt = [quoteRowUnit(r), qn ? ('كمية ' + qn) : 'بدون كمية'].filter(Boolean).join(' · ');
+        return '<div class="ps-row"><div class="ps-main"><b>' + esc(r.t) + '</b>' +
+          '<span class="ps-meta">' + esc(metaTxt) + '</span></div>' +
+          '<span class="ps-tot num">' + (pv ? fmt(pv) : '—') + '</span>' +
+          '<button class="icon-x sm" data-qpsdel="' + p.i + '" aria-label="شيل">&times;</button></div>';
+      }).join('') + '<div class="ps-sum"><span>إجمالي الأصناف</span><b class="num">' + fmt(grand) + ' ج.م</b></div></div>';
+    }
+    var body = '';
+    if (qip.mode === 'units') {
+      var itU = findItem(qip.itemId), usU = itemUnits(itU);
+      body = '<div class="ip-head"><button class="ip-back" id="qipBack">الرجوع للأصناف</button></div>' +
+        '<div class="ip-name">' + esc(itU ? itU.name : '') + '</div>' +
+        '<div class="lst lst-plain" id="qipGrid"><div class="unit-grid">' + usU.map(function (u) {
+          return '<button class="unit-opt item-opt" data-qunitpick="' + esc(u.name) + '"><span class="io-n">' + esc(u.name) + '</span>' +
+            (u.kg ? '<em class="uo-kg">' + fmt(u.kg) + ' كجم</em>' : '') + '</button>';
+        }).join('') + '</div></div>';
+    } else if (qip.mode === 'types') {
+      body = '<div class="ip-head"><button class="ip-back" id="qipBack">الرجوع لكل الأقسام</button></div>' +
+        '<div class="ip-name">' + esc(qip.cat) + '</div>' +
+        '<input class="inp" id="qipSearch" placeholder="دوّر في ' + esc(qip.cat) + '" autocomplete="off" style="margin-top:10px">' +
+        '<div class="lst" id="qipGrid" style="margin-top:6px"></div>';
+    } else {
+      body = '<input class="inp" id="qipSearch" placeholder="دوّر على صنف أو قسم" autocomplete="off">' +
+        '<div class="lst" id="qipGrid" style="margin-top:6px"></div>';
+    }
+    openPop('<div class="ip-sheet">' +
+      '<div class="ip-bar">' +
+      '<div class="ip-title"><span>إضافة صنف</span>' + (picked.length ? '<span class="badge">' + picked.length + ' صنف</span>' : '') + '</div>' +
+      '<button class="sheet-x" id="qipClose" aria-label="قفل">&times;</button>' +
+      '</div>' +
+      '<div class="ip-body">' + body + '</div>' +
+      sumHtml +
+      (picked.length ? '<button class="btn wide ip-done" id="qipDone">تم — رجوع للعرض</button>' : '') + '</div>');
+
+    var sheetEl = document.querySelector('#popWrap .pop-sheet');
+    if (sheetEl) { sheetEl.classList.add('sheet-tall'); sheetEl.classList.add('pop-full'); }
+
+    var xb = $('#qipClose'); if (xb) xb.onclick = function () { closePop(); render(); };
+    var dn = $('#qipDone'); if (dn) dn.onclick = function () { closePop(); render(); };
+    var bk = $('#qipBack'); if (bk) bk.onclick = function () { qipBackOne(); };
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-qpsdel]'), function (b) {
+      b.onclick = function () {
+        var i = +b.getAttribute('data-qpsdel');
+        if (q.rows.length <= 1) q.rows[0] = { n: '', t: '', w: '', p: '' };
+        else q.rows.splice(i, 1);
+        save(); drawQuoteItems();
+      };
+    });
+
+    function paintCats(v) {
+      var box = $('#qipGrid'); if (!box) return;
+      var qq = String(v || '').trim().toLowerCase();
+      var all = S.items.slice().sort(byNameAr);
+      if (qq) {
+        var hits = all.filter(function (x) {
+          return String(x.name || '').toLowerCase().indexOf(qq) >= 0 || catOf(x).toLowerCase().indexOf(qq) >= 0;
+        });
+        box.innerHTML = hits.length ? '<div class="unit-grid">' + hits.map(function (x) { return itemChipHtml(x); }).join('') + '</div>'
+          : '<div class="empty-s" style="color:#1B3A5A">مفيش صنف بالاسم ده.</div>';
+        wireChips(box);
+        return;
+      }
+      if (!all.length) { box.innerHTML = '<div class="empty-s" style="color:#1B3A5A">لسه مفيش أصناف — زوّد أصنافك من «المخزون» الأول.</div>'; return; }
+      var cats = [];
+      all.forEach(function (x) { var c = catOf(x); if (cats.indexOf(c) < 0) cats.push(c); });
+      box.innerHTML = '<div class="cat-grid">' + cats.map(function (c) {
+        var n = all.filter(function (x) { return catOf(x) === c; }).length;
+        return '<button class="cat-card" data-qcat="' + esc(c) + '"><span class="cc-n">' + esc(c) + '</span>' +
+          '<span class="cc-c">' + esc(typesLabel(n)) + '</span></button>';
+      }).join('') + '</div>';
+      Array.prototype.forEach.call(box.querySelectorAll('[data-qcat]'), function (b) {
+        b.onclick = function () {
+          qip.mode = 'types'; qip.cat = b.getAttribute('data-qcat'); drawQuoteItems();
+        };
+      });
+    }
+    function paintTypes(v) {
+      var box = $('#qipGrid'); if (!box) return;
+      var qq = String(v || '').trim().toLowerCase();
+      var list = S.items.filter(function (x) { return catOf(x) === qip.cat; }).sort(byNameAr)
+        .filter(function (x) { return !qq || String(x.name || '').toLowerCase().indexOf(qq) >= 0; });
+      box.innerHTML = list.length ? '<div class="unit-grid">' + list.map(function (x) { return itemChipHtml(x); }).join('') + '</div>'
+        : '<div class="empty-s" style="color:#1B3A5A">مفيش صنف بالاسم ده.</div>';
+      wireChips(box);
+    }
+    function wireChips(box) {
+      Array.prototype.forEach.call(box.querySelectorAll('[data-pick-id]'), function (b) {
+        b.onclick = function () {
+          var it = findItem(b.getAttribute('data-pick-id'));
+          if (!it) return;
+          if (itemUnits(it).length > 1) { qip.mode = 'units'; qip.cat = qip.cat || catOf(it); qip.itemId = it.id; drawQuoteItems(); return; }
+          var res = quotePickItem(it, '');
+          qip.mode = 'cats'; qip.cat = '';
+          drawQuoteItems();
+          toast(res === 'dup' ? 'الصنف موجود في العرض — عدّل الكمية من السطر' : 'اتضاف ✓');
+        };
+      });
+    }
+    function qipBackOne() {
+      if (qip.mode === 'units') { qip.mode = qip.cat ? 'types' : 'cats'; qip.itemId = ''; drawQuoteItems(); return; }
+      if (qip.mode === 'types') { qip.mode = 'cats'; qip.cat = ''; drawQuoteItems(); return; }
+      closePop();
+    }
+    if (qip.mode === 'cats') {
+      paintCats('');
+      var sc = $('#qipSearch'); if (sc) sc.addEventListener('input', function () { paintCats(this.value); });
+    } else if (qip.mode === 'types') {
+      paintTypes('');
+      var st2 = $('#qipSearch'); if (st2) st2.addEventListener('input', function () { paintTypes(this.value); });
+    } else {
+      Array.prototype.forEach.call(document.querySelectorAll('[data-qunitpick]'), function (b) {
+        b.onclick = function () {
+          var it = findItem(qip.itemId);
+          var res = quotePickItem(it, b.getAttribute('data-qunitpick'));
+          qip.mode = 'cats'; qip.cat = ''; qip.itemId = '';
+          drawQuoteItems();
+          toast(res === 'dup' ? 'الصنف موجود في العرض — عدّل الكمية من السطر' : 'اتضاف ✓');
+        };
+      });
+    }
+  }
+
   function quoteView() {
     var q = ensureQuote();
     var rowsHtml = q.rows.map(function (r, i) {
@@ -2050,9 +2215,9 @@ var UNITS = ['كيلو', 'شيكارة', 'برميل', 'صفيحة', 'جالون
           if (qrow) { quoteUnitPicker(+qrow.getAttribute('data-qi')); return; }
         }
         var pt = e.target.closest ? e.target.closest('[data-qtype]') : null;
-        if (pt) { quoteTypePicker(+pt.getAttribute('data-qtype')); return; }
+        if (pt) { quoteItemsSheet(+pt.getAttribute('data-qtype')); return; }
         var pk = e.target.closest ? e.target.closest('[data-qpick]') : null;
-        if (pk) { quoteCatPicker(+pk.getAttribute('data-qpick')); return; }
+        if (pk) { quoteItemsSheet(+pk.getAttribute('data-qpick')); return; }
         var b = e.target.closest ? e.target.closest('[data-qdel]') : null;
         if (!b) return;
         var i = +b.getAttribute('data-qdel');
@@ -2065,7 +2230,7 @@ var UNITS = ['كيلو', 'شيكارة', 'برميل', 'صفيحة', 'جالون
       /* «إضافة منتج» يفتح اختيار الصنف على طول — والسطر بيتضاف لما يختار */
       var li = q.rows.length - 1, last = q.rows[li];
       var blank = last && !String(last.t || '').trim() && !String(last.w || '').trim() && !String(last.p || '').trim();
-      quoteCatPicker(blank ? li : q.rows.length);
+      quoteItemsSheet(blank ? li : q.rows.length);
     };
     var dt = $('#qDate'); if (dt) dt.onchange = function () { q.date = dt.value; save(); renderQuotePreview(); };
     var pngB = $('#qPng'); if (pngB) pngB.onclick = function () { exportQuote('png'); };
