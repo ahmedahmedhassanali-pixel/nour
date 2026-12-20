@@ -1521,7 +1521,8 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     var rowsHtml = q.rows.map(function (r, i) {
       return '<div class="qrow" data-qi="' + i + '">' +
         '<button type="button" class="inp qpick' + (r.n ? '' : ' empty') + '" data-qpick="' + i + '"><span>' + (r.n ? esc(r.n) : 'اسم الصنف') + '</span></button>' +
-        '<button type="button" class="inp qpick' + (r.t ? '' : ' empty') + '" data-qtype="' + i + '"><span>' + (r.t ? esc(r.t) : 'النوع') + '</span></button>' +
+        '<div class="qtype-wrap"><button type="button" class="inp qpick' + (r.t ? '' : ' empty') + '" data-qtype="' + i + '"><span>' + (r.t ? esc(r.t) : 'النوع') + '</span></button>' +
+        '<button type="button" class="qplus" data-qnewtype="' + i + '" title="نوع جديد" aria-label="نوع جديد">+</button></div>' +
         '<input class="inp" data-qf="w" value="' + esc(r.w || '') + '" placeholder="الوزن">' +
         '<input class="inp num" data-qf="p" inputmode="decimal" value="' + esc(r.p == null ? '' : r.p) + '" placeholder="السعر">' +
         '<button class="icon-btn sm" data-qdel="' + i + '" title="مسح السطر">' + ic('trash', 17) + '</button>' +
@@ -1628,7 +1629,9 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     var its = cat ? quoteItemsOf(cat) : S.items.slice().sort(byNameAr);
     openPop('<div class="sheet-h">' + (cat ? ('أنواع ' + esc(cat)) : 'اختر النوع') + '</div>' +
       '<div class="pick-list" id="qpList"></div>' +
-      (cat ? '' : '<div class="tiny muted" style="margin-top:10px">اختار الصنف الأول عشان تشوف أنواعه.</div>'));
+      (cat ? '<button class="btn ghost wide" id="qpNewType" style="margin-top:10px"><span>إضافة نوع جديد</span><span class="ai-plus">+</span></button>' : '<div class="tiny muted" style="margin-top:10px">اختار الصنف الأول عشان تشوف أنواعه.</div>'));
+    var ntp = $('#qpNewType');
+    if (ntp) ntp.onclick = function () { closePop(); quoteNewTypePop(i); };
     var used = {};
     q.rows.forEach(function (r, k) { if (r && r.iid && k !== i) used[r.iid] = 1; });
     var box = $('#qpList');
@@ -1652,6 +1655,37 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       };
     });
   }
+  function quoteNewTypePop(i) {
+    var q = ensureQuote();
+    var row = q.rows[i] || {};
+    var cat = row.n || '';
+    if (!cat) { toast('اختار الصنف الأول'); quoteCatPicker(i); return; }
+    var sib = quoteItemsOf(cat)[0];
+    var u0 = sib ? itemUnits(sib)[0] : null;
+    var uName = (u0 && u0.name) ? u0.name : 'كيلو';
+    var uKg = (u0 && u0.kg) ? u0.kg : 1;
+    openPop('<div class="sheet-h">نوع جديد في «' + esc(cat) + '»</div>' +
+      '<label class="fld"><span>اسم النوع</span><input class="inp" id="ntName" placeholder="فايبر جلاس HL-300" autocomplete="off"></label>' +
+      '<div class="two">' +
+      '<label class="fld"><span>الوحدة</span><input class="inp" id="ntUnit" value="' + esc(uName) + '" autocomplete="off"></label>' +
+      '<label class="fld"><span>الوزن (كجم)</span><input class="inp num" id="ntKg" type="number" inputmode="decimal" min="0" step="any" value="' + esc(nz(uKg)) + '"></label>' +
+      '</div>' +
+      '<label class="fld"><span>سعر البيع <em class="tiny muted">(اختياري)</em></span><input class="inp num" id="ntSale" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>' +
+      '<button class="btn wide" id="ntSave">حفظ وإضافته للعرض</button>');
+    var nmf = $('#ntName'); if (nmf) nmf.focus();
+    $('#ntSave').onclick = function () {
+      var name = $('#ntName').value.trim();
+      if (!name) { toast('اكتب اسم النوع'); return; }
+      var un = $('#ntUnit').value.trim() || 'كيلو';
+      var kg = numOr($('#ntKg').value);
+      var it = { id: uid(), name: name, cat: cat, unit: un, units: [{ name: un, kg: kg }], sale: numOr($('#ntSale').value), cost: 0, received: 0 };
+      S.items.push(it);
+      var rr = q.rows[i] || (q.rows[i] = { n: '', t: '', w: '', p: '' });
+      rr.n = cat; rr.iid = it.id; rr.t = it.name; rr.w = quoteWeight(it);
+      if (r2(it.sale) > 0) rr.p = String(r2(it.sale));
+      save(); closePop(); render(); toast('اتضاف النوع للعرض وللمخزون ✓');
+    };
+  }
   function wireQuote() {
     var q = ensureQuote();
     var box = $('#qRows');
@@ -1669,6 +1703,8 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
         renderQuotePreview();
       });
       box.addEventListener('click', function (e) {
+        var nt = e.target.closest ? e.target.closest('[data-qnewtype]') : null;
+        if (nt) { quoteNewTypePop(+nt.getAttribute('data-qnewtype')); return; }
         var pt = e.target.closest ? e.target.closest('[data-qtype]') : null;
         if (pt) { quoteTypePicker(+pt.getAttribute('data-qtype')); return; }
         var pk = e.target.closest ? e.target.closest('[data-qpick]') : null;

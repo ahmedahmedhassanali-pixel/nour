@@ -931,6 +931,15 @@ select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.
 .qpick{display:flex;align-items:center;justify-content:flex-start;text-align:right;overflow:hidden;white-space:nowrap;cursor:pointer;font-family:inherit}
 .qpick>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .qpick.empty>span{color:#8C9AAA;font-weight:600}
+.qtype-wrap{display:flex;align-items:center;gap:5px;min-width:0}
+.qtype-wrap>.qpick{flex:1 1 auto;min-width:0}
+.qplus{flex:0 0 auto;width:34px;height:40px;border-radius:11px;border:1.5px solid var(--line);background:#F1F6FA;color:#1B4B7D;font-family:inherit;font-size:19px;font-weight:800;line-height:1;cursor:pointer;padding:0}
+.qplus:active{transform:scale(.97)}
+@media (max-width:640px){
+  .qtype-wrap{gap:4px}
+  .qplus{width:32px;height:38px;font-size:17px;border-radius:10px}
+  .qrow .qtype-wrap .qpick{padding:11px 7px;font-size:14px}
+}
 .qs-frame{position:relative;overflow:hidden;background:#EDF1F5;border-radius:12px;margin-top:4px}
 .qs-scale{position:absolute;top:0;right:0;transform-origin:top right}
 @media (max-width:640px){
