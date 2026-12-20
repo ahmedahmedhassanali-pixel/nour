@@ -941,29 +941,45 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
   }
 
   /* ---------- data (items + customers) ---------- */
+  function itemCardHtml(x) {
+    var sold = itemSales(x.name), rec = itemReceived(x), stk = r2(rec - sold.qty);
+    var unitTxt = itemUnits(x).map(function (u) { return esc(u.name) + (u.kg ? ' ' + fmt(u.kg) + ' ك' : ''); }).join(' · ');
+    var metaTxt = [unitTxt, (r2(x.sale) > 0 ? 'سعر البيع ' + fmt(x.sale) + ' ج.م' : 'بدون سعر'), (x.cost ? 'تكلفة ' + fmt(x.cost) + ' ج.م' : '')].filter(Boolean).join(' · ');
+    return '<div class="li item-card"><div class="li-main">' +
+      '<div class="ic-head">' +
+      '<div class="li-t">' + esc(x.name) + '</div>' +
+      '<div class="ic-right">' +
+      (r2(x.sale) > 0 ? '<span class="ic-price"><b class="num">' + fmt(x.sale) + '</b><span>ج.م</span></span>' : '') +
+      '<button class="icon-btn sm" data-edit-item="' + x.id + '">' + ic('edit') + '</button>' +
+      '</div></div>' +
+      (metaTxt ? '<div class="ic-meta">' + metaTxt + '</div>' : '') +
+      '<div class="stk-grid">' +
+      '<div class="stk-cell"><span>الوارد</span><b class="num">' + fmt(rec) + '</b><i>كجم</i></div>' +
+      '<div class="stk-cell on"><span>المخزون</span><b class="num' + (stk < 0 ? ' neg' : '') + '">' + fmt(stk) + '</b><i>كجم</i></div>' +
+      '<div class="stk-cell"><span>المبيعات</span><b class="num">' + fmt(sold.qty) + '</b><i>كجم</i>' +
+      (sold.value > 0 ? '<em class="ic-val num">' + fmt(sold.value) + ' ج.م</em>' : '') + '</div>' +
+      '</div></div></div>';
+  }
   function dataView() {
     var body = '';
     if (ui.dataTab === 'items') {
       var items = S.items.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ar'); });
-      body = items.length ? '<div class="card list item-list">' + items.map(function (x) {
-        var sold = itemSales(x.name), rec = itemReceived(x), stk = r2(rec - sold.qty);
-        var unitTxt = itemUnits(x).map(function (u) { return esc(u.name) + (u.kg ? ' ' + fmt(u.kg) + ' ك' : ''); }).join(' · ');
-        var metaTxt = [String(x.cat || '').trim() ? esc(x.cat) : '', unitTxt, x.cost ? 'تكلفة ' + fmt(x.cost) : ''].filter(Boolean).join(' · ');
-        return '<div class="li item-card"><div class="li-main">' +
-          '<div class="ic-head">' +
-          '<div class="li-t">' + esc(x.name) + '</div>' +
-          '<div class="ic-right">' +
-          (r2(x.sale) > 0 ? '<span class="ic-price"><b class="num">' + fmt(x.sale) + '</b><span>ج.م / كجم</span></span>' : '') +
-          '<button class="icon-btn sm" data-edit-item="' + x.id + '">' + ic('edit') + '</button>' +
-          '</div></div>' +
-          (metaTxt ? '<div class="ic-meta">' + metaTxt + '</div>' : '') +
-          '<div class="stk-grid">' +
-          '<div class="stk-cell"><span>الوارد</span><b class="num">' + fmt(rec) + '</b><i>كجم</i></div>' +
-          '<div class="stk-cell on"><span>المخزون</span><b class="num' + (stk < 0 ? ' neg' : '') + '">' + fmt(stk) + '</b><i>كجم</i></div>' +
-          '<div class="stk-cell"><span>المبيعات</span><b class="num">' + fmt(sold.qty) + '</b><i>كجم</i>' +
-          (sold.value > 0 ? '<em class="ic-val num">' + fmt(sold.value) + ' ج.م</em>' : '') + '</div>' +
-          '</div></div></div>';
-      }).join('') + '</div>'
+      var groups = [];
+      items.forEach(function (x) {
+        var c = catOf(x), g = null;
+        for (var k = 0; k < groups.length; k++) { if (groups[k].cat === c) { g = groups[k]; break; } }
+        if (!g) { g = { cat: c, list: [] }; groups.push(g); }
+        g.list.push(x);
+      });
+      groups.sort(function (a, b) { return String(a.cat).localeCompare(String(b.cat), 'ar'); });
+      body = items.length ? groups.map(function (g) {
+        return '<div class="inv-grp">' +
+          '<div class="inv-cat-h"><span class="inv-cat-n">' + esc(g.cat) + '</span>' +
+          '<span class="inv-cat-c">' + esc(typesLabel(g.list.length)) + '</span>' +
+          '<button class="icon-btn sm inv-cat-e" data-edit-cat="' + esc(g.cat) + '" title="تعديل القسم">' + ic('edit') + '</button></div>' +
+          '<div class="card list item-list">' + g.list.map(itemCardHtml).join('') + '</div>' +
+          '</div>';
+      }).join('')
         : '<div class="empty"><div class="empty-ic">' + ic('box', 52) + '</div><div class="empty-t">لسه مفيش أصناف</div><div class="empty-s">زوّد أصنافك وأسعارها مرة واحدة وهتظهر في كل فاتورة</div></div>';
       body += '<button class="btn wide" id="addItem">+ صنف جديد</button>';
     } else {
@@ -1006,10 +1022,73 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       if (f && window.BeboImport) window.BeboImport.fromFile(f);
     };
     $$('[data-edit-item]').forEach(function (b) { b.onclick = function () { itemSheet(b.getAttribute('data-edit-item')); }; });
+    $$('[data-edit-cat]').forEach(function (b) { b.onclick = function () { catSheet(b.getAttribute('data-edit-cat')); }; });
     $$('[data-edit-cust]').forEach(function (b) { b.onclick = function () { customerSheet(b.getAttribute('data-edit-cust')); }; });
   }
 
   /* ---------- sheets: item / customer ---------- */
+  function catSheet(cat) {
+    var its = S.items.filter(function (x) { return catOf(x) === cat; }).sort(byNameAr);
+    var rows = its.map(function (x) {
+      var u = itemUnits(x)[0];
+      var sub = [u ? (esc(u.name) + (u.kg ? ' ' + fmt(u.kg) + ' ك' : '')) : '', (r2(x.sale) > 0 ? fmt(x.sale) + ' ج.م' : 'بدون سعر')].filter(Boolean).join(' · ');
+      return '<div class="cs-row">' +
+        '<div class="cs-t"><b>' + esc(x.name) + '</b><span>' + sub + '</span></div>' +
+        '<button class="icon-btn sm" data-cs-edit="' + esc(x.id) + '" aria-label="تعديل الصنف">' + ic('edit') + '</button>' +
+        '<button class="icon-btn sm cs-del" data-cs-del="' + esc(x.id) + '" aria-label="حذف الصنف">' + ic('trash') + '</button>' +
+        '</div>';
+    }).join('');
+    openPop('<div class="sheet-h">القسم \u00ab' + esc(cat) + '\u00bb</div>' +
+      '<div class="cs-edit">' +
+      '<label class="fld"><span>اسم القسم</span><input class="inp" id="catName" value="' + esc(cat) + '" autocomplete="off"></label>' +
+      '<button class="btn wide" id="catSave">حفظ الاسم</button>' +
+      '<button class="btn link danger wide" id="catDel">حذف القسم</button>' +
+      '</div>' +
+      '<div class="cs-sep"></div>' +
+      '<div class="cs-h"><span>أصناف القسم</span><em>' + esc(typesLabel(its.length)) + '</em></div>' +
+      (its.length ? '<div class="cs-list">' + rows + '</div>' : '<div class="empty-s" style="color:#1B3A5A;margin-bottom:8px">مفيش أصناف تحت القسم ده.</div>'));
+    $('#catSave').onclick = function () {
+      var nm = String($('#catName').value || '').trim();
+      if (!nm) { toast('اكتب اسم القسم'); return; }
+      if (nm === cat) { closePop(); return; }
+      S.items.forEach(function (x) { if (catOf(x) === cat) x.cat = nm; });
+      if (S.quote && S.quote.rows) S.quote.rows.forEach(function (r) { if (r && r.n === cat) r.n = nm; });
+      save(); closePop(); render(); toast('اتغيّر اسم القسم \u2713');
+    };
+    $$('[data-cs-edit]').forEach(function (b) {
+      b.onclick = function () { closePop(); itemSheet(b.getAttribute('data-cs-edit')); };
+    });
+    $$('[data-cs-del]').forEach(function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute('data-cs-del');
+        var x = findItem(id);
+        if (!x) return;
+        openPop('<div class="sheet-h">تحذف الصنف \u00ab' + esc(x.name) + '\u00bb؟</div>' +
+          '<div class="cf-s" style="margin:2px 0 16px;line-height:1.8">هيتشال من المخزون. الفواتير القديمة مش هتتأثر.</div>' +
+          '<div class="sheet-actions"><button class="btn ghost" id="csNo">رجوع</button><button class="btn danger solid" id="csYes">امسح</button></div>');
+        $('#csNo').onclick = function () { catSheet(cat); };
+        $('#csYes').onclick = function () {
+          S.items = S.items.filter(function (y) { return y.id !== id; });
+          save();
+          var left = S.items.filter(function (y) { return catOf(y) === cat; }).length;
+          render();
+          if (left) catSheet(cat); else closePop();
+          toast('اتحذف');
+        };
+      };
+    });
+    $('#catDel').onclick = function () {
+      if (its.length) {
+        openPop('<div class="sheet-h">مش هينفع تمسح القسم</div>' +
+          '<div class="cf-s" style="margin:2px 0 16px;line-height:1.8">القسم \u00ab' + esc(cat) + '\u00bb فيه ' + esc(typesLabel(its.length)) + '. امسح أصنافه أو غيّر قسمهم، وبعدها القسم هيختفي لوحده.</div>' +
+          '<button class="btn wide" id="catOk">تمام</button>');
+        $('#catOk').onclick = function () { catSheet(cat); };
+        return;
+      }
+      S.items.forEach(function (x) { if (catOf(x) === cat) x.cat = ''; });
+      save(); closePop(); render(); toast('اتحذف القسم');
+    };
+  }
   function itemSheet(id) {
     var it = id ? findItem(id) : { id: '', name: '', cat: '', units: [{ name: '', kg: '' }], sale: '', cost: '' };
     if (!it) return;
@@ -1240,23 +1319,32 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
 
   function byNameAr(a, b) { return String(a.name).localeCompare(String(b.name), 'ar'); }
   function ipEmpty(msg) { return '<div class="lst-empty">' + esc(msg) + '</div>'; }
+  function draftPickedIds() {
+    var m = {};
+    if (draft && draft.lines) draft.lines.forEach(function (l) { if (l && l.itemId) m[l.itemId] = 1; });
+    return m;
+  }
   function typeCardHtml(x) {
     var n = itemUnits(x).length;
     var meta = r2(x.sale) > 0 ? fmt(x.sale) + ' ج.م' : 'بدون سعر';
     if (n > 1) meta += ' · ' + n + ' وحدات';
-    return '<button class="cat-card type-card" data-pick-id="' + esc(x.id) + '">' +
+    var on = !!draftPickedIds()[x.id];
+    var lock = on && n <= 1;
+    return '<button class="cat-card type-card' + (on ? ' picked' : '') + '" data-pick-id="' + esc(x.id) + '"' + (lock ? ' disabled' : '') + '>' +
       '<span class="cc-n">' + esc(x.name) + '</span>' +
-      '<span class="cc-c">' + esc(meta) + '</span></button>';
+      (on ? '<span class="picked-chip">مضاف ✓</span>' : '<span class="cc-c">' + esc(meta) + '</span>') + '</button>';
   }
 
   function itemRowHtml(x, withCat) {
     var n = itemUnits(x).length;
     var meta = r2(x.sale) > 0 ? fmt(x.sale) + ' ج.م' : 'بدون سعر';
     if (n > 1) meta += ' · ' + n + ' وحدات';
-    return '<button class="lrow" data-pick-id="' + esc(x.id) + '">' +
+    var on = !!draftPickedIds()[x.id];
+    var lock = on && n <= 1;
+    return '<button class="lrow' + (on ? ' picked' : '') + '" data-pick-id="' + esc(x.id) + '"' + (lock ? ' disabled' : '') + '>' +
       '<span class="lr-main"><span class="lr-n">' + esc(x.name) + '</span>' +
       (withCat ? '<span class="lr-sub">' + esc(catOf(x)) + '</span>' : '') + '</span>' +
-      '<span class="lr-meta num">' + esc(meta) + '</span>' +
+      (on ? '<span class="picked-chip">مضاف ✓</span>' : '<span class="lr-meta num">' + esc(meta) + '</span>') +
       '<span class="lr-arrow">&rsaquo;</span></button>';
   }
 

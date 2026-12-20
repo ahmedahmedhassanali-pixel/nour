@@ -300,9 +300,10 @@ select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.
   .mrow2 .card-h .t{font-size:14px}
   .mrow2 .btn{padding:10px 8px;font-size:13.5px}
 }
-.pick-row.done{background:#EDF1F4}
-.pick-row.done .pr-n,.pick-row.done .pr-p{color:#93A1AE}
-.pick-row.done .pr-n{font-weight:700}
+.pick-row.done{background:#D8E1EA;box-shadow:inset 0 0 0 1px #C3D1DE}
+.pick-row.done .pr-n,.pick-row.done .pr-p{color:#6F8194}
+.pick-row.done .pr-n{font-weight:800}
+.pick-row.done:active{background:#D8E1EA}
 .picked-chip{display:inline-block;background:#1F9D55;color:#fff;border-radius:99px;padding:3px 9px;font-size:11.5px;font-weight:800;letter-spacing:.2px}
 
 /* actions */
@@ -544,6 +545,12 @@ select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.
 .cat-card{background:#16324E;border:1px solid #16324E;box-shadow:0 1px 3px rgba(9,24,40,.16)}
 .cat-card:active{background:#0F2A44;border-color:#0F2A44}
 .cat-card .cc-n{color:#fff}
+/* الصنف اللي اتضاف خلاص — يبان غامق */
+.cat-card.picked{background:#D8E1EA!important;border-color:#C3D1DE!important;box-shadow:none!important;cursor:default}
+.cat-card.picked .cc-n{color:#6F8194!important}
+.cat-card.picked .picked-chip{font-size:11px;padding:3px 8px}
+.lrow.picked{background:#E7EEF4}
+.lrow.picked .lr-n,.lrow.picked .lr-meta{color:#7C8B99}
 .cat-card .cc-c{color:rgba(255,255,255,.68)}
 
 /* picker sheet: soft light background so the navy cards and lists read well */
@@ -682,13 +689,48 @@ select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.
 .item-list .item-card:last-child{margin-bottom:0}
 .item-list .item-card+.item-card{margin-top:0}
 .item-card .li-main{width:100%;min-width:0}
+/* وضوح الخطوط في المخزون */
+.item-list .ic-head .li-t{font-size:18.5px;font-weight:800;color:#0E2A45}
+.item-list .ic-meta{font-size:13.5px;font-weight:700;color:#3E5568}
+.item-list .ic-price{font-size:15px;padding:5px 10px;background:#DCE7F1;color:#0E2A45}
+.item-list .ic-price b{font-size:16px}
+.item-list .ic-price span{font-size:10.5px;font-weight:800;opacity:.85}
+.item-list .stk-cell span{font-size:11.5px;font-weight:800;color:#4A6175}
+.item-list .stk-cell b{font-size:18.5px}
+.item-list .stk-cell i{font-size:10.5px;font-weight:700;color:#6B8092}
+.item-list .stk-cell .ic-val{font-size:11px;font-weight:800}
+/* المخزون: تجميع بالقسم */
+.inv-grp{margin-bottom:16px;padding-top:20px;border-top:2px solid rgba(255,255,255,.30)}
+.inv-grp:first-of-type{padding-top:0;border-top:0}
+.inv-grp:last-of-type{margin-bottom:12px}
+.inv-cat-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 9px;padding:2px 10px 2px 2px;border-right:4px solid #C9A227}
+.inv-cat-n{font-size:23px;font-weight:800;color:#FFFFFF;line-height:1.35;letter-spacing:.2px}
+.inv-cat-c{flex:0 0 auto;font-size:12px;font-weight:700;color:#D9E5F0;background:rgba(255,255,255,.14);border-radius:10px;padding:3px 9px}
+.inv-cat-n{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inv-cat-e{background:rgba(255,255,255,.14);color:#EAF2F8;width:32px;height:32px}
+/* بوب-أب القسم: أصنافه */
+.cs-edit .fld{margin-bottom:10px}
+.cs-edit #catSave{margin-bottom:4px}
+.cs-sep{height:1px;background:#D6E0EA;margin:14px 0 2px}
+.cs-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 8px;font-size:15px;font-weight:800;color:#123A5C}
+.cs-h em{font-style:normal;font-size:12.5px;font-weight:800;color:#3E5568;background:#E9F0F6;border-radius:10px;padding:2px 9px}
+.cs-list{border:1px solid #D3DDE6;border-radius:14px;overflow:hidden;background:#fff}
+.cs-row{display:flex;align-items:center;gap:8px;padding:10px 10px;border-bottom:1px solid #E7EDF2}
+.cs-row:last-child{border-bottom:0}
+.cs-t{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.cs-t b{font-size:15px;font-weight:800;color:#123A5C;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs-t span{font-size:12px;color:#5C7183;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs-del{color:var(--red);background:#FCE7E5}
+@media (max-width:640px){
+  .inv-cat-n{font-size:20px}
+}
 .ic-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .ic-head .li-t{font-size:17px;font-weight:800;color:var(--ink);line-height:1.35;min-width:0}
 .ic-right{display:flex;align-items:center;gap:6px;flex:0 0 auto}
 .ic-price{display:inline-flex;align-items:baseline;gap:4px;background:var(--green-lt);color:var(--green-dk);border-radius:10px;padding:4px 9px;font-weight:800;font-size:14px;white-space:nowrap}
 .ic-price b{font-weight:800}
 .ic-price span{font-size:10px;font-weight:600;opacity:.75}
-.ic-meta{margin-top:4px;font-size:12px;color:var(--dim);line-height:1.6}
+.ic-meta{margin-top:5px;font-size:12.5px;color:#5C7183;line-height:1.65}
 .stk-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:11px}
 .stk-cell{background:#F1F5F9;border:1px solid #E3EAF1;border-radius:12px;padding:8px 4px 7px;text-align:center}
 .stk-cell.on{background:#E8EEF5;border-color:#C7D7E6}
