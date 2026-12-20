@@ -1467,6 +1467,14 @@ var UNITS = ['كيلو', 'شيكارة', 'برميل', 'صفيحة', 'جالون
       (on ? '<span class="picked-chip">مضاف ✓</span>' : '<span class="cc-c">' + esc(meta) + '</span>') + '</button>';
   }
 
+  /* شيب صنف — نفس شكل اختيار الوحدة */
+  function itemChipHtml(x, extra) {
+    var price = r2(x.sale) > 0 ? fmt(x.sale) + ' ج.م' : 'بدون سعر';
+    var sub = extra != null ? extra : price;
+    return '<button class="unit-opt item-opt" data-pick-id="' + esc(x.id) + '">' +
+      '<span class="io-n">' + esc(x.name) + '</span>' +
+      '<em class="uo-kg">' + sub + '</em></button>';
+  }
   function itemRowHtml(x, withCat) {
     var n = itemUnits(x).length;
     var meta = r2(x.sale) > 0 ? fmt(x.sale) + ' ج.م' : 'بدون سعر';
@@ -1604,7 +1612,10 @@ var UNITS = ['كيلو', 'شيكارة', 'برميل', 'صفيحة', 'جالون
         var qq = String(q || '').trim().toLowerCase();
         var list = S.items.filter(function (x) { return catOf(x) === ipState.cat; }).sort(byNameAr)
           .filter(function (x) { return !qq || String(x.name || '').toLowerCase().indexOf(qq) >= 0; });
-        paintList(box, list.length ? '<div class="cat-grid">' + list.map(typeCardHtml).join('') + '</div>' : ipEmpty('مفيش صنف بالاسم ده.'));
+        var onIds = draftPickedIds();
+        paintList(box, list.length ? '<div class="unit-grid">' + list.map(function (x) {
+          return itemChipHtml(x, onIds[x.id] ? 'مضاف ✓' : null);
+        }).join('') + '</div>' : ipEmpty('مفيش صنف بالاسم ده.'));
         wireItemRows(box);
       };
       paintTypes('');
@@ -1870,11 +1881,12 @@ var UNITS = ['كيلو', 'شيكارة', 'برميل', 'صفيحة', 'جالون
         box.innerHTML = '<div class="empty-s" style="color:#1B3A5A">' + (S.items.length ? 'مفيش قسم بالاسم ده.' : 'لسه مفيش أصناف — زوّد أصنافك من «المخزون» الأول.') + '</div>';
         return;
       }
+      box.className = 'unit-grid';
       box.innerHTML = cats.map(function (c) {
         var on = row.n === c;
-        return '<button class="pick-row' + (on ? ' done' : '') + '" data-qcat="' + esc(c) + '">' +
-          '<span class="pr-n">' + esc(c) + '</span>' +
-          '<span class="pr-p num">' + (on ? '<span class="picked-chip">مختار ✓</span>' : esc(typesLabel(quoteItemsOf(c).length))) + '</span></button>';
+        return '<button class="unit-opt item-opt' + (on ? ' done' : '') + '" data-qcat="' + esc(c) + '">' +
+          '<span class="io-n">' + esc(c) + '</span>' +
+          '<em class="uo-kg">' + (on ? 'مختار ✓' : esc(typesLabel(quoteItemsOf(c).length))) + '</em></button>';
       }).join('');
       Array.prototype.forEach.call(box.querySelectorAll('[data-qcat]'), function (b) {
         b.onclick = function () {
@@ -1902,12 +1914,9 @@ var UNITS = ['كيلو', 'شيكارة', 'برميل', 'صفيحة', 'جالون
         box.innerHTML = '<div class="empty-s" style="color:#1B3A5A">مفيش أصناف في القسم ده.</div>';
         return;
       }
+      box.className = 'unit-grid';
       box.innerHTML = its.map(function (x) {
-        var p = r2(x.sale) > 0 ? fmt(x.sale) + ' ج.م' : 'بدون سعر';
-        var done = !!used[x.id];
-        return '<button class="pick-row' + (done ? ' done' : '') + '" data-qtypeid="' + esc(x.id) + '">' +
-          '<span class="pr-n">' + esc(x.name) + '</span>' +
-          '<span class="pr-p num">' + (done ? '<span class="picked-chip">مضاف ✓</span>' : esc(p)) + '</span></button>';
+        return itemChipHtml(x, used[x.id] ? 'مضاف ✓' : null).replace('data-pick-id', 'data-qtypeid');
       }).join('');
       Array.prototype.forEach.call(box.querySelectorAll('[data-qtypeid]'), function (b) {
         b.onclick = function () {
@@ -1949,12 +1958,9 @@ var UNITS = ['كيلو', 'شيكارة', 'برميل', 'صفيحة', 'جالون
       box.innerHTML = '<div class="empty-s" style="color:#1B3A5A">مفيش أنواع تحت الصنف ده — زوّد صنف من «المخزون».</div>';
       return;
     }
+    box.className = 'unit-grid';
     box.innerHTML = its.map(function (x) {
-      var p = r2(x.sale) > 0 ? fmt(x.sale) + ' ج.م' : 'بدون سعر';
-      var done = !!used[x.id];
-      return '<button class="pick-row' + (done ? ' done' : '') + '" data-qtypeid="' + esc(x.id) + '">' +
-        '<span class="pr-n">' + esc(x.name) + '</span>' +
-        '<span class="pr-p num">' + (done ? '<span class="picked-chip">مضاف ✓</span>' : esc(p)) + '</span></button>';
+      return itemChipHtml(x, used[x.id] ? 'مضاف ✓' : null).replace('data-pick-id', 'data-qtypeid');
     }).join('');
     Array.prototype.forEach.call(box.querySelectorAll('[data-qtypeid]'), function (b) {
       b.onclick = function () {
