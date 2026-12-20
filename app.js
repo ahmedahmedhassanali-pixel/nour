@@ -2061,7 +2061,12 @@ var UNITS = ['كيلو', 'شيكارة', 'برميل', 'صفيحة', 'جالون
         save(); render();
       });
     }
-    var addB = $('#qAdd'); if (addB) addB.onclick = function () { q.rows.push({ n: '', t: '', w: '', p: '' }); save(); render(); };
+    var addB = $('#qAdd'); if (addB) addB.onclick = function () {
+      /* «إضافة منتج» يفتح اختيار الصنف على طول — والسطر بيتضاف لما يختار */
+      var li = q.rows.length - 1, last = q.rows[li];
+      var blank = last && !String(last.t || '').trim() && !String(last.w || '').trim() && !String(last.p || '').trim();
+      quoteCatPicker(blank ? li : q.rows.length);
+    };
     var dt = $('#qDate'); if (dt) dt.onchange = function () { q.date = dt.value; save(); renderQuotePreview(); };
     var pngB = $('#qPng'); if (pngB) pngB.onclick = function () { exportQuote('png'); };
     var pdfB = $('#qPdf'); if (pdfB) pdfB.onclick = function () { exportQuote('pdf'); };
