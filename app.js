@@ -1077,10 +1077,9 @@ var UNITS = ['كيلو', 'شيكارة', 'برميل', 'صفيحة', 'جالون
     }).join('');
     openPop('<div class="sheet-h cs-head">' +
       '<span class="cs-title">أصناف القسم</span>' +
-      '<span class="cs-count">' + esc(typesLabel(its.length)) + '</span>' +
+      '<button class="cs-plus" id="catAddItem" aria-label="إضافة صنف للقسم">+</button>' +
       '<button class="cs-pen" id="catPen" aria-label="تعديل اسم القسم">' + ic('edit', 15) + '</button>' +
       '</div>' +
-      '<button class="btn wide cs-add" id="catAddItem">+ إضافة صنف للقسم</button>' +
       (its.length ? '<div class="cs-list">' + rows + '</div>' : '<div class="empty-s" style="color:#1B3A5A;margin-bottom:8px">مفيش أصناف تحت القسم ده.</div>'));
     if (keepScroll) {
       var psw = document.querySelector('#popWrap .pop-sheet');
