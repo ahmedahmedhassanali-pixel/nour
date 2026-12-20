@@ -233,6 +233,7 @@ var UNITS = ['كيلو', 'شيكارة', 'برميل', 'صفيحة', 'جالون
   /* ---------- icons ---------- */
   var ICONS = {
     receipt: '<path d="M6 3h12a1 1 0 0 1 1 1v17l-3-2-2 2-2-2-2 2-2-2-3 2V4a1 1 0 0 1 1-1z"/><path d="M9 8h6M9 12h6"/>',
+    chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     box: '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v9"/>',
     person: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>',
     edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
@@ -491,7 +492,7 @@ var UNITS = ['كيلو', 'شيكارة', 'برميل', 'صفيحة', 'جالون
     var p = h.split('/').filter(Boolean);
     return { name: p[0] || 'invoices', id: p[1] || '' };
   }
-  var TITLES = { home: 'الرئيسية', invoices: 'الفواتير', new: 'فاتورة جديدة', edit: 'تعديل فاتورة', invoice: 'فاتورة', data: 'المخزون', more: 'المزيد', quote: 'عرض سعر' };
+  var TITLES = { home: 'الرئيسية', invoices: 'الفواتير', new: 'فاتورة جديدة', edit: 'تعديل فاتورة', invoice: 'فاتورة', data: 'المخزون', more: 'المزيد', quote: 'عرض سعر', report: 'التقرير' };
 
   function render() {
     route = parseHash();
@@ -515,6 +516,7 @@ var UNITS = ['كيلو', 'شيكارة', 'برميل', 'صفيحة', 'جالون
     else if (route.name === 'data') { v.innerHTML = dataView(); wireData(); }
     else if (route.name === 'more') { v.innerHTML = moreView(); wireMore(); }
     else if (route.name === 'quote') { v.innerHTML = quoteView(); wireQuote(); }
+    else if (route.name === 'report') { v.innerHTML = reportView(); wireReport(); }
     else { route = { name: 'invoices', id: '' }; v.innerHTML = invoicesView(); wireInvoices(); }
     v.classList.toggle('has-bar', INV_STYLE === 'b' && route.name === 'invoice');
     v.classList.toggle('more-tight', route.name === 'more');
@@ -636,6 +638,17 @@ var UNITS = ['كيلو', 'شيكارة', 'برميل', 'صفيحة', 'جالون
       '<a class="home-act" href="#/data" id="homeStock"><span class="home-ic">' + ic('box', 21) + '</span><span>المخزون</span></a>' +
       '<a class="home-act" href="#/data" id="homeCust"><span class="home-ic">' + ic('person', 21) + '</span><span>العملاء</span></a>' +
       '<a class="home-act" href="#/more" id="homeSup"><span class="home-ic">' + ic('truck', 21) + '</span><span>الموردين</span></a>' +
+      (function () {
+        var rm = rpMonthData(rpThisMonth());
+        return '<div class="card home-rep">' +
+          '<div class="card-h"><span class="t">تقرير ' + esc(rpLabel(rpThisMonth())) + '</span></div>' +
+          '<div class="rp-mini">' +
+          '<div class="rp-mini-c"><span>المبيعات</span><b class="num">' + fmt(rm.sales) + '</b><i>ج.م</i></div>' +
+          '<div class="rp-mini-c ok"><span>الربح</span><b class="num">' + fmt(rm.profit) + '</b><i>ج.م</i></div>' +
+          '</div>' +
+          '<a class="btn ghost wide rp-open" href="#/report">افتح التقرير</a>' +
+          '</div>';
+      })() +
       '<div class="card home-custs"><div class="card-h"><span class="t">أكثر العملاء تعامل</span></div>' +
       '<div class="home-list">' + custRows + '</div></div>' +
       '</aside>' +
@@ -649,6 +662,126 @@ var UNITS = ['كيلو', 'شيكارة', 'برميل', 'صفيحة', 'جالون
   function wireHome() {
     var nb = $('#homeNew'); if (nb) nb.onclick = function () { openInvoiceSheet(''); };
     var cs = $('#homeCust'); if (cs) cs.onclick = function () { ui.dataTab = 'customers'; location.hash = '#/data'; };
+  }
+
+  /* ---------- تحويل عرض السعر لفاتورة ---------- */
+  function quoteLines() {
+    var q = ensureQuote(), out = [];
+    (q.rows || []).forEach(function (r) {
+      var nm = String((r && r.t) || '').trim();
+      if (!nm) return;
+      var it = r.iid ? findItem(r.iid) : null;
+      if (!it) { for (var k = 0; k < S.items.length; k++) { if (S.items[k].name === nm) { it = S.items[k]; break; } } }
+      var unit = quoteRowUnit(r) || (it && itemUnits(it)[0] ? itemUnits(it)[0].name : '') || '';
+      var kg = it ? (unitKg(it, unit) || 1) : 1;
+      out.push({
+        itemId: it ? it.id : '', name: nm, unit: unit, kg: kg,
+        qty: r2(quoteQtyOnly(r)) || 1, price: r2(r.p)
+      });
+    });
+    return out;
+  }
+  function quoteToInvoice() {
+    var lines = quoteLines();
+    if (!lines.length) { toast('عرض السعر مفيهوش أصناف'); return; }
+    var go = function () {
+      draft = emptyDraft();
+      draft.lines = lines;
+      draft.date = todayStr();
+      draft.no = S.settings.nextNo || 1;
+      saveDraft();
+      openInvoiceSheet('', true);
+      toast('جاهزة كفاتورة — اختار العميل واحفظ');
+    };
+    var d = draft;
+    if (!d) { try { d = JSON.parse(localStorage.getItem(DKEY) || 'null'); } catch (e) { d = null; } }
+    if (d && draftHasContent(d)) {
+      confirmSheet('عندك فاتورة مفتوحة لسه ما اتحفظتش. نحوّلها لعرض السعر ده ونمسحها؟',
+        go, function () { }, { title: 'تحويل لفاتورة؟', yes: 'حوّل وامسح', no: 'رجوع' });
+      return;
+    }
+    go();
+  }
+
+  /* ---------- التقرير الشهري ---------- */
+  var RP_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  var reportMonth = '';
+  function rpThisMonth() { return String(todayStr() || '').slice(0, 7); }
+  function rpLabel(m) {
+    var y = +String(m).slice(0, 4), mo = +String(m).slice(5, 7);
+    return (RP_MONTHS[mo - 1] || '') + ' ' + y;
+  }
+  function rpShift(m, d) {
+    var y = +String(m).slice(0, 4), mo = +String(m).slice(5, 7) + d;
+    while (mo < 1) { mo += 12; y--; }
+    while (mo > 12) { mo -= 12; y++; }
+    return y + '-' + (mo < 10 ? '0' + mo : '' + mo);
+  }
+  function rpCostOf(l) {
+    var it = null;
+    for (var i = 0; i < S.items.length; i++) { if (S.items[i].name === l.name) { it = S.items[i]; break; } }
+    return it ? r2(r2(l.qty) * lineKg(l) * r2(it.cost || 0)) : 0;
+  }
+  function rpMonthData(m) {
+    var invs = S.invoices.filter(function (x) { return !x.draft && String(x.date || '').slice(0, 7) === m; });
+    var sales = 0, cost = 0, byName = {}, keys = [];
+    invs.forEach(function (inv) {
+      (inv.lines || []).forEach(function (l) {
+        var nm = String(l.name || '').trim(); if (!nm) return;
+        var amt = lineAmt(l), cAmt = rpCostOf(l);
+        sales = r2(sales + amt); cost = r2(cost + cAmt);
+        if (!byName[nm]) { byName[nm] = { name: nm, qty: 0, unit: l.unit || '', amt: 0, profit: 0 }; keys.push(nm); }
+        byName[nm].qty = r2(byName[nm].qty + r2(l.qty));
+        byName[nm].amt = r2(byName[nm].amt + amt);
+        byName[nm].profit = r2(byName[nm].profit + r2(amt - cAmt));
+      });
+    });
+    return { m: m, count: invs.length, sales: sales, cost: cost, profit: r2(sales - cost), items: keys.map(function (k) { return byName[k]; }) };
+  }
+  function reportView() {
+    var m = reportMonth || rpThisMonth();
+    var d = rpMonthData(m);
+    var top = d.items.slice().sort(function (a, b) { return b.amt - a.amt; }).slice(0, 6);
+    var topRows = top.length ? top.map(function (x) {
+      return '<div class="li"><div class="li-main"><div class="li-t">' + esc(x.name) + '</div>' +
+        '<div class="li-s">' + fmt(x.qty) + ' ' + esc(x.unit || '') + ' · ربح ' + fmt(x.profit) + ' ج.م</div></div>' +
+        '<div class="li-end"><div class="amt"><b class="num">' + fmt(x.amt) + '</b><span class="egp">ج.م</span></div></div></div>';
+    }).join('') : '<div class="empty"><div class="empty-t">مفيش مبيعات في الشهر ده</div></div>';
+
+    var months = [];
+    for (var i = 5; i >= 0; i--) months.push(rpShift(m, -i));
+    var vals = months.map(function (mm) { return rpMonthData(mm).sales; });
+    var mx = Math.max.apply(null, vals.concat([1]));
+    var bars = months.map(function (mm, i) {
+      var w = Math.round((vals[i] / mx) * 100);
+      return '<div class="rp-bar-row"><span class="rp-bar-m">' + esc(rpLabel(mm)) + '</span>' +
+        '<span class="rp-bar-track"><i style="width:' + w + '%"></i></span>' +
+        '<b class="num rp-bar-v">' + (vals[i] ? fmt(vals[i]) : '0') + '</b></div>';
+    }).join('');
+
+    var isNow = (m === rpThisMonth());
+    return '' +
+      '<div class="card rp-head">' +
+      '<div class="rp-mo">' +
+      '<button class="rp-ar" id="rpPrev" aria-label="الشهر اللي فات">&#8249;</button>' +
+      '<div class="rp-mlabel"><b>' + esc(rpLabel(m)) + '</b><em>' + (isNow ? 'الشهر الحالي · ' : '') + fmt(d.count) + (d.count === 1 ? ' فاتورة' : ' فواتير') + '</em></div>' +
+      '<button class="rp-ar" id="rpNext" aria-label="الشهر اللي جاي">&#8250;</button>' +
+      '</div>' +
+      '</div>' +
+      '<section class="rp-kpis">' +
+      '<div class="kpi"><div class="kpi-l">المبيعات<em>قبل الخصم والضريبة</em></div><div class="kpi-v"><b class="num">' + fmt(d.sales) + '</b><i>ج.م</i></div></div>' +
+      '<div class="kpi"><div class="kpi-l">التكلفة<em>من سعر التكلفة في المخزون</em></div><div class="kpi-v"><b class="num">' + fmt(d.cost) + '</b><i>ج.م</i></div></div>' +
+      '<div class="kpi rp-profit"><div class="kpi-l">الربح<em>' + (d.sales > 0 ? Math.round((d.profit / d.sales) * 100) + '% من المبيعات' : 'مفيش مبيعات') + '</em></div><div class="kpi-v"><b class="num">' + fmt(d.profit) + '</b><i>ج.م</i></div></div>' +
+      '</section>' +
+      '<div class="card"><div class="card-h"><span class="t">أكتر الأصناف مبيعًا</span></div>' +
+      '<div class="home-list">' + topRows + '</div></div>' +
+      '<div class="card"><div class="card-h"><span class="t">آخر 6 شهور</span></div>' + bars + '</div>' +
+      '<div class="tiny muted center" style="margin:2px 0 18px;line-height:1.7">الربح = سعر البيع − سعر التكلفة اللي في المخزون. الخصم والضريبة مش محسوبين هنا.</div>';
+  }
+  function wireReport() {
+    var pv = $('#rpPrev'), nx = $('#rpNext');
+    if (pv) pv.onclick = function () { reportMonth = rpShift(reportMonth || rpThisMonth(), -1); render(); };
+    if (nx) nx.onclick = function () { reportMonth = rpShift(reportMonth || rpThisMonth(), 1); render(); };
   }
 
   function invoicesView() {
@@ -1952,7 +2085,8 @@ var UNITS = ['كيلو', 'شيكارة', 'برميل', 'صفيحة', 'جالون
       '<button type="button" class="q-add" id="qAdd"><span class="qa-ic">+</span><span>إضافة منتج</span></button>' +
       '</div>' +
       '<div class="actions">' +
-      '<button class="btn wide" id="qPng">حفظ صورة</button>' +
+      '<button class="btn wide" id="qToInv"><span>تحويل لفاتورة</span><span class="ai-plus">→</span></button>' +
+      '<button class="btn ghost wide" id="qPng">حفظ صورة</button>' +
       '<button class="btn ghost wide" id="qPdf">حفظ PDF</button>' +
       '</div>' +
       '<div class="card"><div class="card-h"><span class="t">معاينة</span></div>' +
@@ -2232,6 +2366,7 @@ var UNITS = ['كيلو', 'شيكارة', 'برميل', 'صفيحة', 'جالون
       quoteItemsSheet(blank ? li : q.rows.length);
     };
     var dt = $('#qDate'); if (dt) dt.onchange = function () { q.date = dt.value; save(); renderQuotePreview(); };
+    var convB = $('#qToInv'); if (convB) convB.onclick = function () { quoteToInvoice(); };
     var pngB = $('#qPng'); if (pngB) pngB.onclick = function () { exportQuote('png'); };
     var pdfB = $('#qPdf'); if (pdfB) pdfB.onclick = function () { exportQuote('pdf'); };
     renderQuotePreview();
@@ -2241,6 +2376,14 @@ var UNITS = ['كيلو', 'شيكارة', 'برميل', 'صفيحة', 'جالون
     var st = S.settings, si = storageInfo();
     var build = (document.querySelector('meta[name="build"]') || {}).content || 'v1';
     return '' +
+      '<div class="card rp-entry">' +
+      '<div class="card-h"><span class="t">التقارير</span></div>' +
+      '<a class="rp-row" href="#/report">' +
+      '<span class="rp-row-ic">' + ic('chart', 20) + '</span>' +
+      '<span class="rp-row-t"><b>تقرير الشهر</b><em>بعت بكام وكسبت كام وأكتر صنف بيتحرك</em></span>' +
+      '<span class="rp-row-ar">&#8250;</span>' +
+      '</a>' +
+      '</div>' +
       '<div class="card">' +
       '<div class="card-h"><span class="t">بيانات المحل</span></div>' +
       '<label class="fld"><span>الاسم على الفاتورة</span><input class="inp" id="sName" value="' + esc(st.bizName) + '"></label>' +
