@@ -1149,3 +1149,64 @@ button.ln-unit:active{background:#E7EEF6}
 .rp-mini-c.ok b{color:#0F7A46}
 .rp-mini-c i{font-style:normal;font-size:11.5px;font-weight:700;color:#93A8BC}
 .rp-open{text-decoration:none;display:flex;align-items:center;justify-content:center}
+
+/* علامة + كبيرة بدل زرار «إضافة صنف» */
+.add-big{height:58px!important;display:flex;align-items:center;justify-content:center;padding:0!important}
+.add-big .add-big-plus{font-size:34px;font-weight:800;line-height:1;display:block;transform:translateY(-1px)}
+.sheet.inv-ui .add-big{height:62px!important}
+.q-add.add-big{height:60px}
+
+/* شكل 1: سطر رفيع متقطّع فاتح */
+.add-slim,.sheet.inv-ui .add-slim{height:42px!important;min-height:42px;background:#F7FAFC!important;border:1.5px dashed #C6D6E4!important;border-radius:12px!important;color:#1B4B7D!important;box-shadow:none!important;display:flex!important;align-items:center;justify-content:center;padding:0!important}
+.add-slim .add-big-plus{font-size:22px!important;font-weight:700;line-height:1;color:#1B4B7D;transform:translateY(-1px)}
+.q-add.add-slim{height:42px}
+/* شكل 2: شيب دائري صغير */
+.add-chip,.sheet.inv-ui .add-chip{width:46px!important;height:46px!important;min-height:46px;margin:12px auto 4px!important;background:#EEF3F8!important;border:1.5px solid #DCE6F1!important;border-radius:50%!important;color:#1B4B7D!important;box-shadow:none!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important}
+.add-chip .add-big-plus{font-size:23px!important;font-weight:700;line-height:1;color:#1B4B7D;transform:translateY(-1px)}
+.q-add.add-chip{width:46px;height:46px;margin:14px auto 2px}
+
+/* أيقونات الهيدر: شخص + وسلة + */
+.inv-sheet-acts{display:flex;align-items:center;gap:7px}
+.hdr-ic{position:relative;width:38px;height:38px;flex:0 0 auto;border-radius:11px;border:1.5px solid #DCE6F1;background:#F7FAFC;color:#1B4B7D;display:grid;place-items:center;cursor:pointer;padding:0}
+.hdr-ic:active{background:#EDF3F8}
+.hdr-plus{position:absolute;top:-5px;left:-5px;width:16px;height:16px;border-radius:50%;background:#1B4B7D;color:#fff;font-style:normal;font-size:12px;font-weight:800;line-height:16px;text-align:center;box-shadow:0 1px 2px rgba(18,58,92,.25)}
+.card-h .q-hdr-ic{margin-inline-start:auto}
+
+/* v115 — customer name under the invoice sheet title */
+.inv-h-t{display:flex;flex-direction:column;gap:1px;min-width:0}
+.inv-h-cust{font-size:12px;font-weight:600;color:#5B7A99;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+.cp-hint{margin-top:8px;background:#FFF4E3;border:1px solid #F3DDB5;color:#8A5A12;font-size:13px;font-weight:600;padding:9px 12px;border-radius:12px;text-align:center}
+#sheetWrap .sheet.inv-ui.sheet-full #invSheetBody.inv-empty{grid-template-columns:minmax(0,560px);justify-content:center}
+
+/* v123 — draft preview + extras card */
+.pv-doc{padding:2px 2px 6px}
+.pv-doc .doc-head{border-bottom:1px solid #E6EEF5;padding-bottom:8px;margin-bottom:10px}
+.pv-empty{color:#7A8FA3;font-size:13px;text-align:center;padding:18px 0}
+.card.money.extras .money-h{display:block;font-size:13px;font-weight:800;color:#7E92A6;letter-spacing:.2px;margin:2px 0 4px}
+
+/* v125 — preview lines + line editor */
+.pv-lines{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.pv-line{display:flex;align-items:center;gap:9px;width:100%;background:#F7FAFD;border:1px solid #E6EEF6;border-radius:12px;padding:10px 12px;text-align:right;cursor:pointer;font-family:inherit}
+.pv-line:active{background:#EEF4FA}
+.pv-n{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.pv-n b{font-size:14px;font-weight:800;color:#0F3557;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv-n em{font-style:normal;font-size:11.5px;color:#7E92A6}
+.pv-v{font-weight:800;color:#0F3557;font-size:14px}
+.pv-pen{color:#93A9BC;display:grid;place-items:center}
+.pv-hint{font-size:11.5px;color:#8AA0B4;text-align:center;margin-top:9px}
+.le-nm{font-size:15px;font-weight:800;color:#0F3557;margin:2px 0 12px}
+.le-qty{display:flex;align-items:center;gap:8px}
+.le-qty .inp{flex:1;text-align:center}
+.hdr-cnt{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;padding:0 3px;border-radius:9px;background:#0F3557;color:#fff;font-style:normal;font-size:11px;font-weight:800;line-height:16px;text-align:center;box-shadow:0 1px 2px rgba(18,58,92,.25)}
+.hdr-ic .hdr-plus.is-cnt{background:#0F3557;font-size:11px;min-width:16px;height:16px;line-height:16px;border-radius:9px;padding:0 3px}
+
+/* v128 — big customer / items pickers */
+.pick2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:2px 0 2px}
+.pick-card{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px 14px 13px;background:#fff;border:1.5px solid #DCE6F1;border-radius:18px;cursor:pointer;font-family:inherit;text-align:right;box-shadow:0 1px 2px rgba(18,58,92,.05)}
+.pick-card.has{border-color:#BFD6EC;background:#F8FBFE}
+.pick-card:active{background:#EFF5FB}
+.pick-card .pc-ic{width:34px;height:34px;border-radius:11px;background:#EAF2FA;color:#1B4B7D;display:grid;place-items:center;margin-bottom:6px}
+.pick-card.has .pc-ic{background:#1B4B7D;color:#fff}
+.pick-card .pc-t{font-size:12px;font-weight:700;color:#7E92A6}
+.pick-card .pc-v{font-size:14.5px;font-weight:800;color:#0F3557;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pick-card .pc-v.empty{color:#2E6FA8;font-weight:700}

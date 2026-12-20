@@ -24,7 +24,9 @@
     var n = Number(raw);
     if (!isFinite(n) || !n) return '';
     var s = (Math.round(n * 100) / 100).toString();
-    return ad(s);
+    var pr = s.split('.');
+    pr[0] = pr[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return ad(pr.join('.'));
   }
   function dmy(iso) {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
@@ -110,11 +112,18 @@
         '<td class="qs-price">' + money(r.p) + '</td>' +
         '</tr>';
     }
+    /* الإجمالي زي الفاتورة: الكمية × وزن الوحدة × السعر (السعر للكيلو) */
     var tot = 0;
     for (var j = 0; j < rows.length; j++) {
-      var pv = Number(String((rows[j] && rows[j].p != null) ? rows[j].p : '').replace(/[^\d.]/g, ''));
-      if (isFinite(pv)) tot += pv;
+      var rr = rows[j] || {};
+      var qv = Number(String(qtyOf(rr)).replace(/[^\d.]/g, ''));
+      var kv = Number(String(rr.kg == null || rr.kg === '' ? 1 : rr.kg).replace(/[^\d.]/g, ''));
+      var pv = Number(String(rr.p == null ? '' : rr.p).replace(/[^\d.]/g, ''));
+      if (!isFinite(qv) || !isFinite(pv)) continue;
+      if (!isFinite(kv) || !kv) kv = 1;
+      tot += qv * kv * pv;
     }
+    tot = Math.round(tot * 100) / 100;
     body += '<tr class="qs-tot"><td>الإجمالي</td><td></td><td></td><td></td><td class="qs-price">' + money(tot) + '</td></tr>';
     var dateTxt = (q && q.date) ? dmy(q.date) : '<span class="qs-dots">............................</span>';
     var name = st.bizLegal || st.bizName || 'شركة النور لتوريد خامات ومنتجات البوليستر والفيبرجلاس';
