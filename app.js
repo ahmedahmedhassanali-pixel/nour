@@ -918,8 +918,6 @@ var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صف
       '<span class="vat-r">' +
       '<label class="sw"><input type="checkbox" id="fVat"' + (d.vat ? ' checked' : '') + '><span></span></label></span></div>' +
       '<div class="trow edit"><span>الشحن / النقل</span><label class="t-inp"><input class="num" id="fShip" type="number" inputmode="decimal" min="0" step="any" value="' + esc(nz(d.shipping)) + '" placeholder="0"><i>ج.م</i></label></div>' +
-      '<label class="fld paid"><span>المدفوع</span>' +
-      '<input class="inp num" id="paidInp" type="number" inputmode="decimal" min="0" step="any" value="' + esc(paidVal) + '" placeholder="0"></label>' +
       '</div>' +
 
 
