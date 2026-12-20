@@ -1850,7 +1850,8 @@ var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صف
     function pickItem(it) {
       if (!it) return;
       var pu = itemUnits(it);
-      if (pu.length > 1) { ipState = { mode: 'units', cat: ipState.cat || catOf(it), itemId: it.id }; drawItemsSheet(); return; }
+      /* نفتح الوحدات دايمًا — حتى لو وحدة واحدة — عشان يختار بنفسه */
+      if (pu.length >= 1) { ipState = { mode: 'units', cat: ipState.cat || catOf(it), itemId: it.id }; drawItemsSheet(); return; }
       var res2 = addPickedLine(it, '');
       ipState = { mode: 'cats', cat: '', itemId: '' };
       drawItemsSheet();
