@@ -174,6 +174,7 @@ select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.
 .qa-ic{width:24px;height:24px;border-radius:50%;background:#14304F;color:#fff;display:grid;place-items:center;font-size:19px;font-weight:800;line-height:1;padding-bottom:1px}
 /* اختيار الوحدة */
 .unit-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+#popWrap #qipGrid .unit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .unit-opt{height:46px;border:1.5px solid #DCE6F1;background:#F7FAFC;border-radius:12px;font-family:inherit;font-size:15px;font-weight:700;color:#123A5C;cursor:pointer}
 .unit-opt:active{background:#EEF3F8}
 .unit-opt.on{background:#14304F;border-color:#14304F;color:#fff}
