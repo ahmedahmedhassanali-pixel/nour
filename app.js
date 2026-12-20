@@ -990,14 +990,13 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
         g.list.push(x);
       });
       groups.sort(function (a, b) { return String(a.cat).localeCompare(String(b.cat), 'ar'); });
-      body = items.length ? groups.map(function (g) {
-        return '<div class="inv-grp">' +
-          '<div class="inv-cat-h"><span class="inv-cat-n">' + esc(g.cat) + '</span>' +
-          '<span class="inv-cat-c">' + esc(typesLabel(g.list.length)) + '</span>' +
-          '<button class="icon-btn sm inv-cat-e" data-edit-cat="' + esc(g.cat) + '" title="تعديل القسم">' + ic('edit') + '</button></div>' +
-          '<div class="card list item-list">' + g.list.map(itemCardHtml).join('') + '</div>' +
-          '</div>';
-      }).join('')
+      body = items.length ? '<div class="inv-grid">' + groups.map(function (g) {
+        return '<button class="sec-card" data-edit-cat="' + esc(g.cat) + '">' +
+          '<span class="sc-h"><span class="sc-n">' + esc(g.cat) + '</span>' +
+          '<span class="sc-e">' + ic('edit', 14) + '</span></span>' +
+          '<span class="sc-c">' + esc(typesLabel(g.list.length)) + '</span>' +
+          '</button>';
+      }).join('') + '</div>'
         : '<div class="empty"><div class="empty-ic">' + ic('box', 52) + '</div><div class="empty-t">لسه مفيش أصناف</div><div class="empty-s">زوّد أصنافك وأسعارها مرة واحدة وهتظهر في كل فاتورة</div></div>';
       body += '<button class="btn wide" id="addItem">+ صنف جديد</button>';
     } else {

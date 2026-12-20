@@ -737,6 +737,16 @@ body.scroll-lock{position:fixed;left:0;right:0;width:100%;overscroll-behavior:no
 .item-list .stk-cell i{font-size:10.5px;font-weight:700;color:#6B8092}
 .item-list .stk-cell .ic-val{font-size:11px;font-weight:800}
 /* المخزون: تجميع بالقسم */
+/* المخزون: الأقسام كروت جنب بعض */
+.inv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 12px}
+.sec-card{display:flex;flex-direction:column;gap:6px;align-items:stretch;min-height:88px;min-width:0;background:#fff;border:1px solid rgba(225,232,237,.7);border-radius:16px;padding:12px 12px 11px;box-shadow:var(--shadow);font-family:inherit;text-align:start;cursor:pointer}
+.sec-card:active{background:#F4F8FB;transform:scale(.995)}
+.sc-h{display:flex;align-items:flex-start;gap:8px;min-width:0}
+.sc-n{flex:1 1 auto;min-width:0;font-size:16px;font-weight:800;color:#14304F;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sc-e{flex:0 0 auto;width:26px;height:26px;border-radius:8px;background:#EEF3F8;color:#1B4B7D;display:grid;place-items:center}
+.sc-c{margin-top:auto;align-self:flex-start;font-size:12px;font-weight:700;color:#5C7183;background:#F1F5F9;border-radius:9px;padding:3px 9px}
+@media (min-width:641px){ .inv-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px} .sc-n{font-size:17px} }
+@media (min-width:1100px){ .inv-grid{grid-template-columns:repeat(5,minmax(0,1fr))} }
 .inv-grp{margin-bottom:16px;padding-top:20px;border-top:2px solid rgba(255,255,255,.30)}
 .inv-grp:first-of-type{padding-top:0;border-top:0}
 .inv-grp:last-of-type{margin-bottom:12px}
