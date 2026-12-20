@@ -874,7 +874,7 @@ button.ln-unit:active{background:#E7EEF6}
 .foot-tot{display:none}
 
 /* ===== الشاشة الرئيسية ===== */
-.tab-home{display:none}
+.tab-home{display:flex}
 .home{display:block}
 .home-side{margin-bottom:12px}
 .home-act{display:flex;align-items:center;gap:10px;width:100%;background:#fff;border:1px solid rgba(225,232,237,.9);border-radius:14px;padding:12px 14px;margin-bottom:9px;font-family:inherit;font-size:16px;font-weight:700;color:var(--green-dk);box-shadow:var(--shadow);text-align:right;cursor:pointer}
@@ -1102,6 +1102,21 @@ button.ln-unit:active{background:#E7EEF6}
 .q-card .card-h .t{font-size:15px;font-weight:800}
 .q-card .hdr-ic{width:34px;height:34px;border-radius:10px}
 .q-card .hdr-ic svg{width:17px;height:17px}
+/* أسطر العرض في كارت بيانات العرض */
+.q-lines{margin-top:2px}
+.qline{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #E9EFF5}
+.qline:first-child{border-top:0}
+.ql-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ql-main b{font-size:14.5px;font-weight:800;color:#123A5C;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ql-main span{font-size:11.5px;font-weight:600;color:#5C7183;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ql-step{display:flex;align-items:center;flex:0 0 auto;background:#F2F6FA;border:1.5px solid #DCE6F1;border-radius:11px;overflow:hidden}
+.ql-step button{width:32px;height:32px;border:0;background:transparent;color:#1B4B7D;font-size:19px;font-weight:800;line-height:1;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+.ql-step button:active{background:#E3EBF3}
+.ql-q{min-width:32px;text-align:center;font-size:14.5px;font-weight:800;color:#123A5C;border-right:1px solid #DCE6F1;border-left:1px solid #DCE6F1;line-height:32px;padding:0 4px}
+.ql-x{width:28px;height:28px;flex:0 0 auto;border-radius:9px;border:0;background:#FCE7E5;color:#D0342C;font-size:15px;font-weight:800;cursor:pointer;padding:0;line-height:1}
+.q-foot{display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:9px;border-top:1.5px solid #DCE6F1;font-size:13px;font-weight:800;color:#3E5568}
+.q-foot b{font-size:17px;color:#0F2A44}
+.q-empty{font-size:13px;font-weight:600;color:#5C7183;padding:6px 0 2px}
 .ps-row.ps-edit{cursor:pointer}
 .ps-row.ps-edit:active{background:#EEF3F8}
 .qedit-n{margin:-2px 0 10px;font-size:14px;font-weight:800;color:#123A5C;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
