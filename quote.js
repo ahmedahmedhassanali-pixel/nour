@@ -4,11 +4,17 @@
   var AR = '٠١٢٣٤٥٦٧٨٩';
   var NAVY = '#11315A', GOLD = '#BFA24C';
 
+  /* الأرقام كلها انجليزي (0123) — مفيش تحويل لأرقام عربية */
   function ad(s) {
-    return String(s == null ? '' : s).replace(/[0-9]/g, function (d) { return AR.charAt(+d); });
+    return String(s == null ? '' : s);
+  }
+  function lat(s) {
+    return String(s == null ? '' : s)
+      .replace(/[\u0660-\u0669]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x0660 + 48); })
+      .replace(/[\u06F0-\u06F9]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x06F0 + 48); });
   }
   function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+    return lat(String(s == null ? '' : s)).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
     });
   }
