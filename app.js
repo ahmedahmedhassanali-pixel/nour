@@ -1798,6 +1798,7 @@ var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صف
         if (!all.length) { paintList(box, ''); return; }
         var cats = [];
         all.forEach(function (x) { var c = catOf(x); if (cats.indexOf(c) < 0) cats.push(c); });
+        cats.sort(function (a, b) { return String(a).localeCompare(String(b), 'ar'); });
         paintList(box, '<div class="cat-grid">' + cats.map(function (c) {
           var n = all.filter(function (x) { return catOf(x) === c; }).length;
           return '<button class="cat-card" data-cat="' + esc(c) + '">' +
@@ -1880,23 +1881,26 @@ var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صف
   function lineEditPop(i) {
     var l = draft && draft.lines[i]; if (!l) return;
     var kg = lineKg(l);
+    var qn = r2(l.qty) > 0 ? r2(l.qty) : 1;
     var html = '<div class="sheet-h">تعديل الصنف</div>' +
       '<div class="le-nm">' + esc(l.name) + '</div>' +
+      '<div class="le-3">' +
       '<label class="fld"><span>الكمية</span>' +
       '<div class="le-qty"><button type="button" class="qs-btn" id="leMinus" aria-label="أقل">−</button>' +
-      '<input class="inp num" id="leQty" type="number" inputmode="decimal" min="0" step="any" value="' + esc(nz(l.qty)) + '">' +
+      '<b class="num le-qv" id="leQv">' + esc(fmt(qn)) + '</b>' +
       '<button type="button" class="qs-btn" id="lePlus" aria-label="أكتر">+</button></div></label>' +
-      (kg > 0 ? '<label class="fld"><span>وزن الوحدة (كجم)</span><input class="inp num" id="leKg" type="number" inputmode="decimal" min="0" step="any" value="' + esc(fmt(kg)) + '"></label>' : '') +
+      (kg > 0 ? '<label class="fld"><span>وزن الوحدة</span><b class="inp num le-ro" id="leKg"><span>' + esc(fmt(kg)) + '</span><i>كجم</i></b></label>' : '') +
       '<label class="fld"><span>السعر</span><input class="inp num" id="lePrice" type="number" inputmode="decimal" min="0" step="any" value="' + esc(nz(l.price)) + '"></label>' +
+      '</div>' +
       '<div class="sheet-actions"><button class="btn ghost" id="leDel">مسح الصنف</button><button class="btn" id="leOk">تم</button></div>';
     openPop(html);
-    var q = $('#leQty'), pr = $('#lePrice'), kk = $('#leKg');
+    var qv = $('#leQv'), pr = $('#lePrice');
     var mn = $('#leMinus'), pl = $('#lePlus');
-    if (mn) mn.onclick = function () { q.value = Math.max(1, r2(q.value) - 1); };
-    if (pl) pl.onclick = function () { q.value = r2(q.value) + 1; };
+    var paintQ = function () { if (qv) qv.textContent = fmt(qn); };
+    if (mn) mn.onclick = function () { qn = Math.max(1, r2(qn) - 1); paintQ(); };
+    if (pl) pl.onclick = function () { qn = r2(qn) + 1; paintQ(); };
     var commit = function () {
-      l.qty = q.value; l.price = pr.value;
-      if (kk) l.kg = kk.value;
+      l.qty = qn; l.price = pr.value;
       saveDraft();
       previewDraftSheet();
     };
@@ -2249,6 +2253,7 @@ var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صف
       if (!all.length) { box.innerHTML = ''; return; }
       var cats = [];
       all.forEach(function (x) { var c = catOf(x); if (cats.indexOf(c) < 0) cats.push(c); });
+      cats.sort(function (a, b) { return String(a).localeCompare(String(b), 'ar'); });
       box.innerHTML = '<div class="cat-grid">' + cats.map(function (c) {
         var n = all.filter(function (x) { return catOf(x) === c; }).length;
         return '<button class="cat-card" data-qcat="' + esc(c) + '"><span class="cc-n">' + esc(c) + '</span>' +
