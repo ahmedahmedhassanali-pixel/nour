@@ -1838,10 +1838,13 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       '<input type="file" id="impFile" accept="application/json,.json" hidden>' +
       (st.lastBackup ? '<div class="tiny muted" style="margin-top:8px">آخر نسخة: ' + dmy(st.lastBackup) + '</div>' : '') +
       '</div>' +
-      '<div class="card">' +
-      '<div class="card-h"><span class="t">تصدير Excel</span></div>' +
-      '<div class="tiny muted m2-desc" style="line-height:1.7;margin-bottom:10px">ملف واحد فيه 5 صفحات: ملخص، الفواتير، بنودها، المخزون، العملاء.</div>' +
-      '<button class="btn ghost wide" id="xlsBtn">تصدير Excel (.xlsx)</button>' +
+      '<div class="card xls-card">' +
+      '<div class="card-h xls-h"><span class="xls-ic">' +
+      '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>' +
+      '</span><span class="t">تصدير Excel</span></div>' +
+      '<div class="xls-sub">ملف واحد فيه 5 صفحات: ملخص، الفواتير، بنودها، المخزون، العملاء.</div>' +
+      '<div class="xls-chips"><span>ملخص</span><span>الفواتير</span><span>بنودها</span><span>المخزون</span><span>العملاء</span></div>' +
+      '<button class="btn ghost wide xls-btn" id="xlsBtn">تصدير Excel (.xlsx)</button>' +
       '</div>' +
       '</div>' +
 
