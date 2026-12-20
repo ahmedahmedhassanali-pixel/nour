@@ -168,7 +168,7 @@
   function itemStock(it) { return r2(itemReceived(it) - itemSales(it.name).qty); }
 
   var VAT_RATE = 0.14; /* نسبة ضريبة القيمة المضافة — مكان واحد بس */
-var UNITS = ['كيلو', 'شيكارة', 'برميل', 'صفيحة', 'جالون', 'لتر', 'علبة', 'كرتونة', 'جركن', 'كجم', 'متر'];
+var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', 'برميل', 'متر', 'كرتونة'];
   /* الوزن الافتراضي المرتبط بالوحدة (كجم) — الوزن يفضل قابل للتعديل بعد كده */
   var UNIT_WEIGHT = { 'شيكارة': 10, 'كيلو': 1, 'كجم': 1 };
   /* وحدات الصنف: [{name:'شيكارة', kg:10}, ...] */
@@ -1156,8 +1156,7 @@ var UNITS = ['كيلو', 'شيكارة', 'برميل', 'صفيحة', 'جالون
       groups.sort(function (a, b) { return String(a.cat).localeCompare(String(b.cat), 'ar'); });
       body = items.length ? '<div class="inv-grid">' + groups.map(function (g) {
         return '<button class="sec-card" data-edit-cat="' + esc(g.cat) + '">' +
-          '<span class="sc-h"><span class="sc-n">' + esc(g.cat) + '</span>' +
-          '<span class="sc-e">' + ic('edit', 14) + '</span></span>' +
+          '<span class="sc-h"><span class="sc-n">' + esc(g.cat) + '</span></span>' +
           '<span class="sc-c">' + esc(typesLabel(g.list.length)) + '</span>' +
           '</button>';
       }).join('') + '</div>'
@@ -1213,16 +1212,16 @@ var UNITS = ['كيلو', 'شيكارة', 'برميل', 'صفيحة', 'جالون
     var rows = its.map(function (x) {
       var u = itemUnits(x)[0];
       var sub = [u ? (esc(u.name) + (u.kg ? ' ' + fmt(u.kg) + ' ك' : '')) : '', (r2(x.sale) > 0 ? fmt(x.sale) + ' ج.م' : 'بدون سعر')].filter(Boolean).join(' · ');
-      return '<div class="cs-row">' +
+      return '<button class="cs-row" data-cs-edit="' + esc(x.id) + '">' +
         '<div class="cs-t"><b>' + esc(x.name) + '</b><span>' + sub + '</span></div>' +
-        '<button class="icon-btn sm" data-cs-edit="' + esc(x.id) + '" aria-label="تعديل الصنف">' + ic('edit') + '</button>' +
-        '<button class="icon-btn sm cs-del" data-cs-del="' + esc(x.id) + '" aria-label="حذف الصنف">' + ic('trash') + '</button>' +
-        '</div>';
+        '</button>';
     }).join('');
     openPop('<div class="sheet-h cs-head">' +
       '<span class="cs-title">أصناف القسم</span>' +
+      '<span class="cs-acts">' +
+      '<button class="cs-pen" id="catPen" aria-label="تعديل القسم">' + ic('edit', 15) + '</button>' +
       '<button class="cs-plus" id="catAddItem" aria-label="إضافة صنف للقسم">+</button>' +
-      '<button class="cs-pen" id="catPen" aria-label="تعديل اسم القسم">' + ic('edit', 15) + '</button>' +
+      '</span>' +
       '</div>' +
       (its.length ? '<div class="cs-list">' + rows + '</div>' : '<div class="empty-s" style="color:#1B3A5A;margin-bottom:8px">مفيش أصناف تحت القسم ده.</div>'));
     if (keepScroll) {
@@ -1266,7 +1265,7 @@ var UNITS = ['كيلو', 'شيكارة', 'برميل', 'صفيحة', 'جالون
   }
   function catRenameSheet(cat, backScroll) {
     var its = S.items.filter(function (x) { return catOf(x) === cat; });
-    openPop('<div class="sheet-h">اسم القسم</div>' +
+    openPop('<div class="sheet-h">تعديل القسم</div>' +
       '<label class="fld"><span>اسم القسم</span><input class="inp" id="catName" value="' + esc(cat) + '" autocomplete="off"></label>' +
       '<div class="sheet-actions"><button class="btn ghost" id="catCancel">رجوع</button><button class="btn" id="catSave">حفظ</button></div>' +
       '<button class="btn link danger wide" id="catDel">حذف القسم</button>');
@@ -1280,15 +1279,14 @@ var UNITS = ['كيلو', 'شيكارة', 'برميل', 'صفيحة', 'جالون
       save(); render(); catSheet(nm, 0); toast('اتغيّر اسم القسم \u2713');
     };
     $('#catDel').onclick = function () {
-      if (its.length) {
-        openPop('<div class="sheet-h">مش هينفع تمسح القسم</div>' +
-          '<div class="cf-s" style="margin:2px 0 16px;line-height:1.8">القسم \u00ab' + esc(cat) + '\u00bb فيه ' + esc(typesLabel(its.length)) + '. امسح أصنافه أو غيّر قسمهم، وبعدها القسم هيختفي لوحده.</div>' +
-          '<button class="btn wide" id="catOk">تمام</button>');
-        $('#catOk').onclick = function () { catSheet(cat, backScroll || 0); };
-        return;
-      }
-      S.items.forEach(function (x) { if (catOf(x) === cat) x.cat = ''; });
-      save(); closePop(); render(); toast('اتحذف القسم');
+      var n = its.length;
+      var msg = n
+        ? 'هتحذف قسم \u00ab' + cat + '\u00bb. ال' + esc(typesLabel(n)) + ' اللي جواه هيتحولوا لقسم \u00abأخرى\u00bb — الأصناف نفسها مش هتتمسح.'
+        : 'هتحذف قسم \u00ab' + cat + '\u00bb.';
+      confirmSheet(msg, function () {
+        S.items.forEach(function (x) { if (catOf(x) === cat) x.cat = ''; });
+        save(); closePop(); render(); toast('اتحذف القسم');
+      }, function () { catRenameSheet(cat, backScroll || 0); }, { title: 'حذف القسم؟', yes: 'احذف القسم', no: 'رجوع' });
     };
   }
   var backCat = null, catScrollY = 0;
@@ -1395,12 +1393,25 @@ var UNITS = ['كيلو', 'شيكارة', 'برميل', 'صفيحة', 'جالون
       (catFixed
         ? '<div class="cat-fixed"><span class="cfx-l">القسم</span><b class="cfx-v">' + esc(presetCat) + '</b></div>' +
           '<input type="hidden" id="fCat" value="' + esc(presetCat) + '">'
-        : '<label class="fld"><span>القسم <em class="tiny muted">(بيجمع الأنواع تحت بعض)</em></span><input class="inp" id="fCat" value="' + esc(it.cat || '') + '" placeholder="مثال: بوليستر"></label>' +
-          (catsNow.length ? '<div class="cat-chips">' + catsNow.map(function (c) { return '<button class="chip-btn" data-catchip="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div>' : '')) +
+        : '<div class="fld"><span>القسم</span>' +
+          '<div class="cat-pick" id="catPick">' +
+          catsNow.map(function (c) {
+            var on = String(it.cat || '').trim() === c;
+            return '<button type="button" class="cat-tile' + (on ? ' on' : '') + '" data-catchip="' + esc(c) + '">' +
+              '<span class="ct-ic">' + ic('box', 19) + '</span>' +
+              '<span class="ct-n">' + esc(c) + '</span>' +
+              (on ? '<span class="ct-ck">' + ic('check', 11) + '</span>' : '') +
+              '</button>';
+          }).join('') +
+          '<button type="button" class="cat-tile new" id="catNew"><span class="ct-ic">' + ic('plus', 19) + '</span><span class="ct-n">قسم جديد</span></button>' +
+          '</div>' +
+          '<input type="hidden" id="fCat" value="' + esc(it.cat || '') + '">' +
+          '<input class="inp" id="fCatNew" placeholder="اسم القسم الجديد" autocomplete="off" style="display:none;margin-top:8px">' +
+          '</div>') +
 
       '<div class="fld"><span>الوحدات والوزن (كجم)</span>' +
       '<div id="unitRows">' + urows(itemUnits(it).length ? itemUnits(it) : [{ name: '', kg: '' }]) + '</div>' +
-      '<button class="btn ghost wide sm" id="addUnit">+ زوّد وحدة</button></div>' +
+      '<div class="unit-add-wrap"><button type="button" class="unit-add" id="addUnit" aria-label="زوّد وحدة">' + ic('plus', 19) + '</button></div></div>' +
       '<div class="three">' +
       '<label class="fld"><span>المخزون <em class="tiny muted">(كجم)</em></span><input class="inp num" id="fReceived" type="number" inputmode="decimal" min="0" step="any" value="' + esc(nz(it.received)) + '" placeholder="0"></label>' +
       '<label class="fld"><span>سعر التكلفة</span><input class="inp num" id="fCost" type="number" inputmode="decimal" min="0" step="any" value="' + esc(nz(it.cost)) + '" placeholder="0"></label>' +
@@ -1435,16 +1446,28 @@ var UNITS = ['كيلو', 'شيكارة', 'برميل', 'صفيحة', 'جالون
       });
     };
     wireUnitRows();
+    function paintCatPick() {
+      var fc = $('#fCat'); var v = fc ? fc.value : '';
+      Array.prototype.forEach.call(document.querySelectorAll('#catPick [data-catchip]'), function (b) {
+        var on = String(b.getAttribute('data-catchip')) === String(v).trim();
+        b.classList.toggle('on', on);
+        var ck = b.querySelector('.ct-ck');
+        if (on && !ck) b.insertAdjacentHTML('beforeend', '<span class="ct-ck">' + ic('check', 11) + '</span>');
+        else if (!on && ck) ck.parentNode.removeChild(ck);
+      });
+    }
     Array.prototype.forEach.call(document.querySelectorAll('[data-catchip]'), function (b) {
-      b.onclick = function () { var f = $('#fCat'); if (f) { f.value = b.getAttribute('data-catchip'); } };
+      b.onclick = function () { var f = $('#fCat'); if (f) { f.value = b.getAttribute('data-catchip'); } paintCatPick(); };
     });
+    var cnb = $('#catNew'); if (cnb) cnb.onclick = function () { var f = $('#fCatNew'); if (!f) return; f.style.display = 'block'; try { f.focus(); } catch (e) { } };
+    var fnw = $('#fCatNew'); if (fnw) fnw.addEventListener('input', function () { var f = $('#fCat'); if (f) f.value = this.value; paintCatPick(); });
     $('#addUnit').onclick = function () {
-      var box = $('#unitRows');
-      var d = document.createElement('div');
-      d.className = 'unit-row';
-      d.innerHTML = unitRowHtml({ name: '', kg: '' });
-      box.appendChild(d); wireUnitRows();
-      var f = d.querySelector('.u-name'); if (f) f.focus();
+      var box = $('#unitRows'); if (!box) return;
+      box.insertAdjacentHTML('beforeend', unitRowHtml({ name: '', kg: '' }));
+      wireUnitRows();
+      var rows = box.querySelectorAll('.unit-row');
+      var last = rows[rows.length - 1];
+      var f = last ? last.querySelector('.u-name') : null; if (f) f.focus();
     };
     $('#fSave').onclick = function () {
       var name = $('#fName').value.trim();
