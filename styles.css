@@ -279,6 +279,22 @@ select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.
 .upd-meta{display:flex;justify-content:space-between;align-items:center;margin-top:7px;font-size:12.5px;color:var(--muted);font-weight:700}
 .upd-mini{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:8px;padding:9px 10px;border-radius:12px;border:1.5px solid var(--line);background:#F8FAFB;color:#1B4B7D;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer}
 .upd-mini:active{transform:scale(.995)}
+/* تحديث التطبيق: زرار كبير بعرض الشاشة */
+.upd-big{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:15px 14px;border-radius:14px;border:0;background:var(--green);color:#fff;font-family:inherit;font-size:17px;font-weight:800;cursor:pointer;box-shadow:0 6px 16px rgba(20,48,79,.22)}
+.upd-big:active{transform:scale(.995);background:var(--green-dk)}
+.upd-big:disabled{opacity:.65}
+.upd-big svg{width:20px;height:20px;flex:0 0 auto}
+.upd-ver{margin-top:9px;text-align:center;font-size:12.5px;font-weight:700;color:#6B7C8C}
+.upd-ver b{color:#123A5C;font-weight:800}
+.m2-col{display:flex;flex-direction:column;gap:10px;min-width:0}
+.m2-col>.card{margin-bottom:0}
+.xls-card{padding:12px 12px 13px}
+.xls-card .card-h{margin-bottom:8px}
+.xls-card .card-h .t{font-size:15px}
+.xls-btn{font-size:13.5px;padding:10px 8px}
+.snd-card{padding:10px 12px}
+.snd-card .t{font-size:14.5px}
+.snd-card .between{gap:6px}
 .upd-mini:disabled{opacity:.6}
 .upd-mini svg{width:15px;height:15px;flex:0 0 auto}
 .upd-mini .upd-v{margin-inline-start:auto;font-weight:700;color:var(--muted);font-size:11.5px;white-space:nowrap}

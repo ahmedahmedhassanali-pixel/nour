@@ -239,17 +239,8 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     toastT = setTimeout(function () { el.classList.remove('show'); el.hidden = true; }, 2400);
   }
 
-  /* ---------- sound ---------- */
-  function playSfx() {
-    if (S.settings && S.settings.sound === false) return;
-    var a = document.getElementById('sfx');
-    if (!a) return;
-    try {
-      a.currentTime = 0;
-      var p = a.play();
-      if (p && p.catch) p.catch(function () { });
-    } catch (e) { }
-  }
+  /* ---------- sound (اتشال — مفيش صوت تأكيد) ---------- */
+  function playSfx() { return; }
 
   /* ---------- sheet ---------- */
   var sheetPushed = false;
@@ -1824,9 +1815,18 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       '<button class="btn wide" id="sSave">حفظ البيانات</button>' +
       '</div>' +
 
-      '<div class="card">' +
-      '<div class="between"><div class="t">صوت التأكيد</div>' +
-      '<label class="sw"><input type="checkbox" id="sndTgl"' + (st.sound !== false ? ' checked' : '') + '><span></span></label></div>' +
+      '<div class="card upd-card">' +
+      '<div class="card-h"><span class="t">تحديث التطبيق</span></div>' +
+      '<div class="tiny muted m2-desc" style="line-height:1.7;margin-bottom:10px">لو نزلت نسخة جديدة، دوس هنا وهيظهرلك على طول.</div>' +
+      '<button type="button" class="upd-big" id="updBtn">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>' +
+      '<span>ابحث عن تحديث</span></button>' +
+      '<div class="upd-ver">الإصدار الحالي <b class="num">' + esc(build) + '</b></div>' +
+      '<div id="updWrap" hidden style="margin-top:10px">' +
+      '<div class="bar upd-bar"><i id="updFill" style="width:0%"></i></div>' +
+      '<div class="upd-meta"><span id="updPct">0%</span><span id="updLeft"></span></div>' +
+      '</div>' +
+      '<div class="tiny muted" id="updMsg" style="margin-top:8px;line-height:1.6"></div>' +
       '</div>' +
 
       '<div class="mrow2">' +
@@ -1842,14 +1842,6 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       '<div class="card-h"><span class="t">تصدير Excel</span></div>' +
       '<div class="tiny muted m2-desc" style="line-height:1.7;margin-bottom:10px">ملف واحد فيه 5 صفحات: ملخص، الفواتير، بنودها، المخزون، العملاء.</div>' +
       '<button class="btn ghost wide" id="xlsBtn">تصدير Excel (.xlsx)</button>' +
-      '<button type="button" class="upd-mini" id="updBtn" title="ابحث عن تحديث">' +
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>' +
-      '<span>ابحث عن تحديث</span><span class="upd-v">' + build + '</span></button>' +
-      '<div id="updWrap" hidden style="margin-top:8px">' +
-      '<div class="bar upd-bar"><i id="updFill" style="width:0%"></i></div>' +
-      '<div class="upd-meta"><span id="updPct">0%</span><span id="updLeft"></span></div>' +
-      '</div>' +
-      '<div class="tiny muted" id="updMsg" style="margin-top:8px;line-height:1.6"></div>' +
       '</div>' +
       '</div>' +
 
@@ -1862,11 +1854,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       S.settings.bizAddr = $('#sAddr').value.trim();
       save(); toast('اتحفظ ✓');
     };
-    var snd = $('#sndTgl');
-    if (snd) snd.onchange = function () {
-      S.settings.sound = this.checked; save();
-      if (this.checked) playSfx();
-    };
+
     $('#expBtn').onclick = exportBackup;
     var xb = $('#xlsBtn'); if (xb) xb.onclick = exportExcel;
     $('#impBtn').onclick = function () { $('#impFile').click(); };
