@@ -363,8 +363,10 @@ select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.
 .pick-row.done .pr-n,.pick-row.done .pr-p{color:#6F8194}
 .pick-row.done .pr-n{font-weight:800}
 .pick-row.done:active{background:#D8E1EA}
-.picked-chip{display:inline-block;background:var(--ok-bg);color:var(--ok);border-radius:99px;padding:3px 9px;font-size:11.5px;font-weight:800;letter-spacing:.2px}
-.item-opt .uo-kg.added{opacity:1;color:var(--ok);font-weight:800}
+.picked-chip{display:inline-block;background:var(--ok-fill);color:#fff;border-radius:99px;padding:3px 9px;font-size:11.5px;font-weight:800;letter-spacing:.2px}
+.item-opt .uo-kg.added{opacity:1;background:var(--ok-fill);color:#fff;border-radius:99px;padding:2px 8px;font-size:10.5px;font-weight:800;letter-spacing:.2px;margin-top:2px}
+.item-opt.added{background:var(--ok-bg);border-color:#9FD3B6;box-shadow:inset 0 0 0 1px #9FD3B6}
+.item-opt.added .io-n{color:#14532F}
 
 /* actions */
 .actions{margin-top:6px}
@@ -626,8 +628,8 @@ button.ln-unit:active{background:#E7EEF6}
 .cat-card.picked{background:#D8E1EA!important;border-color:#C3D1DE!important;box-shadow:none!important;cursor:default}
 .cat-card.picked .cc-n{color:#6F8194!important}
 .cat-card.picked .picked-chip{font-size:11px;padding:3px 8px}
-.lrow.picked{background:#E7EEF4}
-.lrow.picked .lr-n,.lrow.picked .lr-meta{color:#7C8B99}
+.lrow.picked{background:var(--ok-bg);box-shadow:inset 0 0 0 1px #9FD3B6}
+.lrow.picked .lr-n{color:#14532F}.lrow.picked .lr-meta{color:#4B7A61}
 .cat-card .cc-c{color:rgba(255,255,255,.68)}
 
 /* picker sheet: soft light background so the navy cards and lists read well */

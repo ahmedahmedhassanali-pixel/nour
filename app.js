@@ -1631,7 +1631,7 @@ var UNITS = ['كيلو', 'شيكارة', 'برميل', 'صفيحة', 'جالون
   function itemChipHtml(x, extra) {
     var price = r2(x.sale) > 0 ? fmt(x.sale) + ' ج.م' : 'بدون سعر';
     var sub = extra != null ? extra : price;
-    return '<button class="unit-opt item-opt" data-pick-id="' + esc(x.id) + '">' +
+    return '<button class="unit-opt item-opt' + (extra != null ? ' added' : '') + '" data-pick-id="' + esc(x.id) + '">' +
       '<span class="io-n">' + esc(x.name) + '</span>' +
       '<em class="uo-kg' + (extra != null ? ' added' : '') + '">' + sub + '</em></button>';
   }
