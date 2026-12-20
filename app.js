@@ -1633,7 +1633,7 @@ var UNITS = ['كيلو', 'شيكارة', 'برميل', 'صفيحة', 'جالون
     var sub = extra != null ? extra : price;
     return '<button class="unit-opt item-opt" data-pick-id="' + esc(x.id) + '">' +
       '<span class="io-n">' + esc(x.name) + '</span>' +
-      '<em class="uo-kg">' + sub + '</em></button>';
+      '<em class="uo-kg' + (extra != null ? ' added' : '') + '">' + sub + '</em></button>';
   }
   function itemRowHtml(x, withCat) {
     var n = itemUnits(x).length;
