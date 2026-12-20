@@ -582,6 +582,8 @@ button.ln-unit:active{background:#E7EEF6}
 .item-opt .io-n{font-size:13px;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .item-opt.done{background:#EAF4EC;border-color:#CFE3D5;color:#1F5C3C}
 .unit-grid .item-opt .uo-kg{opacity:.62;font-weight:700}
+.item-opt .io-p{font-size:11px;font-weight:800;color:#1B4B7D;margin-top:1px;line-height:1.2}
+.item-opt.added .io-p{color:#1F7A45}
 #lines .qty-step{flex:0 0 auto;display:flex;align-items:center;gap:1px;background:transparent;border:0;border-radius:0;height:30px;padding:0}
 #lines .qs-btn{width:26px;height:26px;border-radius:50%;border:0;background:#F1F5FA;color:#3E5B78;font-family:inherit;font-size:15px;font-weight:700;line-height:1;box-shadow:none;padding:0;cursor:pointer}
 #lines .qs-btn:active{background:#E3ECF5}

@@ -70,7 +70,15 @@
     + '.qs-deliv{margin-top:16px;font-size:15.5px;font-weight:800}'
     + '.qs-sign{margin-top:26px;font-size:15px;font-weight:700;line-height:2.3;text-align:left}'
     + '.qs-dots{opacity:.75}'
-    + '.qs-foot{position:absolute;bottom:34px;left:40px;right:40px;height:2.5px;background:' + GOLD + '}';
+    + '.qs-foot{position:absolute;bottom:34px;left:40px;right:40px;height:2.5px;background:' + GOLD + '}'
+    + '.qs-meta{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:14px;font-size:15px;font-weight:800}'
+    + '.qs-meta .qs-no{color:' + NAVY + '}'
+    + '.qs-cust{margin-top:18px;border:1px solid #DCE4EC;border-right:5px solid ' + NAVY + ';border-radius:8px;background:#F7F9FC;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:16px}'
+    + '.qs-cust .qc-n{font-size:17px;font-weight:800;color:#0F2A44}'
+    + '.qs-cust .qc-p{font-size:14px;font-weight:700;color:#2A4A6E;direction:rtl;white-space:nowrap}'
+    + '.qs-tbl .qs-sub td{background:#F2F6FA;font-size:14px;font-weight:700;color:#2A4A6E}'
+    + '.qs-tbl .qs-tot2 td{background:#DCE6F1;border-top:2px solid ' + NAVY + ';font-size:16.5px;font-weight:800;color:#0F2A44}'
+    + '.qs-tbl tbody tr[data-pv]{cursor:pointer}';
 
   function injectStyle() {
     if (document.getElementById('qsStyle')) return;
@@ -154,6 +162,106 @@
       '</div>';
   }
 
+  /* ---------- ورقة الفاتورة: نفس شكل عرض السعر ---------- */
+  function invoiceSheet(doc, st) {
+    st = st || {}; doc = doc || {};
+    var rows = doc.rows || [];
+    var count = Math.max(12, rows.length);
+    var cls = 'qs-tbl' + (rows.length > 16 ? ' qs-denser' : (rows.length > 12 ? ' qs-dense' : ''));
+    var body = '';
+    for (var i = 0; i < count; i++) {
+      var r = rows[i];
+      if (r) {
+        body += '<tr data-pv="' + (r.li == null ? i : r.li) + '">' +
+          '<td>' + ad(esc(r.t || '')) + '</td>' +
+          '<td>' + ad(esc(r.u || '')) + '</td>' +
+          '<td>' + ad(esc(r.qty == null ? '' : r.qty)) + '</td>' +
+          '<td class="qs-price">' + money(r.p) + '</td>' +
+          '</tr>';
+      } else {
+        body += '<tr><td></td><td></td><td></td><td></td></tr>';
+      }
+    }
+    var t = doc.tot || {};
+    var extra = (r2n(t.disc) > 0) || (r2n(t.vat) > 0) || (r2n(t.ship) > 0);
+    if (extra) {
+      body += '<tr class="qs-sub"><td>الإجمالي قبل الخصم</td><td></td><td></td><td class="qs-price">' + money(t.sub) + '</td></tr>';
+      if (r2n(t.disc) > 0) body += '<tr class="qs-sub"><td>الخصم</td><td></td><td></td><td class="qs-price">- ' + money(t.disc) + '</td></tr>';
+      if (r2n(t.vat) > 0) body += '<tr class="qs-sub"><td>ضريبة القيمة المضافة 14%</td><td></td><td></td><td class="qs-price">' + money(t.vat) + '</td></tr>';
+      if (r2n(t.ship) > 0) body += '<tr class="qs-sub"><td>الشحن</td><td></td><td></td><td class="qs-price">' + money(t.ship) + '</td></tr>';
+      body += '<tr class="qs-tot2"><td>الإجمالي</td><td></td><td></td><td class="qs-price">' + money(t.total) + '</td></tr>';
+    } else {
+      body += '<tr class="qs-tot"><td>الإجمالي</td><td></td><td></td><td class="qs-price">' + money(t.total) + '</td></tr>';
+    }
+    var paidNum = r2n(t.paid), totNum = r2n(t.total);
+    if (t.paid != null && t.paid !== '' && Math.abs(paidNum - totNum) > 0.009) {
+      body += '<tr class="qs-sub"><td>المدفوع</td><td></td><td></td><td class="qs-price">' + money(t.paid) + '</td></tr>';
+      body += '<tr class="qs-sub"><td>الباقي</td><td></td><td></td><td class="qs-price">' + money(t.rem) + '</td></tr>';
+    }
+    var dateTxt = doc.date ? dmy(doc.date) : '<span class="qs-dots">............................</span>';
+    var name = st.bizLegal || st.bizName || 'شركة النور لتوريد خامات ومنتجات البوليستر والفيبرجلاس';
+    var addr = st.bizAddrLegal || st.bizAddr || '';
+    var cust = doc.cust || {};
+    var custHtml = (cust.name || cust.phone)
+      ? '<div class="qs-cust"><div class="qc-n">' + esc(cust.name || '') + '</div>' +
+        (cust.phone ? '<div class="qc-p">موبايل: ' + esc(cust.phone) + '</div>' : '') + '</div>'
+      : '';
+    return '<div class="qs-page" dir="rtl">' +
+      '<div class="qs-band"></div><div class="qs-band3"></div><div class="qs-band2"></div>' +
+      '<div class="qs-head">' +
+      '<div class="qs-brand">' +
+      '<div class="qs-logo"><img src="icons/logo-header.png" alt=""></div>' +
+      '<div><div class="qs-name">' + esc(name).replace(' ومنتجات ', '<br>ومنتجات ') + '</div>' +
+      (addr ? '<div class="qs-addr">العنوان: ' + esc(addr) + '</div>' : '') +
+      '</div></div>' +
+      '<div class="qs-reg">' +
+      '<div class="qs-rl">' + IC_BRIEF + '<span>س.ت: ' + esc(st.bizCR || '') + '</span><span class="qs-dot">•</span><span>س.ض: ' + esc(st.bizTax || '') + '</span></div>' +
+      '<div class="qs-rl">' + IC_PHONE + '<span>موبايل: ' + esc(st.bizPhone2 || st.bizPhone || '') + '</span></div>' +
+      '</div></div>' +
+      '<div class="qs-rule"></div>' +
+      '<div class="qs-meta"><div class="qs-no">فاتورة رقم: ' + esc(doc.no == null ? '' : doc.no) + '</div><div>التاريخ: ' + dateTxt + '</div></div>' +
+      '<div class="qs-titlewrap"><div class="qs-title">فاتورة</div></div>' +
+      custHtml +
+      '<table class="' + cls + '" style="margin-top:' + (custHtml ? '14' : '22') + 'px"><thead><tr><th style="width:46%">اسم الصنف</th><th style="width:16%">الوحدة</th><th style="width:14%">الكمية</th><th style="width:24%">السعر</th></tr></thead><tbody>' + body + '</tbody></table>' +
+      '<div class="qs-deliv">سيتم التوريد خلال أسبوع من تاريخ الفاتورة.</div>' +
+      '<div class="qs-sign">وتفضلوا بقبول فائق الاحترام والتقدير<br>التوقيع والختم: <span class="qs-dots">............................</span></div>' +
+      '<div class="qs-foot"></div>' +
+      '</div>';
+  }
+  function r2n(v) { var n = Number(String(v == null ? '' : v).replace(/[^\d.]/g, '')); return isFinite(n) ? n : 0; }
+
+  function invFileName(doc, ext) {
+    var no = doc && doc.no != null ? String(doc.no) : '';
+    return 'فاتورة' + (no ? ' رقم ' + no : '') + ' - شركة النور.' + ext;
+  }
+
+  function buildInvoice(doc, st, kind) {
+    injectStyle();
+    var host = document.getElementById('quoteHost');
+    if (!host) return Promise.reject(new Error('no host'));
+    host.innerHTML = invoiceSheet(doc, st);
+    var page = host.querySelector('.qs-page');
+    var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+    return ready.then(function () { return new Promise(function (r) { setTimeout(r, 120); }); })
+      .then(function () {
+        return window.html2canvas(page, {
+          scale: 3, backgroundColor: '#ffffff', useCORS: true, logging: false,
+          width: W, height: H, windowWidth: W, windowHeight: H
+        });
+      })
+      .then(function (canvas) {
+        host.innerHTML = '';
+        if (kind === 'png') {
+          return canvasBlob(canvas).then(function (b) { return { blob: b, name: invFileName(doc, 'png'), type: 'image/png' }; });
+        }
+        var jsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+        var pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+        pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, 210, 297, undefined, 'FAST');
+        return { blob: pdf.output('blob'), name: invFileName(doc, 'pdf'), type: 'application/pdf' };
+      })
+      .catch(function (e) { host.innerHTML = ''; throw e; });
+  }
+
   function fileName(q, ext) {
     var d = (q && q.date) ? String(q.date).replace(/-/g, '-') : '';
     return 'عرض سعر - شركة النور' + (d ? ' - ' + d : '') + '.' + ext;
@@ -195,5 +303,6 @@
     });
   }
 
-  window.BeboQuote = { sheet: sheet, build: build, injectStyle: injectStyle, digits: ad, money: money };
+  window.BeboQuote = { sheet: sheet, build: build, injectStyle: injectStyle, digits: ad, money: money,
+    invoiceSheet: invoiceSheet, buildInvoice: buildInvoice };
 })();

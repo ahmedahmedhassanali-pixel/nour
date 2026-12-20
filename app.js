@@ -1910,24 +1910,41 @@ var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صف
     };
   }
 
-  function previewDraftSheet() {
-    var inv = draftAsInv(), t = invTotals(inv);
-    var html = '<div class="sheet-h">عرض الفاتورة</div>' +
-      '<div class="inv-doc pv-doc">' +
-      '<div class="doc-head"><div><div class="doc-t">فاتورة رقم ' + inv.no + '</div><div class="doc-d">' + dmy(inv.date) + '</div></div>' +
-      '<div class="dh-end">' + statusChip(t) + '</div></div>' +
-      '<div class="doc-body">' +
-      custBlock(inv, 'doc-cust') +
-      ((inv.lines.length) ? '<div class="doc-sec">الأصناف<em>' + inv.lines.length + '</em></div>' +
-        '<div class="pv-lines">' + draft.lines.map(function (l, i) { return String(l.name || '').trim() && r2(l.qty) > 0 ? pvLineHtml(l, i) : ''; }).join('') +
-        '<div class="pv-hint">دوس على أي صنف تعدّل الكمية أو السعر</div></div>' : '<div class="pv-empty">مفيش أصناف لسه</div>') +
-      totalsRows(t, 'doc-tr-wrap') +
-      (inv.note ? '<div class="doc-note"><span>ملاحظات</span>' + esc(inv.note) + '</div>' : '') +
-      '</div></div>';
-    openPop(html);
-    Array.prototype.forEach.call(document.querySelectorAll('#popWrap [data-pv]'), function (b) {
-      b.onclick = function () { lineEditPop(+b.getAttribute('data-pv')); };
+  /* موديل ورقة الفاتورة — نفس شكل ورقة عرض السعر */
+  function invDocModel(inv) {
+    var t = invTotals(inv), rows = [];
+    (inv.lines || []).forEach(function (l, i) {
+      if (!String(l.name || '').trim()) return;
+      rows.push({ li: i, t: l.name, u: l.unit || '', qty: r2(l.qty), p: l.price });
     });
+    return { no: inv.no, date: inv.date, cust: { name: inv.cName || '', phone: showPhone(inv.cPhone) }, rows: rows, tot: t };
+  }
+  function renderInvPreview() {
+    var host = $('#pvPage'), frame = $('#pvFrame');
+    if (!host || !frame || !window.BeboQuote || !draft) return;
+    window.BeboQuote.injectStyle();
+    var inv = draftAsInv();
+    host.innerHTML = window.BeboQuote.invoiceSheet(invDocModel(inv), S.settings);
+    var w = frame.clientWidth || 320;
+    var sc = Math.min(1, w / 794);
+    host.style.transform = 'scale(' + sc + ')';
+    host.style.right = Math.max(0, Math.round((w - 794 * sc) / 2)) + 'px';
+    frame.style.height = Math.round(1123 * sc) + 'px';
+    Array.prototype.forEach.call(host.querySelectorAll('[data-pv]'), function (tr) {
+      tr.onclick = function () { lineEditPop(+tr.getAttribute('data-pv')); };
+    });
+  }
+  function previewDraftSheet() {
+    if (!draft) return;
+    var inv = draftAsInv();
+    var hasLines = (inv.lines || []).some(function (l) { return String(l.name || '').trim(); });
+    var html = '<div class="sheet-h">عرض الفاتورة</div>' +
+      (hasLines
+        ? '<div class="qs-frame" id="pvFrame"><div class="qs-scale" id="pvPage"></div></div>' +
+          '<div class="pv-hint">دوس على أي صنف تعدّل الكمية أو السعر</div>'
+        : '<div class="pv-empty">مفيش أصناف لسه</div>');
+    openPop(html);
+    renderInvPreview();
   }
 
   function customerPickerSheet(hint) {
@@ -2173,9 +2190,11 @@ var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صف
       } else if (us.length > 1) {
         sub = us.length + ' وحدات';
       }
+      var priceTxt = r2(x.sale) > 0 ? fmt(x.sale) + ' ج.م' : 'بدون سعر';
       return '<button class="unit-opt item-opt' + (on ? ' added' : '') + '" data-pick-id="' + esc(x.id) + '"' + (on ? ' data-picked="1"' : '') + '>' +
         '<span class="io-n">' + esc(x.name) + '</span>' +
-        (sub ? '<em class="uo-kg' + (on ? ' added' : '') + '">' + (on ? '✓ ' : '') + esc(sub) + '</em>' : '') + '</button>';
+        (sub ? '<em class="uo-kg' + (on ? ' added' : '') + '">' + (on ? '✓ ' : '') + esc(sub) + '</em>' : '') +
+        '<span class="io-p num' + (on ? ' on' : '') + '">' + esc(priceTxt) + '</span></button>';
     }
     function paintCats(v) {
       var box = $('#qipGrid'); if (!box) return;
@@ -2902,6 +2921,8 @@ var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صف
   function buildPdf(id) {
     var inv = findInv(id);
     if (!inv) return Promise.reject(new Error('no invoice'));
+    var doc = invDocModel(inv);
+    if (window.BeboQuote && doc.rows.length <= 20) return window.BeboQuote.buildInvoice(doc, S.settings, 'pdf');
     return window.BeboPDF.build(inv, S.settings);
   }
   function doPdf(id) {
@@ -3051,16 +3072,20 @@ var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صف
     var fb0 = $('#fabNew'); if (fb0) fb0.addEventListener('click', function () { newInvoiceFlow(); });
     var fq = $('#fabQuote'); if (fq) fq.addEventListener('click', function () { location.hash = '#/quote'; });
     /* لوجو النور: أي دوسة عليه ترجّع للرئيسية */
-    var lg = document.querySelector('.brand');
-    if (lg) {
+    var goHome = function () {
+      try { if (popVisible()) closePop(); } catch (e0) { }
+      try { if (sheetVisible()) closeSheet(); } catch (e1) { }
+      if (location.hash !== '#/home') location.hash = '#/home';
+      else render();
+    };
+    Array.prototype.forEach.call(document.querySelectorAll('.appbar-brand, .appbar-logo, .brand, .brand-logo'), function (lg) {
       lg.style.cursor = 'pointer';
       lg.setAttribute('role', 'button');
       lg.setAttribute('tabindex', '0');
       lg.setAttribute('aria-label', 'الرئيسية');
-      var goHome = function () { if (location.hash !== '#/home') location.hash = '#/home'; };
-      lg.addEventListener('click', goHome);
+      lg.addEventListener('click', function (e) { e.preventDefault(); goHome(); });
       lg.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goHome(); } });
-    }
+    });
     window.addEventListener('beforeunload', function () { if (draft) saveDraft(); });
   }
   var started = false;
