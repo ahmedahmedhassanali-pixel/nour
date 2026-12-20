@@ -922,7 +922,7 @@ var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صف
       '<input class="inp num" id="paidInp" type="number" inputmode="decimal" min="0" step="any" value="' + esc(paidVal) + '" placeholder="0"></label>' +
       '</div>' +
 
-      '<div class="card"><label class="fld"><span>ملاحظات (اختياري)</span><input class="inp" id="fNote" value="' + esc(d.note) + '" placeholder="مثال: التسليم بعد أسبوع"></label></div>' +
+      '<div class="card"><label class="fld"><span>ملاحظات (اختياري)</span><input class="inp" id="fNote" value="' + esc(d.note) + '"></label></div>' +
 
       '</div>' +
       '<div class="actions">' +
