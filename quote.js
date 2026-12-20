@@ -67,6 +67,7 @@
     + '.qs-tbl .qs-tot td{background:#E9EFF6;border-top:2px solid ' + NAVY + ';font-size:16px;font-weight:800;color:#0F2A44}'
     + '.qs-tbl.qs-dense td{padding:5px 6px;font-size:14px}'
     + '.qs-tbl.qs-denser td{padding:3px 6px;font-size:13px}'
+    + '.qs-note{margin-top:14px;font-size:14px;font-weight:700;color:#2A4A6E;line-height:1.8;padding:8px 12px;border-right:4px solid #BFA24C;background:#FBF8EF;border-radius:6px}'
     + '.qs-deliv{margin-top:16px;font-size:15.5px;font-weight:800}'
     + '.qs-sign{margin-top:26px;font-size:15px;font-weight:700;line-height:2.3;text-align:left}'
     + '.qs-dots{opacity:.75}'
@@ -223,6 +224,7 @@
       '<div class="qs-titlewrap"><div class="qs-title">فاتورة</div></div>' +
       custHtml +
       '<table class="' + cls + '" style="margin-top:' + (custHtml ? '14' : '22') + 'px"><thead><tr><th style="width:46%">اسم الصنف</th><th style="width:16%">الوحدة</th><th style="width:14%">الكمية</th><th style="width:24%">السعر</th></tr></thead><tbody>' + body + '</tbody></table>' +
+      (doc.note ? '<div class="qs-note">ملاحظات: ' + esc(doc.note) + '</div>' : '') +
       '<div class="qs-deliv">سيتم التوريد خلال أسبوع من تاريخ الفاتورة.</div>' +
       '<div class="qs-sign">وتفضلوا بقبول فائق الاحترام والتقدير<br>التوقيع والختم: <span class="qs-dots">............................</span></div>' +
       '<div class="qs-foot"></div>' +

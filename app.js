@@ -922,7 +922,6 @@ var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صف
       '<input class="inp num" id="paidInp" type="number" inputmode="decimal" min="0" step="any" value="' + esc(paidVal) + '" placeholder="0"></label>' +
       '</div>' +
 
-      '<div class="card"><label class="fld"><span>ملاحظات (اختياري)</span><input class="inp" id="fNote" value="' + esc(d.note) + '"></label></div>' +
 
       '</div>' +
       '<div class="actions">' +
@@ -1084,7 +1083,6 @@ var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صف
       '<div class="doc-sec">الأصناف<em>' + (inv.lines || []).length + '</em></div>' +
       '<div class="doc-items">' + itemsRows(inv, 'doc-row') + '</div>' +
       totalsRows(t, 'doc-tr-wrap') +
-      (inv.note ? '<div class="doc-note"><span>ملاحظات</span>' + esc(inv.note) + '</div>' : '') +
       '</div></div>' +
       '<div class="actions">' +
       '<button class="btn wa wide" id="waBtn">ابعت الفاتورة على واتساب</button>' +
@@ -1108,7 +1106,7 @@ var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صف
       '<div class="card">' + custBlock(inv, 'cb') + '</div>' +
       '<div class="card"><div class="card-h"><span class="t">الأصناف</span><span class="tiny muted">' + (inv.lines || []).length + '</span></div>' + itemsRows(inv, 'b-row') + '</div>' +
       '<div class="card b-tot">' + totalsRows(t, 'doc-tr-wrap') + '</div>' +
-      (inv.note ? '<div class="card"><div class="tiny muted">ملاحظات</div><div>' + esc(inv.note) + '</div></div>' : '');
+      '';
   }
 
   function invoiceView(id) {
@@ -1918,7 +1916,7 @@ var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صف
       if (!String(l.name || '').trim()) return;
       rows.push({ li: i, t: l.name, u: l.unit || '', qty: r2(l.qty), p: l.price });
     });
-    return { no: inv.no, date: inv.date, cust: { name: inv.cName || '', phone: showPhone(inv.cPhone) }, rows: rows, tot: t };
+    return { no: inv.no, date: inv.date, cust: { name: inv.cName || '', phone: showPhone(inv.cPhone) }, rows: rows, tot: t, note: String(inv.note || '').trim() };
   }
   function renderInvPreview() {
     var host = $('#pvPage'), frame = $('#pvFrame');
