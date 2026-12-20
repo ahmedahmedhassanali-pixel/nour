@@ -941,7 +941,6 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       '<div class="li-t">' + esc(x.name) + '</div>' +
       '<div class="ic-right">' +
       (r2(x.sale) > 0 ? '<span class="ic-price"><b class="num">' + fmt(x.sale) + '</b><span>ج.م</span></span>' : '') +
-      '<button class="icon-btn sm" data-edit-item="' + x.id + '">' + ic('edit') + '</button>' +
       '</div></div>' +
       (metaTxt ? '<div class="ic-meta">' + metaTxt + '</div>' : '') +
       '<div class="stk-grid">' +
@@ -1037,6 +1036,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       '</div>' +
       '<div class="cs-sep"></div>' +
       '<div class="cs-h"><span>أصناف القسم</span><em>' + esc(typesLabel(its.length)) + '</em></div>' +
+      '<button class="btn wide cs-add" id="catAddItem">+ إضافة صنف للقسم</button>' +
       (its.length ? '<div class="cs-list">' + rows + '</div>' : '<div class="empty-s" style="color:#1B3A5A;margin-bottom:8px">مفيش أصناف تحت القسم ده.</div>'));
     $('#catSave').onclick = function () {
       var nm = String($('#catName').value || '').trim();
@@ -1046,6 +1046,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       if (S.quote && S.quote.rows) S.quote.rows.forEach(function (r) { if (r && r.n === cat) r.n = nm; });
       save(); closePop(); render(); toast('اتغيّر اسم القسم \u2713');
     };
+    $('#catAddItem').onclick = function () { closePop(); itemSheet('', cat); };
     $$('[data-cs-edit]').forEach(function (b) {
       b.onclick = function () { closePop(); itemSheet(b.getAttribute('data-cs-edit')); };
     });
@@ -1080,8 +1081,10 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       save(); closePop(); render(); toast('اتحذف القسم');
     };
   }
-  function itemSheet(id) {
-    var it = id ? findItem(id) : { id: '', name: '', cat: '', units: [{ name: '', kg: '' }], sale: '', cost: '' };
+  var backCat = null;
+  function itemSheet(id, presetCat) {
+    backCat = id ? null : (presetCat || null);
+    var it = id ? findItem(id) : { id: '', name: '', cat: presetCat || '', units: [{ name: '', kg: '' }], sale: '', cost: '' };
     if (!it) return;
     var catsNow = [];
     S.items.forEach(function (x) { var c = String(x.cat || '').trim(); if (c && catsNow.indexOf(c) < 0) catsNow.push(c); });
@@ -1162,6 +1165,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       var forQuote = quoteNewItemRow; quoteNewItemRow = -1;
       if (id) Object.assign(findItem(id), obj); else S.items.push(Object.assign({ id: uid() }, obj));
       save(); closeSheet(); render(); toast('اتحفظ ✓');
+      if (backCat && !id) { var bc = backCat; backCat = null; setTimeout(function () { catSheet(bc); }, 180); }
       if (forQuote >= 0 && !id) {
         var ni = S.items[S.items.length - 1];
         var qq = ensureQuote();
