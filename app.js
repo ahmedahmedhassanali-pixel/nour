@@ -2059,6 +2059,7 @@ var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صف
   }
   /* ---------- اختيار الصنف في عرض السعر — نفس شكل اختيار الفاتورة ---------- */
   var qip = { mode: 'cats', cat: '', itemId: '', target: -1, edit: -1 };
+  var qipScroll = 0;
   function quoteItemsSheet(target) {
     qip = { mode: 'cats', cat: '', itemId: '', target: (typeof target === 'number' ? target : -1), edit: -1 };
     drawQuoteItems();
@@ -2075,7 +2076,7 @@ var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صف
     var tgt = qip.target;
     if (tgt >= 0 && tgt < q.rows.length) {
       var R = q.rows[tgt] || (q.rows[tgt] = { n: '', t: '', w: '', p: '' });
-      R.iid = it.id; R.t = it.name; R.n = cat; R.u = uName; R.w = quoteQty(it); R.kg = u ? r2(u.kg) : 1;
+      R.iid = it.id; R.t = it.name; R.n = cat; R.u = uName; R.w = quoteQty(it) || '1'; R.kg = u ? r2(u.kg) : 1;
       if (price) R.p = price;
       qip.target = -1;
       save();
@@ -2085,7 +2086,7 @@ var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صف
       var L = q.rows[j];
       if (L && L.iid === it.id && String(quoteRowUnit(L)).trim() === String(uName).trim()) return 'dup';
     }
-    q.rows.push({ n: cat, t: it.name, iid: it.id, u: uName, w: quoteQty(it), p: price, kg: u ? r2(u.kg) : 1 });
+    q.rows.push({ n: cat, t: it.name, iid: it.id, u: uName, w: quoteQty(it) || '1', p: price, kg: u ? r2(u.kg) : 1 });
     save();
     return 'ok';
   }
@@ -2103,10 +2104,16 @@ var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صف
         var lineAmtQ = r2(r2(qn) * (r2(r.kg) > 0 ? r2(r.kg) : 1) * pv);
         grand = r2(grand + lineAmtQ);
         var metaTxt = [quoteRowUnit(r), qn ? ('كمية ' + qn) : 'بدون كمية'].filter(Boolean).join(' · ');
-        return '<div class="ps-row ps-edit" data-qedit="' + p.i + '" role="button" tabindex="0"><div class="ps-main"><b>' + esc(r.t) + '</b>' +
-          '<span class="ps-meta">' + esc(metaTxt) + '</span></div>' +
-          '<span class="ps-tot num">' + (lineAmtQ ? fmt(lineAmtQ) : '—') + '</span>' +
-          '<button class="icon-x sm" data-qpsdel="' + p.i + '" aria-label="شيل">&times;</button></div>';
+        return '<div class="ps-row ps-edit" data-qedit="' + p.i + '" role="button" tabindex="0">' +
+          '<div class="ps-l1"><b>' + esc(r.t) + '</b>' +
+          '<span class="ps-tot num">' + (lineAmtQ ? fmt(lineAmtQ) : '—') + '</span></div>' +
+          '<div class="ps-l2"><span class="ps-meta">' + esc(metaTxt) + '</span>' +
+          '<div class="ql-step">' +
+          '<button type="button" data-qpsminus="' + p.i + '" aria-label="قلّل الكمية">−</button>' +
+          '<span class="ql-q num">' + esc(String(Number(String(qn).replace(/[^\d.]/g, '')) || 0)) + '</span>' +
+          '<button type="button" data-qpsplus="' + p.i + '" aria-label="زوّد الكمية">+</button>' +
+          '</div>' +
+          '<button type="button" class="icon-x sm" data-qpsdel="' + p.i + '" aria-label="شيل">&times;</button></div></div>';
       }).join('') + '<div class="ps-sum"><span>إجمالي الأصناف</span><b class="num">' + fmt(grand) + ' ج.م</b></div></div>';
     }
     var body = '';
@@ -2143,7 +2150,10 @@ var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صف
       (picked.length ? '<button class="btn wide ip-done" id="qipDone">تم — رجوع للعرض</button>' : '') + '</div>');
 
     var sheetEl = document.querySelector('#popWrap .pop-sheet');
-    if (sheetEl) { sheetEl.classList.add('sheet-tall'); sheetEl.classList.add('pop-full'); }
+    if (sheetEl) {
+      sheetEl.classList.add('sheet-tall'); sheetEl.classList.add('pop-full');
+      if (qipScroll) { sheetEl.scrollTop = qipScroll; qipScroll = 0; }
+    }
 
     var xb = $('#qipClose'); if (xb) xb.onclick = function () { closePop(); render(); };
     var dn = $('#qipDone'); if (dn) dn.onclick = function () { closePop(); render(); };
@@ -2151,12 +2161,27 @@ var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صف
 
     Array.prototype.forEach.call(document.querySelectorAll('[data-qedit]'), function (b) {
       b.onclick = function (e) {
-        if (e && e.target && e.target.closest && e.target.closest('[data-qpsdel]')) return;
+        if (e && e.target && e.target.closest && e.target.closest('[data-qpsdel],[data-qpsplus],[data-qpsminus]')) return;
         qip.edit = +b.getAttribute('data-qedit');
         drawQuoteItems();
       };
       b.onkeydown = function (e) {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); qip.edit = +b.getAttribute('data-qedit'); drawQuoteItems(); }
+      };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-qpsplus],[data-qpsminus]'), function (b) {
+      b.onclick = function (e) {
+        if (e && e.stopPropagation) e.stopPropagation();
+        var isPlus = b.hasAttribute('data-qpsplus');
+        var i = +(isPlus ? b.getAttribute('data-qpsplus') : b.getAttribute('data-qpsminus'));
+        var rr = q.rows[i]; if (!rr) return;
+        var un = quoteRowUnit(rr);
+        var cur = Number(String(quoteQtyOnly(rr)).replace(/[^\d.]/g, '')) || 0;
+        var next = isPlus ? cur + 1 : Math.max(1, cur - 1);
+        rr.w = next + (un ? ' ' + un : '');
+        var sh = document.querySelector('#popWrap .pop-sheet');
+        qipScroll = sh ? sh.scrollTop : 0;
+        save(); drawQuoteItems();
       };
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-qpsdel]'), function (b) {
@@ -2328,45 +2353,21 @@ var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صف
       save(); qip.edit = -1; drawQuoteItems(); toast('اتحفظ ✓');
     };
   }
-  function quoteLineAmt(r) {
-    if (!r) return 0;
-    var qn = Number(String(quoteQtyOnly(r)).replace(/[^\d.]/g, '')) || 0;
-    var kg = Number(r.kg) || 1;
-    var pv = Number(String(r.p == null ? '' : r.p).replace(/[^\d.]/g, '')) || 0;
-    return r2(qn * kg * pv);
-  }
-  function quoteTotal(q) {
-    var t = 0;
-    ((q && q.rows) || []).forEach(function (r) { if (r && String(r.t || '').trim()) t = r2(t + quoteLineAmt(r)); });
-    return t;
-  }
-  function quoteLineMeta(r) {
-    var un = quoteRowUnit(r), amt = quoteLineAmt(r);
-    return [un, (amt ? fmt(amt) + ' ج.م' : 'بدون سعر')].filter(Boolean).join(' · ');
-  }
   function quoteView() {
     var q = ensureQuote();
     var picked = [];
-    q.rows.forEach(function (r, i) { if (r && String(r.t || '').trim()) picked.push({ r: r, i: i }); });
-    var linesHtml = picked.length ? picked.map(function (p) {
-      var r = p.r, qn = Number(String(quoteQtyOnly(r)).replace(/[^\d.]/g, '')) || 0;
-      return '<div class="qline" data-ql="' + p.i + '">' +
-        '<div class="ql-main"><b>' + esc(r.t) + '</b><span>' + esc(quoteLineMeta(r)) + '</span></div>' +
-        '<div class="ql-step">' +
-        '<button type="button" data-qminus="' + p.i + '" aria-label="قلّل الكمية">−</button>' +
-        '<span class="ql-q num">' + esc(String(qn)) + '</span>' +
-        '<button type="button" data-qplus="' + p.i + '" aria-label="زوّد الكمية">+</button>' +
-        '</div>' +
-        '<button type="button" class="ql-x" data-qdelq="' + p.i + '" aria-label="شيل الصنف">&times;</button>' +
-        '</div>';
-    }).join('') + '<div class="q-foot"><span>الإجمالي</span><b class="num">' + fmt(quoteTotal(q)) + ' ج.م</b></div>'
-      : '<div class="q-empty">مفيش أصناف لسه — دوس على زرار الأصناف فوق وزوّد.</div>';
+    q.rows.forEach(function (r, i) {
+      if (!r || !String(r.t || '').trim()) return;
+      if (!(Number(String(quoteQtyOnly(r)).replace(/[^\d.]/g, '')) > 0)) return;
+      picked.push({ r: r, i: i });
+    });
     return '' +
-      '<div class="card q-card">' +
-      '<div class="card-h"><span class="t">بيانات العرض</span>' +
-      '<button type="button" class="hdr-ic q-hdr-ic" id="qHdrItems" aria-label="الأصناف">' + ic('cart', 19) + '<i class="hdr-plus">+</i></button></div>' +
-      '<div class="q-lines">' + linesHtml + '</div>' +
-      '</div>' +
+      '<button type="button" class="btn wide q-items-btn" id="qHdrItems">' +
+      '<span class="qib-ic">' + ic('cart', 19) + '</span>' +
+      '<span>الأصناف</span>' +
+      (picked.length ? '<em class="qib-n">' + picked.length + '</em>' : '<em class="qib-n off">فاضي</em>') +
+      '</button>' +
+      (picked.length ? '' : '<div class="q-hint">دوس على «الأصناف» وزوّد اللي هتعرضه.</div>') +
       '<div class="actions">' +
       '<button class="btn wide" id="qToInv"><span>تحويل لفاتورة</span><span class="ai-plus">→</span></button>' +
       '<button class="btn ghost wide" id="qPng">حفظ صورة</button>' +
@@ -2642,38 +2643,6 @@ var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صف
         if (q.rows.length <= 1) q.rows = [{ n: '', t: '', w: '', p: '' }];
         else q.rows.splice(i, 1);
         save(); render();
-      });
-    }
-    var qCard = document.querySelector('.q-card');
-    if (qCard) {
-      qCard.addEventListener('click', function (e) {
-        var t = e.target;
-        if (!t || !t.closest) return;
-        var plus = t.closest('[data-qplus]'), minus = t.closest('[data-qminus]'), del = t.closest('[data-qdelq]');
-        if (!plus && !minus && !del) return;
-        var attr = plus ? plus.getAttribute('data-qplus') : (minus ? minus.getAttribute('data-qminus') : del.getAttribute('data-qdelq'));
-        var i = +attr, r = q.rows[i];
-        if (!r) return;
-        if (del) {
-          if (q.rows.length <= 1) q.rows = [{ n: '', t: '', w: '', p: '' }];
-          else q.rows.splice(i, 1);
-          qip.target = -1; save(); render(); return;
-        }
-        var un = quoteRowUnit(r);
-        var cur = Number(String(quoteQtyOnly(r)).replace(/[^\d.]/g, '')) || 0;
-        var next = plus ? cur + 1 : Math.max(1, cur - 1);
-        r.w = next + (un ? ' ' + un : '');
-        save();
-        var row = qCard.querySelector('[data-ql="' + i + '"]');
-        if (row) {
-          var meta = row.querySelector('.ql-main span');
-          if (meta) meta.textContent = quoteLineMeta(r);
-          var qEl = row.querySelector('.ql-q');
-          if (qEl) qEl.textContent = String(next);
-        }
-        var foot = qCard.querySelector('.q-foot b');
-        if (foot) foot.textContent = fmt(quoteTotal(q)) + ' ج.م';
-        renderQuotePreview();
       });
     }
     var qhi = $('#qHdrItems'); if (qhi) qhi.onclick = function () {
