@@ -349,8 +349,14 @@ select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.
 .tab.on svg{stroke-width:2.2}
 
 /* sheet */
-#sheetWrap{position:fixed;inset:0;z-index:60}
-#popWrap{position:fixed;inset:0;z-index:65}
+#sheetWrap{position:fixed;inset:0;z-index:60;overscroll-behavior:contain}
+#popWrap{position:fixed;inset:0;z-index:65;overscroll-behavior:contain}
+/* قفل الخلفية: الشاشة اللي ورا البوب-أب متتحركش ومتتداسش */
+html.scroll-lock,body.scroll-lock{overflow:hidden!important}
+body.scroll-lock{position:fixed;left:0;right:0;width:100%;overscroll-behavior:none}
+.sheet-bg,.pop-bg{touch-action:none}
+.sheet,.pop-sheet{overscroll-behavior:contain;touch-action:pan-y}
+.ip-body,.ps-wrap{overscroll-behavior:contain}
 #popWrap[hidden]{display:none}
 .pop-bg{position:absolute;inset:0;background:rgba(10,25,20,.42);opacity:0;transition:opacity .18s}
 #popWrap.open .pop-bg{opacity:1}
@@ -740,10 +746,16 @@ select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.
 .inv-cat-n{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .inv-cat-e{background:rgba(255,255,255,.14);color:#EAF2F8;width:32px;height:32px}
 /* بوب-أب القسم: أصنافه */
-.cs-edit .fld{margin-bottom:10px}
-.cs-edit #catSave{margin-bottom:4px}
-.cs-sep{height:1px;background:#D6E0EA;margin:14px 0 2px}
-.cs-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 8px;font-size:15px;font-weight:800;color:#123A5C}
+/* تعديل القسم: سطر واحد رفيع */
+.cs-editrow{display:flex;align-items:center;gap:8px;margin:2px 0 0}
+.cs-editrow .cs-name{flex:1 1 auto;min-width:0;height:44px;padding:6px 12px;font-size:16px;font-weight:800;color:#123A5C;background:#F7FAFC;border:1.5px solid #DCE6F1;border-radius:13px}
+.cs-editrow .cs-name:focus{outline:0;border-color:#1B4B7D;background:#fff}
+.cs-editrow .icon-btn{width:44px;height:44px;border-radius:13px}
+.cs-save{background:#1F7A45;color:#fff}
+.cs-save:active{background:#186237}
+.cs-delbtn{background:#FCE7E5;color:#D0342C}
+.cs-delbtn:active{background:#F8D7D4}
+.cs-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 8px;font-size:15px;font-weight:800;color:#123A5C}
 .cs-h em{font-style:normal;font-size:12.5px;font-weight:800;color:#3E5568;background:#E9F0F6;border-radius:10px;padding:2px 9px}
 .cs-list{border:1px solid #D3DDE6;border-radius:14px;overflow:hidden;background:#fff}
 .cs-row{display:flex;align-items:center;gap:8px;padding:10px 10px;border-bottom:1px solid #E7EDF2}

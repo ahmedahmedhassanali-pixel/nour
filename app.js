@@ -220,6 +220,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     person: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>',
     edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
     trash: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/>',
+    check: '<path d="M20 6L9 17l-5-5"/>',
     wa: '<path d="M12 2a10 10 0 0 0-8.5 15.2L2 22l4.9-1.4A10 10 0 1 0 12 2zm0 18a8 8 0 0 1-4.1-1.1l-.3-.2-2.9.8.8-2.8-.2-.3A8 8 0 1 1 12 20zm4.4-5.9c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.5 6.5 0 0 1-3.2-2.8c-.1-.2 0-.4.1-.5l.5-.6c.1-.2.2-.3.1-.5l-.7-1.7c-.2-.4-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.4-.3.3-.9.9-.9 2.1s.9 2.4 1 2.6c.1.2 1.8 2.8 4.4 3.8 1.6.6 2.3.7 3.1.6.5-.1 1.4-.6 1.6-1.2.2-.6.2-1.1.1-1.2z"/>',
     sheet: '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
@@ -242,6 +243,29 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
   /* ---------- sound (اتشال — مفيش صوت تأكيد) ---------- */
   function playSfx() { return; }
 
+  /* ---------- قفل الخلفية لما أي بوب-أب مفتوح ---------- */
+  var scrollLocked = false, scrollLockY = 0;
+  function anyOverlayOpen() {
+    var p = $('#popWrap'), s = $('#sheetWrap');
+    return !!((p && !p.hidden) || (s && !s.hidden));
+  }
+  function syncScrollLock() {
+    var need = anyOverlayOpen();
+    if (need && !scrollLocked) {
+      scrollLockY = window.scrollY || window.pageYOffset || 0;
+      document.documentElement.classList.add('scroll-lock');
+      document.body.classList.add('scroll-lock');
+      document.body.style.top = (-scrollLockY) + 'px';
+      scrollLocked = true;
+    } else if (!need && scrollLocked) {
+      document.documentElement.classList.remove('scroll-lock');
+      document.body.classList.remove('scroll-lock');
+      document.body.style.top = '';
+      scrollLocked = false;
+      window.scrollTo(0, scrollLockY);
+    }
+  }
+
   /* ---------- sheet ---------- */
   var sheetPushed = false;
   function sheetVisible() {
@@ -257,6 +281,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     w.innerHTML = '<div class="sheet-bg"></div><div class="sheet">' + xr + html + '</div>';
     var sx = w.querySelector('#sheetX'); if (sx) sx.addEventListener('click', function () { closeSheet(); });
     requestAnimationFrame(function () { w.classList.add('open'); });
+    syncScrollLock();
     if (!sheetPushed) { try { history.pushState({ beboSheet: 1 }, ''); sheetPushed = true; } catch (e) { } }
     return w;
   }
@@ -265,6 +290,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     var w = $('#sheetWrap'); if (!w) return;
     var was = sheetVisible();
     w.classList.remove('open'); w.hidden = true; w.innerHTML = '';
+    syncScrollLock();
     if (was && sheetPushed && !skipHistory) {
       sheetPushed = false;
       try { history.back(); } catch (e) { }
@@ -281,11 +307,13 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       (noX ? '' : '<div class="sheet-xrow"><button class="sheet-x" id="popX" aria-label="قفل">&times;</button></div>') + html + '</div>';
     var px = p.querySelector('#popX'); if (px) px.addEventListener('click', function () { closePop(); });
     requestAnimationFrame(function () { p.classList.add('open'); });
+    syncScrollLock();
     return p;
   }
   function closePop() {
     var p = $('#popWrap'); if (!p) return;
     p.classList.remove('open'); p.hidden = true; p.innerHTML = '';
+    syncScrollLock();
   }
   function closeTop(skipHistory) { if (popVisible()) closePop(); else closeSheet(skipHistory); }
   window.addEventListener('popstate', function () {
@@ -1028,13 +1056,12 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
         '<button class="icon-btn sm cs-del" data-cs-del="' + esc(x.id) + '" aria-label="حذف الصنف">' + ic('trash') + '</button>' +
         '</div>';
     }).join('');
-    openPop('<div class="sheet-h">القسم \u00ab' + esc(cat) + '\u00bb</div>' +
-      '<div class="cs-edit">' +
-      '<label class="fld"><span>اسم القسم</span><input class="inp" id="catName" value="' + esc(cat) + '" autocomplete="off"></label>' +
-      '<button class="btn wide" id="catSave">حفظ الاسم</button>' +
-      '<button class="btn link danger wide" id="catDel">حذف القسم</button>' +
+    openPop('<div class="sheet-h">تعديل القسم</div>' +
+      '<div class="cs-editrow">' +
+      '<input class="inp cs-name" id="catName" value="' + esc(cat) + '" placeholder="اسم القسم" autocomplete="off">' +
+      '<button class="icon-btn cs-save" id="catSave" aria-label="حفظ اسم القسم">' + ic('check', 19) + '</button>' +
+      '<button class="icon-btn cs-delbtn" id="catDel" aria-label="حذف القسم">' + ic('trash', 17) + '</button>' +
       '</div>' +
-      '<div class="cs-sep"></div>' +
       '<div class="cs-h"><span>أصناف القسم</span><em>' + esc(typesLabel(its.length)) + '</em></div>' +
       '<button class="btn wide cs-add" id="catAddItem">+ إضافة صنف للقسم</button>' +
       (its.length ? '<div class="cs-list">' + rows + '</div>' : '<div class="empty-s" style="color:#1B3A5A;margin-bottom:8px">مفيش أصناف تحت القسم ده.</div>'));
