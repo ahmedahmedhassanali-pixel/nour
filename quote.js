@@ -62,6 +62,7 @@
     + '.qs-tbl td{border:1px solid #D3DAE2;font-size:15px;font-weight:700;padding:8px 6px;text-align:center;color:#14314F}'
     + '.qs-tbl tbody tr:nth-child(even){background:#F5F8FA}'
     + '.qs-tbl .qs-price{font-weight:800}'
+    + '.qs-tbl .qs-tot td{background:#E9EFF6;border-top:2px solid ' + NAVY + ';font-size:16px;font-weight:800;color:#0F2A44}'
     + '.qs-tbl.qs-dense td{padding:5px 6px;font-size:14px}'
     + '.qs-tbl.qs-denser td{padding:3px 6px;font-size:13px}'
     + '.qs-deliv{margin-top:16px;font-size:15.5px;font-weight:800}'
@@ -79,6 +80,20 @@
   var IC_BRIEF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2"/><path d="M3 12h18"/></svg>';
   var IC_PHONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h3l2 5-2.5 1.5a11 11 0 0 0 5 5L16 12l5 2v3a2 2 0 0 1-2.2 2A16 16 0 0 1 5 5.2 2 2 0 0 1 7 3z"/></svg>';
 
+  function unitOf(r) {
+    if (!r) return '';
+    if (r.u) return String(r.u);
+    var w = String(r.w || '').trim();
+    var m = w.match(/^([^\d]+?)\s+[\d]/);
+    return m ? m[1].trim() : '';
+  }
+  function qtyOf(r) {
+    if (!r) return '';
+    var w = String(r.w || '').trim();
+    if (r.u) return w;
+    var m = w.match(/^([^\d]+?)\s+([\d].*)$/);
+    return m ? m[2].trim() : w;
+  }
   function sheet(q, st) {
     st = st || {};
     var rows = (q && q.rows) || [];
@@ -90,10 +105,17 @@
       body += '<tr>' +
         '<td>' + ad(esc(r.n || '')) + '</td>' +
         '<td>' + ad(esc(r.t || '')) + '</td>' +
-        '<td>' + ad(esc(r.w || '')) + '</td>' +
+        '<td>' + ad(esc(unitOf(r))) + '</td>' +
+        '<td>' + ad(esc(qtyOf(r))) + '</td>' +
         '<td class="qs-price">' + money(r.p) + '</td>' +
         '</tr>';
     }
+    var tot = 0;
+    for (var j = 0; j < rows.length; j++) {
+      var pv = Number(String((rows[j] && rows[j].p != null) ? rows[j].p : '').replace(/[^\d.]/g, ''));
+      if (isFinite(pv)) tot += pv;
+    }
+    body += '<tr class="qs-tot"><td>الإجمالي</td><td></td><td></td><td></td><td class="qs-price">' + money(tot) + '</td></tr>';
     var dateTxt = (q && q.date) ? dmy(q.date) : '<span class="qs-dots">............................</span>';
     var name = st.bizLegal || st.bizName || 'شركة النور لتوريد خامات ومنتجات البوليستر والفيبرجلاس';
     var addr = st.bizAddrLegal || st.bizAddr || '';
@@ -116,7 +138,7 @@
       '<div class="qs-titlewrap"><div class="qs-title">عرض سعر</div></div>' +
       '<div class="qs-hello">تحية طيبة وبعد،</div>' +
       '<div class="qs-intro">يسعدنا أن نقدم إلى سيادتكم عرض الأسعار الخاص بشركة النور لتوريد خامات ومنتجات البوليستر والفيبرجلاس، وآملين أن ينال العرض قبولكم ...</div>' +
-      '<table class="' + cls + '"><thead><tr><th style="width:40%">اسم الصنف</th><th style="width:22%">النوع</th><th style="width:16%">الوزن</th><th style="width:22%">السعر</th></tr></thead><tbody>' + body + '</tbody></table>' +
+      '<table class="' + cls + '"><thead><tr><th style="width:34%">اسم الصنف</th><th style="width:18%">النوع</th><th style="width:14%">الوحدة</th><th style="width:14%">الكمية</th><th style="width:20%">السعر</th></tr></thead><tbody>' + body + '</tbody></table>' +
       '<div class="qs-deliv">سيتم التوريد خلال أسبوع من تاريخ العرض.</div>' +
       '<div class="qs-sign">وتفضلوا بقبول فائق الاحترام والتقدير<br>التوقيع والختم: <span class="qs-dots">............................</span></div>' +
       '<div class="qs-foot"></div>' +

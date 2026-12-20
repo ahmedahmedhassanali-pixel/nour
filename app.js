@@ -151,7 +151,7 @@
   function itemStock(it) { return r2(itemReceived(it) - itemSales(it.name).qty); }
 
   var VAT_RATE = 0.14; /* نسبة ضريبة القيمة المضافة — مكان واحد بس */
-var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كرتونة', 'برميل', 'صفيحة', 'لتر', 'متر'];
+var UNITS = ['كيلو', 'شيكارة', 'برميل', 'صفيحة', 'جالون', 'لتر', 'علبة', 'كرتونة', 'جركن', 'كجم', 'متر'];
   /* الوزن الافتراضي المرتبط بالوحدة (كجم) — الوزن يفضل قابل للتعديل بعد كده */
   var UNIT_WEIGHT = { 'شيكارة': 10, 'كيلو': 1, 'كجم': 1 };
   /* وحدات الصنف: [{name:'شيكارة', kg:10}, ...] */
@@ -489,8 +489,10 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     renderBase();
   }
 
+  var lastRouteKey = '';
   function renderBase() {
     var v = $('#view'); if (!v) return;
+    var routeKey = route.name + '/' + (route.id || '');
     if (route.name === 'home') { v.innerHTML = homeView(); wireHome(); }
     else if (route.name === 'invoice') { v.innerHTML = invoiceView(route.id); wireInvoice(); }
     else if (route.name === 'data') { v.innerHTML = dataView(); wireData(); }
@@ -502,7 +504,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     $('#barTitle').textContent = (route.name === 'data' ? (ui.dataTab === 'customers' ? 'العملاء' : 'المخزون') : (TITLES[route.name] || 'شركة النور'));
     setTabs();
     var fb = $('#fabBar'); if (fb) fb.classList.toggle('show', route.name === 'invoices');
-    window.scrollTo(0, 0);
+    if (routeKey !== lastRouteKey) { lastRouteKey = routeKey; window.scrollTo(0, 0); }
     saveUI({ name: route.name, id: route.id || '', sheet: !!invSheetOpen, sheetId: (invSheetOpen && draft && draft.id) ? draft.id : '', dataTab: ui.dataTab });
   }
 
@@ -1044,7 +1046,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
   }
 
   /* ---------- sheets: item / customer ---------- */
-  function catSheet(cat) {
+  function catSheet(cat, keepScroll) {
     var its = S.items.filter(function (x) { return catOf(x) === cat; }).sort(byNameAr);
     var rows = its.map(function (x) {
       var u = itemUnits(x)[0];
@@ -1055,87 +1057,152 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
         '<button class="icon-btn sm cs-del" data-cs-del="' + esc(x.id) + '" aria-label="حذف الصنف">' + ic('trash') + '</button>' +
         '</div>';
     }).join('');
-    openPop('<div class="sheet-h">تعديل القسم</div>' +
-      '<div class="cs-editrow">' +
-      '<input class="inp cs-name" id="catName" value="' + esc(cat) + '" placeholder="اسم القسم" autocomplete="off">' +
-      '<button class="icon-btn cs-save" id="catSave" aria-label="حفظ اسم القسم">' + ic('check', 19) + '</button>' +
-      '<button class="icon-btn cs-delbtn" id="catDel" aria-label="حذف القسم">' + ic('trash', 17) + '</button>' +
+    openPop('<div class="sheet-h cs-head">' +
+      '<span class="cs-title">أصناف القسم</span>' +
+      '<span class="cs-count">' + esc(typesLabel(its.length)) + '</span>' +
+      '<button class="cs-pen" id="catPen" aria-label="تعديل اسم القسم">' + ic('edit', 15) + '</button>' +
       '</div>' +
-      '<div class="cs-h"><span>أصناف القسم</span><em>' + esc(typesLabel(its.length)) + '</em></div>' +
       '<button class="btn wide cs-add" id="catAddItem">+ إضافة صنف للقسم</button>' +
       (its.length ? '<div class="cs-list">' + rows + '</div>' : '<div class="empty-s" style="color:#1B3A5A;margin-bottom:8px">مفيش أصناف تحت القسم ده.</div>'));
-    $('#catSave').onclick = function () {
-      var nm = String($('#catName').value || '').trim();
-      if (!nm) { toast('اكتب اسم القسم'); return; }
-      if (nm === cat) { closePop(); return; }
-      S.items.forEach(function (x) { if (catOf(x) === cat) x.cat = nm; });
-      if (S.quote && S.quote.rows) S.quote.rows.forEach(function (r) { if (r && r.n === cat) r.n = nm; });
-      save(); closePop(); render(); toast('اتغيّر اسم القسم \u2713');
+    if (keepScroll) {
+      var psw = document.querySelector('#popWrap .pop-sheet');
+      if (psw) psw.scrollTop = keepScroll;
+    }
+    $('#catPen').onclick = function () { catRenameSheet(cat, keepScroll || 0); };
+    $('#catAddItem').onclick = function () {
+      var psw = document.querySelector('#popWrap .pop-sheet');
+      catScrollY = psw ? psw.scrollTop : 0;
+      closePop(); itemSheet('', cat);
     };
-    $('#catAddItem').onclick = function () { closePop(); itemSheet('', cat); };
     $$('[data-cs-edit]').forEach(function (b) {
-      b.onclick = function () { closePop(); itemSheet(b.getAttribute('data-cs-edit')); };
+      b.onclick = function () {
+        var psw = document.querySelector('#popWrap .pop-sheet');
+        catScrollY = psw ? psw.scrollTop : 0;
+        closePop(); itemSheet(b.getAttribute('data-cs-edit'), cat);
+      };
     });
     $$('[data-cs-del]').forEach(function (b) {
       b.onclick = function () {
+        var psw = document.querySelector('#popWrap .pop-sheet');
+        catScrollY = psw ? psw.scrollTop : 0;
         var id = b.getAttribute('data-cs-del');
         var x = findItem(id);
         if (!x) return;
         openPop('<div class="sheet-h">تحذف الصنف \u00ab' + esc(x.name) + '\u00bb؟</div>' +
           '<div class="cf-s" style="margin:2px 0 16px;line-height:1.8">هيتشال من المخزون. الفواتير القديمة مش هتتأثر.</div>' +
           '<div class="sheet-actions"><button class="btn ghost" id="csNo">رجوع</button><button class="btn danger solid" id="csYes">امسح</button></div>');
-        $('#csNo').onclick = function () { catSheet(cat); };
+        $('#csNo').onclick = function () { catSheet(cat, catScrollY); };
         $('#csYes').onclick = function () {
           S.items = S.items.filter(function (y) { return y.id !== id; });
           save();
           var left = S.items.filter(function (y) { return catOf(y) === cat; }).length;
           render();
-          if (left) catSheet(cat); else closePop();
+          if (left) catSheet(cat, catScrollY); else closePop();
           toast('اتحذف');
         };
       };
     });
+  }
+  function catRenameSheet(cat, backScroll) {
+    var its = S.items.filter(function (x) { return catOf(x) === cat; });
+    openPop('<div class="sheet-h">اسم القسم</div>' +
+      '<label class="fld"><span>اسم القسم</span><input class="inp" id="catName" value="' + esc(cat) + '" autocomplete="off"></label>' +
+      '<div class="sheet-actions"><button class="btn ghost" id="catCancel">رجوع</button><button class="btn" id="catSave">حفظ</button></div>' +
+      '<button class="btn link danger wide" id="catDel">حذف القسم</button>');
+    $('#catCancel').onclick = function () { catSheet(cat, backScroll || 0); };
+    $('#catSave').onclick = function () {
+      var nm = String($('#catName').value || '').trim();
+      if (!nm) { toast('اكتب اسم القسم'); return; }
+      if (nm === cat) { catSheet(cat, backScroll || 0); return; }
+      S.items.forEach(function (x) { if (catOf(x) === cat) x.cat = nm; });
+      if (S.quote && S.quote.rows) S.quote.rows.forEach(function (r) { if (r && r.n === cat) r.n = nm; });
+      save(); render(); catSheet(nm, 0); toast('اتغيّر اسم القسم \u2713');
+    };
     $('#catDel').onclick = function () {
       if (its.length) {
         openPop('<div class="sheet-h">مش هينفع تمسح القسم</div>' +
           '<div class="cf-s" style="margin:2px 0 16px;line-height:1.8">القسم \u00ab' + esc(cat) + '\u00bb فيه ' + esc(typesLabel(its.length)) + '. امسح أصنافه أو غيّر قسمهم، وبعدها القسم هيختفي لوحده.</div>' +
           '<button class="btn wide" id="catOk">تمام</button>');
-        $('#catOk').onclick = function () { catSheet(cat); };
+        $('#catOk').onclick = function () { catSheet(cat, backScroll || 0); };
         return;
       }
       S.items.forEach(function (x) { if (catOf(x) === cat) x.cat = ''; });
       save(); closePop(); render(); toast('اتحذف القسم');
     };
   }
-  var backCat = null;
+  var backCat = null, catScrollY = 0;
+  function unitOptions() {
+    var out = [], add = function (u) { u = String(u || '').trim(); if (u && out.indexOf(u) < 0) out.push(u); };
+    UNITS.forEach(add);
+    ((S.settings && S.settings.units) || []).forEach(add);
+    S.items.forEach(function (x) { itemUnits(x).forEach(function (u) { add(u.name); }); });
+    return out;
+  }
+  function unitRowHtml(u) {
+    u = u || { name: '', kg: '' };
+    return '<div class="unit-row">' +
+      '<button type="button" class="u-pick" data-upick>' +
+      '<span class="u-pick-t' + (u.name ? '' : ' ph') + '">' + (u.name ? esc(u.name) : 'الوحدة') + '</span>' +
+      '<svg class="u-caret" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>' +
+      '<input type="hidden" class="u-name" value="' + esc(u.name) + '">' +
+      '<input class="inp num u-kg" type="number" inputmode="decimal" min="0" step="any" value="' + esc(nz(u.kg)) + '" placeholder="0">' +
+      '<button class="icon-x sm" data-urm aria-label="مسح الوحدة">&times;</button></div>';
+  }
+  function setRowUnit(row, name) {
+    var h = row.querySelector('.u-name'); if (h) h.value = name || '';
+    var t = row.querySelector('.u-pick-t');
+    if (t) { t.textContent = name || 'الوحدة'; t.className = 'u-pick-t' + (name ? '' : ' ph'); }
+  }
+  function unitPickSheet(btn) {
+    var row = btn.closest ? btn.closest('.unit-row') : null;
+    if (!row) return;
+    var cur = (row.querySelector('.u-name') || {}).value || '';
+    var list = unitOptions();
+    openPop('<div class="sheet-h">الوحدة</div>' +
+      '<div class="unit-grid">' + list.map(function (u) {
+        return '<button class="unit-opt' + (u === cur ? ' on' : '') + '" data-uopt="' + esc(u) + '">' + esc(u) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="unit-new">' +
+      '<input class="inp" id="uNew" placeholder="وحدة جديدة (اكتبها)" autocomplete="off">' +
+      '<button class="btn" id="uNewAdd">إضافة</button>' +
+      '</div>');
+    $$('[data-uopt]').forEach(function (b) {
+      b.onclick = function () { setRowUnit(row, b.getAttribute('data-uopt')); closePop(); };
+    });
+    $('#uNewAdd').onclick = function () {
+      var v = String($('#uNew').value || '').trim();
+      if (!v) { toast('اكتب اسم الوحدة'); return; }
+      S.settings = S.settings || {};
+      var arr = S.settings.units || (S.settings.units = []);
+      if (UNITS.indexOf(v) < 0 && arr.indexOf(v) < 0) { arr.push(v); save(); }
+      setRowUnit(row, v); closePop();
+    };
+  }
   function itemSheet(id, presetCat) {
-    backCat = id ? null : (presetCat || null);
+    backCat = presetCat || null;
     var it = id ? findItem(id) : { id: '', name: '', cat: presetCat || '', units: [{ name: '', kg: '' }], sale: '', cost: '' };
     if (!it) return;
     var catsNow = [];
     S.items.forEach(function (x) { var c = String(x.cat || '').trim(); if (c && catsNow.indexOf(c) < 0) catsNow.push(c); });
     catsNow.sort(function (a, b) { return String(a).localeCompare(String(b), 'ar'); });
-    var urows = function (list) {
-      return list.map(function (u) {
-        return '<div class="unit-row"><input class="inp u-name" type="text" value="' + esc(u.name) + '" placeholder="الوحدة">' +
-          '<input class="inp num u-kg" type="number" inputmode="decimal" min="0" step="any" value="' + esc(nz(u.kg)) + '" placeholder="0">' +
-          '<button class="icon-x sm" data-urm aria-label="مسح الوحدة">&times;</button></div>';
-      }).join('');
-    };
+    var urows = function (list) { return list.map(unitRowHtml).join(''); };
+    var catFixed = !id && !!presetCat;
     openSheet('<div class="sheet-h">' + (id ? 'تعديل صنف' : 'صنف جديد') + '</div>' +
       '<label class="fld"><span>اسم الصنف</span><input class="inp" id="fName" value="' + esc(it.name) + '" placeholder="فايبر جلاس HL-200"></label>' +
-      '<label class="fld"><span>القسم <em class="tiny muted">(بيجمع الأنواع تحت بعض)</em></span><input class="inp" id="fCat" value="' + esc(it.cat || '') + '" placeholder="مثال: بوليستر"></label>' +
-      (catsNow.length ? '<div class="cat-chips">' + catsNow.map(function (c) { return '<button class="chip-btn" data-catchip="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div>' : '') +
+      (catFixed
+        ? '<div class="cat-fixed"><span class="cfx-l">القسم</span><b class="cfx-v">' + esc(presetCat) + '</b></div>' +
+          '<input type="hidden" id="fCat" value="' + esc(presetCat) + '">'
+        : '<label class="fld"><span>القسم <em class="tiny muted">(بيجمع الأنواع تحت بعض)</em></span><input class="inp" id="fCat" value="' + esc(it.cat || '') + '" placeholder="مثال: بوليستر"></label>' +
+          (catsNow.length ? '<div class="cat-chips">' + catsNow.map(function (c) { return '<button class="chip-btn" data-catchip="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div>' : '')) +
 
       '<div class="fld"><span>الوحدات والوزن (كجم)</span>' +
       '<div id="unitRows">' + urows(itemUnits(it).length ? itemUnits(it) : [{ name: '', kg: '' }]) + '</div>' +
       '<button class="btn ghost wide sm" id="addUnit">+ زوّد وحدة</button></div>' +
-      '<datalist id="unitList">' + UNITS.map(function (u) { return '<option value="' + u + '">'; }).join('') + '</datalist>' +
-      '<div class="two">' +
-      '<label class="fld"><span>سعر البيع <em class="tiny muted">(اختياري)</em></span><input class="inp num" id="fSale" type="number" inputmode="decimal" min="0" step="any" value="' + esc(nz(it.sale)) + '" placeholder="0"></label>' +
-      '<label class="fld"><span>سعر التكلفة <em class="tiny muted">(اختياري)</em></span><input class="inp num" id="fCost" type="number" inputmode="decimal" min="0" step="any" value="' + esc(nz(it.cost)) + '" placeholder="0"></label>' +
+      '<div class="three">' +
+      '<label class="fld"><span>المخزون <em class="tiny muted">(كجم)</em></span><input class="inp num" id="fReceived" type="number" inputmode="decimal" min="0" step="any" value="' + esc(nz(it.received)) + '" placeholder="0"></label>' +
+      '<label class="fld"><span>سعر التكلفة</span><input class="inp num" id="fCost" type="number" inputmode="decimal" min="0" step="any" value="' + esc(nz(it.cost)) + '" placeholder="0"></label>' +
+      '<label class="fld"><span>سعر البيع</span><input class="inp num" id="fSale" type="number" inputmode="decimal" min="0" step="any" value="' + esc(nz(it.sale)) + '" placeholder="0"></label>' +
       '</div>' +
-      '<label class="fld"><span>الوارد <em class="tiny muted">(كجم)</em></span><input class="inp num" id="fReceived" type="number" inputmode="decimal" min="0" step="any" value="' + esc(nz(it.received)) + '" placeholder="0"></label>' +
       (id ? (function () {
         var sl = itemSales(it.name), stk = r2(itemReceived(it) - sl.qty);
         return '<div class="stk-line">' +
@@ -1156,9 +1223,12 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       Array.prototype.forEach.call(document.querySelectorAll('#unitRows [data-urm]'), function (b) {
         b.onclick = function () {
           var rows = document.querySelectorAll('#unitRows .unit-row');
-          if (rows.length <= 1) { rows[0].querySelector('.u-name').value = ''; rows[0].querySelector('.u-kg').value = ''; return; }
+          if (rows.length <= 1) { setRowUnit(rows[0], ''); rows[0].querySelector('.u-kg').value = ''; return; }
           b.parentNode.parentNode.removeChild(b.parentNode);
         };
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('#unitRows [data-upick]'), function (b) {
+        b.onclick = function () { unitPickSheet(b); };
       });
     };
     wireUnitRows();
@@ -1169,9 +1239,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       var box = $('#unitRows');
       var d = document.createElement('div');
       d.className = 'unit-row';
-      d.innerHTML = '<input class="inp u-name" type="text" placeholder="الوحدة">' +
-        '<input class="inp num u-kg" type="number" inputmode="decimal" min="0" step="any" placeholder="0">' +
-        '<button class="icon-x sm" data-urm aria-label="مسح الوحدة">&times;</button>';
+      d.innerHTML = unitRowHtml({ name: '', kg: '' });
       box.appendChild(d); wireUnitRows();
       var f = d.querySelector('.u-name'); if (f) f.focus();
     };
@@ -1187,11 +1255,11 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       if (!us.length) { toast('زوّد وحدة للصنف'); return; }
       var saleRaw = String($('#fSale').value || '').trim();
       var recIn = $('#fReceived');
-      var obj = { name: name, cat: String($('#fCat').value || '').trim(), unit: us[0].name, units: us, sale: numOr(saleRaw), cost: numOr($('#fCost').value), received: recIn ? numOr(recIn.value) : 0 };
+      var obj = { name: name, cat: String(($('#fCat') || {}).value || '').trim() || (presetCat || ''), unit: us[0].name, units: us, sale: numOr(saleRaw), cost: numOr($('#fCost').value), received: recIn ? numOr(recIn.value) : 0 };
       var forQuote = quoteNewItemRow; quoteNewItemRow = -1;
       if (id) Object.assign(findItem(id), obj); else S.items.push(Object.assign({ id: uid() }, obj));
       save(); closeSheet(); render(); toast('اتحفظ ✓');
-      if (backCat && !id) { var bc = backCat; backCat = null; setTimeout(function () { catSheet(bc); }, 180); }
+      if (backCat) { var bc = backCat; backCat = null; setTimeout(function () { catSheet(bc, catScrollY); }, 180); }
       if (forQuote >= 0 && !id) {
         var ni = S.items[S.items.length - 1];
         var qq = ensureQuote();
@@ -1629,12 +1697,15 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     var q = ensureQuote();
     var rowsHtml = q.rows.map(function (r, i) {
       return '<div class="qrow" data-qi="' + i + '">' +
-        '<button type="button" class="inp qpick' + (r.n ? '' : ' empty') + '" data-qpick="' + i + '"><span>' + (r.n ? esc(r.n) : 'اسم الصنف') + '</span></button>' +
-        '<div class="qtype-wrap"><button type="button" class="inp qpick' + (r.t ? '' : ' empty') + '" data-qtype="' + i + '"><span>' + (r.t ? esc(r.t) : 'النوع') + '</span></button>' +
-        '<button type="button" class="qplus" data-qnewtype="' + i + '" title="نوع جديد" aria-label="نوع جديد">+</button></div>' +
-        '<input class="inp" data-qf="w" value="' + esc(r.w || '') + '" placeholder="الوزن">' +
+        '<div class="qrow-h">' +
+        '<button type="button" class="inp qpick qpick-cat' + (r.n ? '' : ' empty') + '" data-qpick="' + i + '"><span>' + (r.n ? esc(r.n) : 'القسم') + '</span></button>' +
+        '<button type="button" class="icon-btn sm qdel" data-qdel="' + i + '" title="مسح السطر">' + ic('trash', 17) + '</button>' +
+        '</div>' +
+        '<div class="qrow-b">' +
+        '<button type="button" class="inp qpick' + (r.t ? '' : ' empty') + '" data-qtype="' + i + '"><span>' + (r.t ? esc(r.t) : 'الصنف') + '</span>' + (quoteRowUnit(r) ? '<em class="qu">' + esc(quoteRowUnit(r)) + '</em>' : '') + '</button>' +
+        '<input class="inp num" data-qf="w" value="' + esc(r.w || '') + '" placeholder="الكمية">' +
         '<input class="inp num" data-qf="p" inputmode="decimal" value="' + esc(r.p == null ? '' : r.p) + '" placeholder="السعر">' +
-        '<button class="icon-btn sm" data-qdel="' + i + '" title="مسح السطر">' + ic('trash', 17) + '</button>' +
+        '</div>' +
         '</div>';
     }).join('');
     return '' +
@@ -1642,7 +1713,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       '<div class="card-h"><span class="t">بيانات العرض</span></div>' +
       '<label class="fld"><span>التاريخ</span><input class="inp num" id="qDate" type="date" value="' + esc(q.date) + '"></label>' +
       '<div class="qrows" id="qRows">' + rowsHtml + '</div>' +
-      '<button class="btn ghost wide" id="qAdd">+ سطر جديد</button>' +
+      '<button type="button" class="q-add" id="qAdd"><span class="qa-ic">+</span><span>إضافة منتج</span></button>' +
       '</div>' +
       '<div class="actions">' +
       '<button class="btn wide" id="qPng">حفظ صورة</button>' +
@@ -1686,10 +1757,26 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
   function quoteItemsOf(cat) {
     return S.items.filter(function (x) { return catOf(x) === cat; }).sort(byNameAr);
   }
+  function quoteQty(it) {
+    var u = itemUnits(it)[0];
+    if (!u) return '';
+    var kg = r2(u.kg);
+    return kg > 1 ? fmt(kg) + ' كجم' : '';
+  }
+  function quoteRowUnit(r) {
+    if (!r) return '';
+    if (r.u) return String(r.u);
+    var it = r.iid ? findItem(r.iid) : null;
+    if (it) { var u = itemUnits(it)[0]; if (u) return u.name || ''; }
+    var w = String(r.w || '').trim();
+    var m = w.match(/^([^\d]+?)\s+[\d]/);
+    return m ? m[1].trim() : '';
+  }
   function quoteSetType(i, it) {
     var q = ensureQuote();
     var r = q.rows[i] || (q.rows[i] = { n: '', t: '', w: '', p: '' });
-    r.iid = it.id; r.t = it.name; r.w = quoteWeight(it);
+    var u0 = itemUnits(it)[0];
+    r.iid = it.id; r.t = it.name; r.u = u0 ? (u0.name || '') : ''; r.w = quoteQty(it);
     if (r2(it.sale) > 0) r.p = String(r2(it.sale));
     save(); render();
   }
@@ -1698,16 +1785,19 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     var row = q.rows[i] || {};
     openPop('<div class="sheet-h">اختر الصنف</div>' +
       '<input class="inp" id="qpSearch" placeholder="دوّر في الأصناف" autocomplete="off">' +
+      '<div id="qpHead"></div>' +
       '<div class="pick-list" id="qpList" style="margin-top:10px"></div>' +
       '<button class="btn ghost wide" id="qpNew" style="margin-top:10px"><span>إضافة صنف جديد</span><span class="ai-plus">+</span></button>');
+    var modeCat = '';
     var nb = $('#qpNew');
-    if (nb) nb.onclick = function () { quoteNewItemRow = i; closePop(); itemSheet(''); };
-    var paint = function (v) {
+    if (nb) nb.onclick = function () { quoteNewItemRow = i; var mc = modeCat; closePop(); itemSheet('', mc || undefined); };
+
+    var paintCats = function (v) {
       var box = $('#qpList'); if (!box) return;
       var qq = String(v || '').trim().toLowerCase();
       var cats = quoteCats().filter(function (c) { return !qq || c.toLowerCase().indexOf(qq) >= 0; });
       if (!cats.length) {
-        box.innerHTML = '<div class="empty-s" style="color:#1B3A5A">' + (S.items.length ? 'مفيش صنف بالاسم ده.' : 'لسه مفيش أصناف — زوّد أصنافك من «المخزون» الأول.') + '</div>';
+        box.innerHTML = '<div class="empty-s" style="color:#1B3A5A">' + (S.items.length ? 'مفيش قسم بالاسم ده.' : 'لسه مفيش أصناف — زوّد أصنافك من «المخزون» الأول.') + '</div>';
         return;
       }
       box.innerHTML = cats.map(function (c) {
@@ -1718,18 +1808,59 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       }).join('');
       Array.prototype.forEach.call(box.querySelectorAll('[data-qcat]'), function (b) {
         b.onclick = function () {
-          var cat = b.getAttribute('data-qcat');
-          var r = q.rows[i] || (q.rows[i] = { n: '', t: '', w: '', p: '' });
-          if (r.n !== cat) { r.t = ''; r.w = ''; r.p = ''; r.iid = ''; }
-          r.n = cat;
-          save(); closePop();
-          var its = quoteItemsOf(cat);
-          if (its.length === 1) quoteSetType(i, its[0]); else render();
+          modeCat = b.getAttribute('data-qcat');
+          var se = $('#qpSearch'); if (se) se.value = '';
+          paint();
         };
       });
     };
-    paint('');
-    var se = $('#qpSearch'); if (se) se.addEventListener('input', function () { paint(this.value); });
+
+    var paintItems = function (cat, v) {
+      var box = $('#qpList'), head = $('#qpHead'); if (!box) return;
+      var its = quoteItemsOf(cat);
+      var qq = String(v || '').trim().toLowerCase();
+      if (qq) its = its.filter(function (x) { return String(x.name).toLowerCase().indexOf(qq) >= 0; });
+      var used = {};
+      q.rows.forEach(function (r, k) { if (r && r.iid && k !== i) used[r.iid] = 1; });
+      if (head) head.innerHTML = '<div class="qp-head">' +
+        '<button type="button" class="qp-back" data-qback>&rsaquo; كل الأقسام</button>' +
+        '<b class="qp-cat">' + esc(cat) + '</b>' +
+        '<span class="qp-cnt">' + esc(typesLabel(quoteItemsOf(cat).length)) + '</span></div>';
+      var bk = head && head.querySelector('[data-qback]');
+      if (bk) bk.onclick = function () { modeCat = ''; var se = $('#qpSearch'); if (se) se.value = ''; paint(); };
+      if (!its.length) {
+        box.innerHTML = '<div class="empty-s" style="color:#1B3A5A">مفيش أصناف في القسم ده.</div>';
+        return;
+      }
+      box.innerHTML = its.map(function (x) {
+        var p = r2(x.sale) > 0 ? fmt(x.sale) + ' ج.م' : 'بدون سعر';
+        var done = !!used[x.id];
+        return '<button class="pick-row' + (done ? ' done' : '') + '" data-qtypeid="' + esc(x.id) + '">' +
+          '<span class="pr-n">' + esc(x.name) + '</span>' +
+          '<span class="pr-p num">' + (done ? '<span class="picked-chip">مضاف ✓</span>' : esc(p)) + '</span></button>';
+      }).join('');
+      Array.prototype.forEach.call(box.querySelectorAll('[data-qtypeid]'), function (b) {
+        b.onclick = function () {
+          var it = findItem(b.getAttribute('data-qtypeid'));
+          if (!it) return;
+          var qq = ensureQuote();
+          var rr = qq.rows[i] || (qq.rows[i] = { n: '', t: '', w: '', p: '' });
+          rr.n = cat;
+          closePop();
+          quoteSetType(i, it);
+        };
+      });
+    };
+
+    var paint = function () {
+      var se = $('#qpSearch');
+      var v = se ? se.value : '';
+      var head = $('#qpHead');
+      if (!modeCat && head) head.innerHTML = '';
+      if (modeCat) paintItems(modeCat, v); else paintCats(v);
+    };
+    paint();
+    var se2 = $('#qpSearch'); if (se2) se2.addEventListener('input', function () { paint(); });
   }
   function quoteTypePicker(i) {
     var q = ensureQuote();

@@ -66,6 +66,8 @@
     '.c6{width:106px;flex:0 0 auto;text-align:center}' +
     '.p-trow .nm{font-weight:600;line-height:1.35}' +
     '.p-trow .b{font-weight:700;color:#0F2A44}' +
+    '.p-trow.p-sum{background:#E9EFF6;border-top:2px solid #0F2A44;border-bottom:2px solid #0F2A44;font-weight:800;color:#0F2A44}' +
+    '.p-trow.p-sum .lbl{padding-right:10px;font-size:13.5px}' +
 
     /* bottom: tafqeet + notes + totals */
     '.p-bottom-row{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-top:18px}' +
@@ -243,7 +245,8 @@
     C.innerHTML = '<div id="mCust">' + custHtml(inv, st) + '</div>' +
       '<div id="mThead">' + theadHtml() + '</div>' +
       '<div id="mRows">' + lines.map(function (l, i) { return '<div class="mrow">' + rowHtml(l, i) + '</div>'; }).join('') + '</div>' +
-      '<div id="mBot">' + bottomHtml(inv, st) + '</div>';
+      '<div id="mBot">' + bottomHtml(inv, st) + '</div>' +
+      '<div id="mTot">' + totalRowHtml(inv, st) + '</div>';
 
     var hHead = heightOf(A.querySelector('#mHeadFull .pg-head'));
     var hSlim = heightOf(A.querySelector('#mHeadSlim .pg-slim'));
@@ -251,6 +254,7 @@
     var hCust = heightOf(C.querySelector('#mCust .p-cust'));
     var hThead = heightOf(C.querySelector('#mThead .p-thead'));
     var hBot = heightOf(C.querySelector('#mBot .p-bottom-row'));
+    var hTot = heightOf(C.querySelector('#mTot .p-trow'));
     var rowH = Array.prototype.map.call(C.querySelectorAll('#mRows .mrow'), function (e) {
       return heightOf(e.querySelector('.p-trow'));
     });
@@ -270,10 +274,22 @@
     if (!pages.length) pages.push({ rows: [], used: 0, avail: avail1 - hCust - hThead });
 
     var last = pages[pages.length - 1];
-    if (last.avail - last.used < hBot + GAP_TOTALS) pages.push({ rows: [], used: 0, avail: availN - hThead });
+    if (last.avail - last.used < hBot + GAP_TOTALS + hTot) pages.push({ rows: [], used: 0, avail: availN - hThead });
     pages[pages.length - 1].totals = true;
 
     return { pages: pages, rowH: rowH, lines: lines };
+  }
+
+  function totalRowHtml(inv, st) {
+    var t = B.invTotals(inv);
+    return '<div class="p-trow p-sum">' +
+      '<div class="c1"></div>' +
+      '<div class="c2 lbl">الإجمالي</div>' +
+      '<div class="c3"></div>' +
+      '<div class="c4"></div>' +
+      '<div class="c5"></div>' +
+      '<div class="c6 num">' + B.fmt(t.total) + '</div>' +
+      '</div>';
   }
 
   function pagesHtml(inv, st, plan) {
@@ -285,7 +301,7 @@
         (isFirst ? headHtml(inv, st) : slimHeadHtml(inv, st)) +
         '<div class="pg-body">' +
         (isFirst ? custHtml(inv, st) : '') +
-        (p.rows.length ? theadHtml() + '<div class="p-tbody">' + rows + '</div>' : '') +
+        ((p.rows.length || p.totals) ? theadHtml() + '<div class="p-tbody">' + rows + (p.totals ? totalRowHtml(inv, st) : '') + '</div>' : '') +
         (p.totals ? '<div class="p-bottom-row">' + bottomHtml(inv, st) + '</div>' : '') +
         '</div>' +
         footHtml(st, idx + 1, n) +
