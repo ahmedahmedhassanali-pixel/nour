@@ -1210,3 +1210,7 @@ button.ln-unit:active{background:#E7EEF6}
 .pick-card .pc-t{font-size:12px;font-weight:700;color:#7E92A6}
 .pick-card .pc-v{font-size:14.5px;font-weight:800;color:#0F3557;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .pick-card .pc-v.empty{color:#2E6FA8;font-weight:700}
+
+/* v130 — boot line under the logo */
+.boot-msg{padding:40px 18px 0;text-align:center;font-size:14px;font-weight:700;color:#C7D6E4;letter-spacing:.2px}
+.boot-msg.fail{color:#FFCF9B;cursor:pointer;padding-top:26px}

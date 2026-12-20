@@ -9,11 +9,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="شركة النور">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="build" content="nour-v129">
+<meta name="build" content="nour-v131">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=nour-v129">
+<link rel="stylesheet" href="styles.css?v=nour-v131">
 <script>
 /* التسجيل فورًا عشان الكاش يتعمل حتى لو التحميل اتقطع */
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
@@ -83,7 +83,7 @@ if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
     </div>
   </header>
 
-  <main id="view" class="screen"></main>
+  <main id="view" class="screen"><div class="boot-msg" id="bootMsg">بحمّل…</div></main>
 
   <nav class="tabs" id="tabs">
     <a class="tab tab-home" data-r="home" href="#/home">
@@ -124,10 +124,32 @@ if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
 
 <script src="libs/jspdf.umd.min.js"></script>
 <script src="libs/html2canvas.min.js"></script>
-<script src="sheetgen.js?v=nour-v129"></script>
-<script src="quote.js?v=nour-v129"></script>
-<script src="app.js?v=nour-v129"></script>
-<script src="import.js?v=nour-v129"></script>
-<script src="pdf.js?v=nour-v129"></script>
+<script src="sheetgen.js?v=nour-v131"></script>
+<script src="quote.js?v=nour-v131"></script>
+<script src="app.js?v=nour-v131"></script>
+<script src="import.js?v=nour-v131"></script>
+<script src="pdf.js?v=nour-v131"></script>
+<script>
+/* لو التطبيق ما اشتغلش (الملفات ماجتش) نعيد المحاولة لوحدنا بدل شاشة فاضية */
+(function () {
+  var KEY = 'bebo.bootTry', msg = document.getElementById('bootMsg');
+  function giveUp() {
+    if (!msg) return;
+    msg.className = 'boot-msg fail';
+    msg.textContent = 'مش قادر أحمّل — دوس هنا للمحاولة تاني';
+    msg.onclick = function () { try { sessionStorage.setItem(KEY, '0'); } catch (e) { } location.replace(location.pathname + '?r=' + Date.now()); };
+  }
+  function check() {
+    if (window.BeboApp) { try { sessionStorage.removeItem(KEY); } catch (e) { } return; }
+    var n = 0;
+    try { n = Number(sessionStorage.getItem(KEY) || 0); } catch (e) { }
+    if (n >= 3) { giveUp(); return; }
+    try { sessionStorage.setItem(KEY, String(n + 1)); } catch (e) { }
+    setTimeout(function () { location.replace(location.pathname + '?r=' + Date.now()); }, 500 + n * 700);
+  }
+  if (document.readyState === 'complete') setTimeout(check, 900);
+  else window.addEventListener('load', function () { setTimeout(check, 900); });
+})();
+</script>
 </body>
 </html>
