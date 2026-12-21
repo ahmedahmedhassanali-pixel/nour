@@ -1,6 +1,6 @@
 /* شركة النور — service worker */
-const CACHE = 'nour-v146';
-const CORE = ['./', 'index.html', 'styles.css?v=nour-v146', 'sheetgen.js?v=nour-v146', 'app.js?v=nour-v146', 'import.js?v=nour-v146', 'pdf.js?v=nour-v146', 'quote.js?v=nour-v146', 'manifest.webmanifest',
+const CACHE = 'nour-v153';
+const CORE = ['./', 'index.html', 'styles.css?v=nour-v153', 'sheetgen.js?v=nour-v153', 'app.js?v=nour-v153', 'import.js?v=nour-v153', 'pdf.js?v=nour-v153', 'quote.js?v=nour-v153', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png',
   'fonts/cairo-400-ar.woff2', 'fonts/cairo-400-lat.woff2', 'fonts/cairo-600-ar.woff2', 'fonts/cairo-600-lat.woff2',
   'fonts/cairo-700-ar.woff2', 'fonts/cairo-700-lat.woff2', 'fonts/cairo-800-ar.woff2', 'fonts/cairo-800-lat.woff2', 'sfx/confirm.mp3'];
@@ -49,7 +49,7 @@ self.addEventListener('fetch', e => {
         return res;
       });
       try {
-        return await Promise.race([net, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 6000))]);
+        return await Promise.race([net, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 2500))]);
       } catch (err) {
         if (cached) return cached;
         try { return await net; } catch (err2) {

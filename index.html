@@ -9,63 +9,65 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="شركة النور">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="build" content="nour-v146">
+<meta name="build" content="nour-v153">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=nour-v146">
+<link rel="stylesheet" href="styles.css?v=nour-v153">
 <script>
 /* التسجيل فورًا عشان الكاش يتعمل حتى لو التحميل اتقطع */
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
   var BUILD = (document.querySelector('meta[name="build"]') || {}).content || 'v1';
   var hadCtrl = !!navigator.serviceWorker.controller;
   var RK = 'bebo.reloadedFor';
-  var once = function (b) { if (sessionStorage.getItem(RK) === b) return false; sessionStorage.setItem(RK, b); return true; };
+  var TK = 'bebo.lastTry';
+  var BASE_SCOPE = location.origin + location.pathname.replace(/[^/]*$/, '');
   navigator.serviceWorker.addEventListener('controllerchange', function () {
-    if (!hadCtrl || !once(BUILD)) return;
-    setTimeout(function () { location.replace(location.pathname + '?u=' + Date.now()); }, 400);
+    if (!hadCtrl) return;
+    if (sessionStorage.getItem(RK) !== BUILD) { sessionStorage.setItem(RK, BUILD); }
+    setTimeout(function () { location.replace(location.pathname + '?u=' + Date.now()); }, 300);
   });
   navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' }).then(function (reg) {
     reg.update().catch(function () {});
     setInterval(function () { reg.update().catch(function () {}); }, 300000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) reg.update().catch(function () {}); });
   }).catch(function () {});
+  /* مسح كاش النور بس وتسجيل السيرفس وركر بتاعه بس — مش بنلمس أي تطبيق تاني على نفس الدومين */
   var hardRefresh = function () {
     return caches.keys()
-      .then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); })
+      .then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf('nour-') === 0; }).map(function (k) { return caches.delete(k); })); })
       .then(function () { return navigator.serviceWorker.getRegistrations(); })
-      .then(function (rs) { return Promise.all(rs.map(function (r) { r.unregister(); })); })
+      .then(function (rs) {
+        return Promise.all(rs.filter(function (r) { return String(r.scope || '').indexOf(BASE_SCOPE) === 0; })
+          .map(function (r) { return r.unregister(); }));
+      })
       .then(function () { location.replace(location.pathname + '?u=' + Date.now()); });
   };
-  var readBuild = function () {
-    var a = fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
-      .then(function (r) { return r.json(); })
-      .then(function (j) { return (j && j.build) || ''; })
-      .catch(function () { return ''; });
-    var b = fetch('index.html?t=' + Date.now(), { cache: 'no-store' })
-      .then(function (r) { return r.text(); })
-      .then(function (t) { var m = /name="build"\s+content="([^"]+)"/.exec(t); return m ? m[1] : ''; })
-      .catch(function () { return ''; });
-    return Promise.all([a, b]);
-  };
   window.beboCheckUpdate = function (manual) {
-    return readBuild().then(function (v) {
-      var fresh = [v[0], v[1]].filter(function (x) { return x && x !== BUILD; });
-      if (fresh.length) {
-        var last = Number(sessionStorage.getItem('bebo.lastTry') || 0);
-        if (Date.now() - last > 45000) {
-          sessionStorage.setItem('bebo.lastTry', String(Date.now()));
-          return hardRefresh();
+    return fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j && j.build && j.build !== BUILD) {
+          var last = Number(sessionStorage.getItem(TK) || 0);
+          if (Date.now() - last > 15000) {
+            sessionStorage.setItem(RK, j.build);
+            sessionStorage.setItem(TK, String(Date.now()));
+            return hardRefresh();
+          }
+          return;
         }
-      }
-      return navigator.serviceWorker.getRegistrations()
-        .then(function (rs) { return Promise.all(rs.map(function (r) { return r.update().catch(function () {}); })); })
-        .then(function () { if (manual && window.__bebotoast) window.__bebotoast('أحدث نسخة ✓'); });
-    }).catch(function () { if (manual && window.__bebotoast) window.__bebotoast('محتاج نت عشان أتأكد من التحديث'); });
+        sessionStorage.removeItem(RK);
+        return navigator.serviceWorker.getRegistrations()
+          .then(function (rs) { return Promise.all(rs.map(function (r) { return r.update().catch(function () {}); })); })
+          .then(function () { if (manual && window.__bebotoast) window.__bebotoast('أحدث نسخة \u2713'); });
+      })
+      .catch(function () { if (manual && window.__bebotoast) window.__bebotoast('محتاج نت عشان أتأكد من التحديث'); });
   };
   window.beboCheckUpdate(false);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) window.beboCheckUpdate(false); });
-  setInterval(function () { if (!document.hidden) window.beboCheckUpdate(false); }, 120000);
+  window.addEventListener('focus', function () { window.beboCheckUpdate(false); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) window.beboCheckUpdate(false); });
+  setInterval(function () { if (!document.hidden) window.beboCheckUpdate(false); }, 60000);
 }
 </script>
 </head>
@@ -124,11 +126,11 @@ if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
 
 <script src="libs/jspdf.umd.min.js"></script>
 <script src="libs/html2canvas.min.js"></script>
-<script src="sheetgen.js?v=nour-v146"></script>
-<script src="quote.js?v=nour-v146"></script>
-<script src="app.js?v=nour-v146"></script>
-<script src="import.js?v=nour-v146"></script>
-<script src="pdf.js?v=nour-v146"></script>
+<script src="sheetgen.js?v=nour-v153"></script>
+<script src="quote.js?v=nour-v153"></script>
+<script src="app.js?v=nour-v153"></script>
+<script src="import.js?v=nour-v153"></script>
+<script src="pdf.js?v=nour-v153"></script>
 <script>
 /* لو التطبيق ما اشتغلش (الملفات ماجتش) نعيد المحاولة بهدوء من غير أي كلام على الشاشة */
 (function () {
