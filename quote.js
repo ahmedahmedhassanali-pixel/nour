@@ -175,29 +175,30 @@
       if (r) {
         body += '<tr data-pv="' + (r.li == null ? i : r.li) + '">' +
           '<td>' + ad(esc(r.t || '')) + '</td>' +
+          '<td>' + ad(esc(r.ty || '')) + '</td>' +
           '<td>' + ad(esc(r.u || '')) + '</td>' +
           '<td>' + ad(esc(r.qty == null ? '' : r.qty)) + '</td>' +
-          '<td class="qs-price">' + money(r.p) + '</td>' +
+          '<td class="qs-price">' + money(r.amt != null ? r.amt : r.p) + '</td>' +
           '</tr>';
       } else {
-        body += '<tr><td></td><td></td><td></td><td></td></tr>';
+        body += '<tr><td></td><td></td><td></td><td></td><td></td></tr>';
       }
     }
     var t = doc.tot || {};
     var extra = (r2n(t.disc) > 0) || (r2n(t.vat) > 0) || (r2n(t.ship) > 0);
     if (extra) {
-      body += '<tr class="qs-sub"><td>الإجمالي قبل الخصم</td><td></td><td></td><td class="qs-price">' + money(t.sub) + '</td></tr>';
-      if (r2n(t.disc) > 0) body += '<tr class="qs-sub"><td>الخصم</td><td></td><td></td><td class="qs-price">- ' + money(t.disc) + '</td></tr>';
-      if (r2n(t.vat) > 0) body += '<tr class="qs-sub"><td>ضريبة القيمة المضافة 14%</td><td></td><td></td><td class="qs-price">' + money(t.vat) + '</td></tr>';
-      if (r2n(t.ship) > 0) body += '<tr class="qs-sub"><td>الشحن</td><td></td><td></td><td class="qs-price">' + money(t.ship) + '</td></tr>';
-      body += '<tr class="qs-tot2"><td>الإجمالي</td><td></td><td></td><td class="qs-price">' + money(t.total) + '</td></tr>';
+      body += '<tr class="qs-sub"><td>الإجمالي قبل الخصم</td><td></td><td></td><td></td><td class="qs-price">' + money(t.sub) + '</td></tr>';
+      if (r2n(t.disc) > 0) body += '<tr class="qs-sub"><td>الخصم</td><td></td><td></td><td></td><td class="qs-price">- ' + money(t.disc) + '</td></tr>';
+      if (r2n(t.vat) > 0) body += '<tr class="qs-sub"><td>ضريبة القيمة المضافة 14%</td><td></td><td></td><td></td><td class="qs-price">' + money(t.vat) + '</td></tr>';
+      if (r2n(t.ship) > 0) body += '<tr class="qs-sub"><td>الشحن</td><td></td><td></td><td></td><td class="qs-price">' + money(t.ship) + '</td></tr>';
+      body += '<tr class="qs-tot2"><td>الإجمالي</td><td></td><td></td><td></td><td class="qs-price">' + money(t.total) + '</td></tr>';
     } else {
-      body += '<tr class="qs-tot"><td>الإجمالي</td><td></td><td></td><td class="qs-price">' + money(t.total) + '</td></tr>';
+      body += '<tr class="qs-tot"><td>الإجمالي</td><td></td><td></td><td></td><td class="qs-price">' + money(t.total) + '</td></tr>';
     }
     var paidNum = r2n(t.paid), totNum = r2n(t.total);
     if (t.paid != null && t.paid !== '' && Math.abs(paidNum - totNum) > 0.009) {
-      body += '<tr class="qs-sub"><td>المدفوع</td><td></td><td></td><td class="qs-price">' + money(t.paid) + '</td></tr>';
-      body += '<tr class="qs-sub"><td>الباقي</td><td></td><td></td><td class="qs-price">' + money(t.rem) + '</td></tr>';
+      body += '<tr class="qs-sub"><td>المدفوع</td><td></td><td></td><td></td><td class="qs-price">' + money(t.paid) + '</td></tr>';
+      body += '<tr class="qs-sub"><td>الباقي</td><td></td><td></td><td></td><td class="qs-price">' + money(t.rem) + '</td></tr>';
     }
     var dateTxt = doc.date ? dmy(doc.date) : '<span class="qs-dots">............................</span>';
     var name = st.bizLegal || st.bizName || 'شركة النور لتوريد خامات ومنتجات البوليستر والفيبرجلاس';
@@ -223,7 +224,7 @@
       '<div class="qs-meta"><div class="qs-no">فاتورة رقم: ' + esc(doc.no == null ? '' : doc.no) + '</div><div>التاريخ: ' + dateTxt + '</div></div>' +
       '<div class="qs-titlewrap"><div class="qs-title">فاتورة</div></div>' +
       custHtml +
-      '<table class="' + cls + '" style="margin-top:' + (custHtml ? '14' : '22') + 'px"><thead><tr><th style="width:46%">اسم الصنف</th><th style="width:16%">الوحدة</th><th style="width:14%">الكمية</th><th style="width:24%">السعر</th></tr></thead><tbody>' + body + '</tbody></table>' +
+      '<table class="' + cls + '" style="margin-top:' + (custHtml ? '14' : '22') + 'px"><thead><tr><th style="width:34%">اسم الصنف</th><th style="width:18%">النوع</th><th style="width:14%">الوحدة</th><th style="width:14%">الكمية</th><th style="width:20%">السعر</th></tr></thead><tbody>' + body + '</tbody></table>' +
       (doc.note ? '<div class="qs-note">ملاحظات: ' + esc(doc.note) + '</div>' : '') +
       '<div class="qs-deliv">سيتم التوريد خلال أسبوع من تاريخ الفاتورة.</div>' +
       '<div class="qs-sign">وتفضلوا بقبول فائق الاحترام والتقدير<br>التوقيع والختم: <span class="qs-dots">............................</span></div>' +

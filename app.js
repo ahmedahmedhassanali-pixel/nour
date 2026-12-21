@@ -965,7 +965,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
             var q = r2(l.qty) > 0 ? r2(l.qty) : 1;
             var hasPrice = r2(l.price) > 0;
             return '<div class="lc-line">' +
-              '<div class="lc-top"><b>' + esc(l.name) + '</b>' +
+              '<div class="lc-top"><span class="lc-nm">' + (function () { var cc = invLineCat(l); return (cc && normName(cc) !== normName(l.name)) ? '<i class="lc-cat">' + esc(cc) + '</i>' : ''; })() + '<b>' + esc(l.name) + '</b></span>' +
               '<span class="lc-tot"><b class="num" data-lt="' + i + '">' + (hasPrice ? fmt(lineAmt(l)) : '—') + '</b> ج.م</span></div>' +
               '<div class="lc-sub">' +
               (it ? '<span class="lc-stk">المتاح: ' + fmt(stk) + '</span>' : '') +
@@ -2232,11 +2232,19 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
   }
 
   /* موديل ورقة الفاتورة — نفس شكل ورقة عرض السعر */
+  function invLineCat(l) {
+    var it = lineItemOf(l);
+    if (it) return catOf(it);
+    var k = normName(l.name);
+    for (var i = 0; i < (S.items || []).length; i++) if (normName(S.items[i].name) === k) return catOf(S.items[i]);
+    return '';
+  }
   function invDocModel(inv) {
     var t = invTotals(inv), rows = [];
     (inv.lines || []).forEach(function (l, i) {
       if (!String(l.name || '').trim()) return;
-      rows.push({ li: i, t: l.name, u: l.unit || '', qty: r2(l.qty), p: l.price });
+      var lc = invLineCat(l);
+      rows.push({ li: i, t: lc, ty: normName(l.name) === normName(lc) ? '' : l.name, u: l.unit || '', qty: r2(l.qty), p: l.price, amt: r2(lineAmt(l)) });
     });
     return { no: inv.no, date: inv.date, cust: { name: inv.cName || '', phone: showPhone(inv.cPhone) }, rows: rows, tot: t, note: String(inv.note || '').trim() };
   }

@@ -606,6 +606,8 @@ button.ln-unit:active{background:#E7EEF6}
 .lc-line{border-top:1px solid #E9F0F7;padding:10px 0 8px}
 .lc-line:first-of-type{border-top:0;padding-top:2px}
 .lc-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.lc-nm{display:flex;align-items:center;gap:7px;min-width:0;flex-wrap:wrap}
+.lc-cat{font-style:normal;font-size:11px;font-weight:800;color:#4A6E8F;background:#EDF3FA;border-radius:7px;padding:2px 8px;white-space:nowrap}
 .lc-top b{font-size:14.5px;font-weight:800;color:#0F3557}
 .lc-tot{font-size:12px;font-weight:700;color:#6F8194;white-space:nowrap}
 .lc-tot b{font-size:15px;font-weight:800;color:#0F3557}
