@@ -9,11 +9,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="شركة النور">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="build" content="nour-v185">
+<meta name="build" content="nour-v191">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=nour-v185">
+<link rel="stylesheet" href="styles.css?v=nour-v191">
 <script>
 /* التسجيل فورًا عشان الكاش يتعمل حتى لو التحميل اتقطع */
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
@@ -88,13 +88,13 @@ if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
   <main id="view" class="screen"><div class="boot-msg" id="bootMsg" aria-label="بحمّل"><span class="boot-dot"></span><span class="boot-dot"></span><span class="boot-dot"></span></div></main>
 
   <nav class="tabs" id="tabs">
-    <a class="tab tab-home" data-r="home" href="#/home">
-      <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
-      <span>الرئيسية</span>
-    </a>
     <a class="tab" data-r="invoices" href="#/invoices">
       <svg viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-3-2-2 2-2-2-2 2-2-2-3 2V4a1 1 0 0 1 1-1z"/><path d="M9 8h6M9 12h6"/></svg>
       <span>الفواتير</span>
+    </a>
+    <a class="tab tab-home" data-r="home" href="#/home">
+      <svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7.5 20v-5.5M12 20V8M16.5 20v-8.5"/></svg>
+      <span>التقارير</span>
     </a>
     <a class="tab" data-r="more" href="#/more">
       <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
@@ -122,11 +122,11 @@ if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
 
 <script src="libs/jspdf.umd.min.js"></script>
 <script src="libs/html2canvas.min.js"></script>
-<script src="sheetgen.js?v=nour-v185"></script>
-<script src="quote.js?v=nour-v185"></script>
-<script src="app.js?v=nour-v185"></script>
-<script src="import.js?v=nour-v185"></script>
-<script src="pdf.js?v=nour-v185"></script>
+<script src="sheetgen.js?v=nour-v191"></script>
+<script src="quote.js?v=nour-v191"></script>
+<script src="app.js?v=nour-v191"></script>
+<script src="import.js?v=nour-v191"></script>
+<script src="pdf.js?v=nour-v191"></script>
 <script>
 /* لو التطبيق ما اشتغلش (الملفات ماجتش) نعيد المحاولة بهدوء من غير أي كلام على الشاشة */
 (function () {

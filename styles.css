@@ -368,9 +368,19 @@ select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.
 .mrow2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;align-items:stretch}
 .mrow2>.card{margin-bottom:0;display:flex;flex-direction:column}
 .mrow2>.card .btn{margin-top:auto}
-.more-tight .card{padding:13px;margin-bottom:10px}
-.more-tight .card-h{margin-bottom:8px}
-.more-tight .fld{margin-bottom:8px}
+@media (max-width:900px){.screen.more-tight{padding-bottom:calc(84px + env(safe-area-inset-bottom))}}
+.more-tight .card{padding:11px 13px;margin-bottom:9px;border-radius:14px}
+.more-tight .card-h{margin-bottom:6px}
+.more-tight .card-h .t{font-size:13px}
+.more-tight .fld{margin-bottom:6px}
+.more-tight .fld>span{font-size:11.5px;margin-bottom:3px}
+.more-tight .inp{height:41px;font-size:14.5px}
+.more-tight .btn{height:43px;font-size:14.5px}
+.more-tight .upd-big{height:50px;font-size:15px;margin-top:2px}
+.more-tight .upd-ver{margin-top:6px;font-size:11.5px}
+.more-tight .mrow2{gap:8px;margin-bottom:0}
+.more-tight .xls-btn{height:38px;margin-top:auto}
+.more-tight .xls-card{padding-bottom:10px}
 @media (max-width:640px){
   .m2-desc{display:none}
   .mrow2{gap:8px;margin-bottom:10px}

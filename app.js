@@ -513,7 +513,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     var p = h.split('/').filter(Boolean);
     return { name: p[0] || 'invoices', id: p[1] || '' };
   }
-  var TITLES = { home: 'الرئيسية', invoices: 'الفواتير', new: 'فاتورة جديدة', edit: 'تعديل فاتورة', invoice: 'فاتورة', data: 'التقارير', more: 'المزيد', quote: 'عرض سعر', report: 'التقرير', sup: 'الموردين', cust: 'العملاء', stock: 'حركة المخزون' };
+  var TITLES = { home: 'التقارير', invoices: 'الفواتير', new: 'فاتورة جديدة', edit: 'تعديل فاتورة', invoice: 'فاتورة', data: 'التقارير', more: 'المزيد', quote: 'عرض سعر', report: 'التقرير', sup: 'الموردين', cust: 'العملاء', stock: 'حركة المخزون' };
 
   function render() {
     route = parseHash();
@@ -3018,7 +3018,6 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
 
       '<div class="card upd-card">' +
       '<div class="card-h"><span class="t">تحديث التطبيق</span></div>' +
-      '<div class="tiny muted m2-desc" style="line-height:1.7;margin-bottom:10px">لو نزلت نسخة جديدة، دوس هنا وهيظهرلك على طول.</div>' +
       '<button type="button" class="upd-big" id="updBtn">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>' +
       '<span>ابحث عن تحديث</span></button>' +
@@ -3033,7 +3032,6 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       '<div class="mrow2">' +
       '<div class="card">' +
       '<div class="card-h"><span class="t">نسخة احتياطية</span></div>' +
-      '<div class="tiny muted m2-desc" style="line-height:1.7;margin-bottom:10px">كل حاجة: الأصناف، العملاء، الفواتير. احتفظ بالملف بره التليفون كمان.</div>' +
       '<button class="btn ghost wide" id="expBtn">تصدير نسخة</button>' +
       '<button class="btn ghost wide" id="impBtn" style="margin-top:8px">استيراد نسخة</button>' +
       '<input type="file" id="impFile" accept="application/json,.json" hidden>' +
@@ -3043,13 +3041,9 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       '<div class="card-h xls-h"><span class="xls-ic">' +
       '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>' +
       '</span><span class="t">تصدير Excel</span></div>' +
-      '<div class="xls-sub">ملف واحد فيه 5 صفحات: ملخص، الفواتير، بنودها، المخزون، العملاء.</div>' +
-      '<div class="xls-chips"><span>ملخص</span><span>الفواتير</span><span>بنودها</span><span>المخزون</span><span>العملاء</span></div>' +
       '<button class="btn ghost wide xls-btn" id="xlsBtn">تصدير Excel (.xlsx)</button>' +
       '</div>' +
-      '</div>' +
-
-      '<div class="tiny muted center" style="margin:6px 0 20px">شركة النور · تطبيق الفواتير</div>';
+      '</div>';
   }
   function wireMore() {
     $('#sSave').onclick = function () {
@@ -3437,9 +3431,9 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     return u;
   }
   var RESUME = resumeTarget();
-  if (!RESUME && !location.hash) {
-    /* الأبلكيشن يفتح على الرئيسية على الموبايل والكمبيوتر */
-    location.replace('#/home');
+  if (!RESUME || !RESUME.sheet) {
+    /* الأبلكيشن يفتح على الفواتير */
+    try { history.replaceState(null, '', '#/invoices'); } catch (e) { }
   }
 
   function startApp() {
@@ -3449,9 +3443,6 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       route = { name: 'invoices', id: '' };
       renderBase();
       openInvoiceSheet(RESUME.sheetId || '', !RESUME.sheetId);
-    } else if (RESUME && RESUME.name !== 'invoices') {
-      try { history.replaceState(null, '', '#/' + RESUME.name + (RESUME.id ? '/' + RESUME.id : '')); } catch (e) { }
-      render();
     } else {
       render();
     }
@@ -3468,7 +3459,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       lg.style.cursor = 'pointer';
       lg.setAttribute('role', 'button');
       lg.setAttribute('tabindex', '0');
-      lg.setAttribute('aria-label', 'الرئيسية');
+      lg.setAttribute('aria-label', 'التقارير');
       lg.addEventListener('click', function (e) { e.preventDefault(); goHome(); });
       lg.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goHome(); } });
     });
