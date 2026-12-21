@@ -1416,3 +1416,34 @@ button.ln-unit:active{background:#E7EEF6}
 .mv-meta{margin-top:7px;font-size:11px;color:#8FA3B6;text-align:left;padding:0 2px}
 .mv-tot-val{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.12);color:#CFE0F0;font-size:12px;font-weight:700;text-align:right}
 .mv-tot-val b{color:#fff;font-size:13.5px}
+
+/* ===== شاشة الصنف — قائمة سطور (تصميم د) ===== */
+.mhide{display:none!important}
+.slist{margin:0 0 2px}
+.srow{display:flex;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid #EDF1F5;min-height:50px}
+.slist .srow:last-child{border-bottom:0}
+.slab{font-size:13px;font-weight:700;color:#5B6B7B;flex:0 0 auto;min-width:88px;text-align:right}
+.sinp{flex:1 1 auto;min-width:0;border:0;background:transparent;padding:0;font-size:15px;font-weight:800;color:#123A5C;text-align:left;font-family:inherit;height:auto}
+.sinp:focus{outline:0}
+.sval{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:6px;border:0;background:transparent;padding:0;font-size:15px;font-weight:800;color:#123A5C;font-family:inherit;text-align:left}
+.sx{font-style:normal;font-size:12px;font-weight:800;color:#93A2B1;flex:0 0 auto}
+.s-caret{width:14px;height:14px;stroke:#AEBCC9;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.sblk{background:#F8FAFC;border-radius:14px;padding:12px 12px 4px;margin:10px 0 8px}
+.sblk .u3-box{background:#fff}
+.sblk .u3-cell .inp{background:#fff}
+.u3-row{display:flex;gap:8px;margin-bottom:8px}
+.u3-cell{flex:1 1 0;min-width:0}
+.u3-cell.full{flex:1 1 100%}
+.u3-cell>span{display:block;font-size:11px;font-weight:800;color:#6F8194;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u3-box{display:flex;align-items:center;gap:6px;background:#F7FAFC;border:1.5px solid #DCE6F1;border-radius:11px;height:44px;padding:0 10px;font-size:14px;font-weight:800;color:#123A5C;white-space:nowrap;overflow:hidden}
+.u3-sel{justify-content:space-between;width:100%;font-family:inherit;cursor:pointer}
+.u3-sel .u3-t{overflow:hidden;text-overflow:ellipsis}
+.u3-cell .inp{height:44px;padding:0 10px;font-size:14px;border-radius:11px}
+.avail-line{font-size:12.5px;font-weight:800;color:#2E6E4E;margin:2px 0 8px}
+
+/* ===== شاشة الموردين — قسم جديد + بلوكات الأصناف ===== */
+.fld>span.sp-fld-h{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px}
+.sp-newcat{flex:0 0 auto;border:0;background:#EAF2FA;color:#14304F;border-radius:99px;padding:6px 11px;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.sp-newcat:active{background:#DCE9F5}
+.sp-back{width:100%;border:0;background:#F1F5FA;color:#3E5B78;border-radius:12px;padding:10px;font-family:inherit;font-size:13px;font-weight:800;margin-bottom:10px;cursor:pointer}
+.sp-xrow{display:flex;justify-content:flex-start;margin-bottom:6px}
