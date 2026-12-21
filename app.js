@@ -1561,13 +1561,14 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     });
     return t;
   }
-  function stockSales(m, name) {
-    var key = normName(name), qty = 0;
+  function stockSales(m, itOrName) {
+    var isIt = itOrName && typeof itOrName === 'object';
+    var key = normName(isIt ? itOrName.name : itOrName), iid = isIt ? String(itOrName.id || '') : '', qty = 0;
     (S.invoices || []).forEach(function (inv) {
       if (inv.draft) return;
       if (String(inv.date || '').slice(0, 7) !== m) return;
       (inv.lines || []).forEach(function (l) {
-        if (normName(l.name) !== key) return;
+        if (!(iid && l.itemId && String(l.itemId) === iid) && normName(l.name) !== key) return;
         qty = r2(qty + r2(r2(l.qty) * lineKg(l)));
       });
     });
@@ -1575,7 +1576,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
   }
   function stockCalc(m, it) {
     var r = stockRecRaw(m, it.id) || {};
-    var sold = stockSales(m, it.name);
+    var sold = stockSales(m, it);
     var supIn = stockSupIn(m, it);
     var inn = supIn > 0 ? supIn : r2(r.in);
     var open = (r.open === '' || r.open == null) ? null : r2(r.open);
@@ -1630,16 +1631,15 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       var st = stockCatStats(m, g.list);
       var open = ui.stockSecs[g.cat] != null ? !!ui.stockSecs[g.cat] : gi === 0;
       return '<div class="stk-sec' + (open ? ' open' : '') + '">' +
-        '<div class="stk-sech">' +
-        '<button type="button" class="stk-sechb" data-sec="' + esc(g.cat) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' +
+        '<button type="button" class="stk-sech" data-sec="' + esc(g.cat) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' +
         '<span class="stk-secn">' + esc(g.cat) + '</span>' +
         '<span class="stk-secc">' + esc(g.list.length ? typesLabel(g.list.length) : 'فاضي') + '</span>' +
         '<span class="stk-secr"><b class="num">' + fmt(st.rem) + '</b> كجم</span>' +
         '<svg class="mvb-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>' +
         '</button>' +
-        '<button type="button" class="stk-sece" data-edit-cat="' + esc(g.cat) + '" aria-label="تعديل القسم">' + ic('edit', 15) + '</button>' +
+        '<div class="mv-list stk-secb"' + (open ? '' : ' hidden') + '>' + g.list.map(function (it) { return mvRowHtml(it, m); }).join('') +
+        '<button type="button" class="stk-secedit" data-edit-cat="' + esc(g.cat) + '">' + ic('edit', 14) + '<span>تعديل القسم</span></button>' +
         '</div>' +
-        '<div class="mv-list stk-secb"' + (open ? '' : ' hidden') + '>' + g.list.map(function (it) { return mvRowHtml(it, m); }).join('') + '</div>' +
         '</div>';
     }).join('');
     return stockMonthBar(m) + secs +
@@ -1662,7 +1662,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     var pv = $('#mvPrev'), nx = $('#mvNext');
     if (pv) pv.onclick = function () { ui.stockMonth = rpShift(ui.stockMonth || rpThisMonth(), -1); render(); };
     if (nx) nx.onclick = function () { ui.stockMonth = rpShift(ui.stockMonth || rpThisMonth(), 1); render(); };
-    $$('[data-mv]').forEach(function (b) { b.onclick = function () { stockSheet(b.getAttribute('data-mv')); }; });
+    $$('[data-mv]').forEach(function (b) { b.onclick = function () { itemSheet(b.getAttribute('data-mv')); }; });
     var nc = $('#newCat'); if (nc) nc.onclick = function () { catNewSheet(); };
     $$('[data-edit-cat]').forEach(function (b) { b.onclick = function () { catSheet(b.getAttribute('data-edit-cat')); }; });
   }
@@ -1727,7 +1727,21 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
         '<button type="button" class="u3-box u3-sel" data-msel="' + idx + '"><span class="u3-t">' + esc(val || 'اختار') + '</span>' +
         '<svg class="u-caret" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>';
     };
-    openSheet('<div class="sheet-h">' + (id ? 'تعديل صنف' : 'صنف جديد') + '</div>' +
+    var mvM = ui.stockMonth || rpThisMonth();
+    var mvRec = id ? stockRecRaw(mvM, id) : null;
+    var mvS = id ? stockCalc(mvM, it) : null;
+    var mvOpenVal = (mvRec && mvRec.open != null && mvRec.open !== '') ? r2(mvRec.open) : (mvS ? mvS.open : 0);
+    var mvBlk = id ? ('<div class="mvb">' +
+      '<div class="mvb-h">حركة ' + esc(rpLabel(mvM)) + '</div>' +
+      '<div class="mvb-g">' +
+      '<label class="mvb-c mvb-open"><span>أول المدة</span><input class="inp num" id="mvOpenIn" type="text" data-qnum inputmode="decimal" value="' + esc(fmt(mvOpenVal)) + '"></label>' +
+      '<div class="mvb-c"><span>الوارد</span><b class="num">' + fmt(mvS.in) + '</b></div>' +
+      '<div class="mvb-c"><span>المبيعات</span><b class="num">' + fmt(mvS.sold) + '</b></div>' +
+      '<div class="mvb-c mvb-rem"><span>المتبقي</span><b class="num" id="mvRemOut">' + fmt(mvS.rem) + '</b></div>' +
+      '</div>' +
+      '</div>') : '';
+    openSheet('<div class="sheet-h">' + (id ? 'الصنف' : 'صنف جديد') + '</div>' +
+      mvBlk +
       '<div class="slist">' +
       '<div class="srow"><span class="slab">اسم الصنف</span><input class="sinp" id="fName" value="' + esc(it.name) + '" placeholder="اسم الصنف" autocomplete="off"></div>' +
       (catFixed
@@ -1739,13 +1753,12 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
           '<input type="hidden" id="fCat" value="' + esc(it.cat || '') + '">') +
       '</div>' +
       '<div class="sblk">' +
-      '<div class="u3-row">' +
-      selCell(0, 'الوحدة الأساسية', bName || 'اختار') +
-      selCell(1, 'وحدة إضافية', mExtra ? mExtra.name : 'بدون') +
+      '<div class="u3-row four">' +
+      selCell(0, 'الأساسية', bName || 'اختار') +
+      selCell(1, 'إضافية', mExtra ? mExtra.name : 'بدون') +
       '<div class="u3-cell"><span>المعامل</span><input class="inp num" id="fFactor" type="text" data-qnum inputmode="numeric" value="' + esc(nz(mFac)) + '"></div>' +
+      '<div class="u3-cell"><span id="lbStock">المخزون</span><input class="inp num" id="fReceived" type="text" data-qnum inputmode="decimal" value="' + esc(nz(mStk)) + '"></div>' +
       '</div>' +
-      '<div class="u3-row"><div class="u3-cell full"><span id="lbStock">المخزون (' + esc(bName || '') + ')</span>' +
-      '<input class="inp num" id="fReceived" type="text" data-qnum inputmode="decimal" value="' + esc(nz(mStk)) + '"></div></div>' +
       '<div class="avail-line" id="fAvail">المتاح: ' + eqText(mStk, mFac, bName, mExtra ? mExtra.name : '') + '</div>' +
       '</div>' +
       '<div class="slist">' +
@@ -1790,7 +1803,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
             var v = o.getAttribute('data-msel-opt');
             var t = b.querySelector('.u3-t'); if (t) t.textContent = v;
             if (idx === 0 && v !== 'بدون') {
-              var st = $('#lbStock'); if (st) st.textContent = 'المخزون (' + v + ')';
+              var st = $('#lbStock'); if (st) st.textContent = 'المخزون';
               var l1 = $('#lbCost'); if (l1) l1.textContent = 'التكلفة/' + v;
               var l2 = $('#lbSale'); if (l2) l2.textContent = 'البيع/' + v;
               var l3 = $('#lbMin'); if (l3) l3.textContent = 'حد التنبيه (' + v + ')';
@@ -1842,6 +1855,11 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
         save(); closeSheet(true); render(); toast('اتحذف');
       }, function () { itemSheet(id); });
     };
+    var mvOi = $('#mvOpenIn');
+    if (mvOi) mvOi.addEventListener('input', function () {
+      var out = $('#mvRemOut');
+      if (out) out.textContent = fmt(r2(r2(numOr(mvOi.value)) + r2(mvS.in) - mvS.sold));
+    });
     $('#fSave').onclick = function () {
       var name = $('#fName').value.trim();
       if (!name) { toast('اكتب اسم الصنف'); return; }
@@ -1850,7 +1868,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       if (en === 'بدون') en = '';
       var fac = numOr(($('#fFactor') || {}).value);
       if (en && !(fac > 0)) { toast('اكتب معامل التحويل'); return; }
-      var units = [{ name: bn, kg: 1 }];
+      var units = [{ name: bn, kg: (us[0] && us[0].name === bn && r2(us[0].kg) > 0) ? r2(us[0].kg) : 1 }];
       var keepPrice = function (nm) {
         var old = us.filter(function (u) { return u.name === nm; })[0];
         return old && old.price ? old.price : 0;
@@ -1866,11 +1884,18 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
         units: units,
         sale: numOr(($('#fSale') || {}).value),
         cost: numOr(($('#fCost') || {}).value),
-        received: recIn ? numOr(recIn.value) : 0,
+        received: recIn ? r2(numOr(recIn.value) + (id ? itemSales(it.name).qty : 0)) : 0,
         min: ($('#fMin') ? numOr($('#fMin').value) : 0)
       };
       var forQuote = quoteNewItemRow; quoteNewItemRow = -1;
       if (id) Object.assign(findItem(id), obj); else S.items.push(Object.assign({ id: uid() }, obj));
+      if (id) {
+        S.stock = S.stock || {};
+        S.stock[mvM] = S.stock[mvM] || {};
+        var mrec = S.stock[mvM][id] || {};
+        mrec.open = numOr(($('#mvOpenIn') || {}).value);
+        S.stock[mvM][id] = mrec;
+      }
       save(); closeSheet(); render(); toast('اتحفظ ✓');
       if (backCat) { var bc = backCat; backCat = null; setTimeout(function () { catSheet(bc, catScrollY); }, 180); }
       if (forQuote >= 0 && !id) {
