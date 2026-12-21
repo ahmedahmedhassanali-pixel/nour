@@ -1586,66 +1586,79 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     var openN = open == null ? 0 : open;
     return { open: openN, in: inn, sold: sold, rem: r2(openN + inn - sold), hasOpen: open != null };
   }
+  function mvRowHtml(it, m) {
+    var s = stockCalc(m, it);
+    var cost = r2(it.cost);
+    var val = r2(s.rem * cost);
+    return '<button type="button" class="mv-row" data-mv="' + esc(it.id) + '">' +
+      '<div class="mv-n"><b>' + esc(it.name) + '</b>' + (itemLow(it) ? '<span class="low-chip">قرب يخلص</span>' : '') + '</div>' +
+      '<div class="mv-g">' +
+      '<div class="mv-c"><span>أول المدة</span><b class="num">' + fmt(s.open) + '</b></div>' +
+      '<div class="mv-c"><span>الوارد</span><b class="num">' + fmt(s.in) + '</b></div>' +
+      '<div class="mv-c"><span>المبيعات</span><b class="num">' + fmt(s.sold) + '</b></div>' +
+      '<div class="mv-c mv-rem"><span>المتبقي</span><b class="num' + (s.rem < 0 ? ' neg' : '') + '">' + fmt(s.rem) + '</b></div>' +
+      '</div>' +
+      (cost > 0 ? '<div class="mv-meta">تكلفة الكيلو ' + fmt(cost) + ' · قيمة المتبقي ' + fmt(val) + ' ج.م</div>' : '') +
+      '</button>';
+  }
+  function stockCatStats(m, list) {
+    var inn = 0, rem = 0, val = 0;
+    list.forEach(function (it) {
+      var s = stockCalc(m, it);
+      inn = r2(inn + s.in); rem = r2(rem + s.rem); val = r2(val + r2(s.rem * r2(it.cost)));
+    });
+    return { inn: inn, rem: rem, val: val };
+  }
+  function stockMonthBar(m) {
+    return '<div class="mv-month">' +
+      '<button type="button" class="mv-nav" id="mvPrev" aria-label="الشهر اللي فات">&rsaquo;</button>' +
+      '<b class="mv-lbl">' + esc(rpLabel(m)) + '</b>' +
+      '<button type="button" class="mv-nav" id="mvNext" aria-label="الشهر الجاي">&lsaquo;</button>' +
+      '</div>';
+  }
   function stockView() {
     var m = ui.stockMonth || rpThisMonth();
     ui.stockMonth = m;
-    var items = S.items.slice().sort(function (a, b) {
-      return String(catOf(a)).localeCompare(String(catOf(b)), 'ar') || String(a.name).localeCompare(String(b.name), 'ar');
-    });
-    var rows = '', lastCat = null;
-    items.forEach(function (it) {
-      var s = stockCalc(m, it);
-      var cost = r2(it.cost);
-      var val = r2(s.rem * cost);
-      var c = catOf(it);
-      if (c !== lastCat) { rows += '<div class="mv-cat">' + esc(c) + '</div>'; lastCat = c; }
-      rows += '<button type="button" class="mv-row" data-mv="' + esc(it.id) + '">' +
-        '<div class="mv-n"><b>' + esc(it.name) + '</b>' + (itemLow(it) ? '<span class="low-chip">قرب يخلص</span>' : '') + '</div>' +
-        '<div class="mv-g">' +
-        '<div class="mv-c"><span>\u0623\u0648\u0644 \u0627\u0644\u0645\u062f\u0629</span><b class="num">' + fmt(s.open) + '</b></div>' +
-        '<div class="mv-c"><span>\u0627\u0644\u0648\u0627\u0631\u062f</span><b class="num">' + fmt(s.in) + '</b></div>' +
-        '<div class="mv-c"><span>\u0627\u0644\u0645\u0628\u064a\u0639\u0627\u062a</span><b class="num">' + fmt(s.sold) + '</b></div>' +
-        '<div class="mv-c mv-rem"><span>\u0627\u0644\u0645\u062a\u0628\u0642\u064a</span><b class="num' + (s.rem < 0 ? ' neg' : '') + '">' + fmt(s.rem) + '</b></div>' +
-        '</div>' +
-        (cost > 0 ? '<div class="mv-meta">\u062a\u0643\u0644\u0641\u0629 \u0627\u0644\u0643\u064a\u0644\u0648 ' + fmt(cost) + ' \u00b7 \u0642\u064a\u0645\u0629 \u0627\u0644\u0645\u062a\u0628\u0642\u064a ' + fmt(val) + ' \u062c.\u0645</div>' : '') +
-        '</button>';
-    });
-    var head = '<div class="mv-month">' +
-      '<button type="button" class="mv-nav" id="mvPrev" aria-label="\u0627\u0644\u0634\u0647\u0631 \u0627\u0644\u0644\u064a \u0641\u0627\u062a">&rsaquo;</button>' +
-      '<b class="mv-lbl">' + esc(rpLabel(m)) + '</b>' +
-      '<button type="button" class="mv-nav" id="mvNext" aria-label="\u0627\u0644\u0634\u0647\u0631 \u0627\u0644\u062c\u0627\u064a">&lsaquo;</button>' +
-      '</div>';
+    var items = S.items.slice();
+    if (!items.length) return       '<div class="empty"><div class="empty-ic">' + ic('box', 52) + '</div><div class="empty-t">لسه مفيش أصناف</div><div class="empty-s">زوّد أصنافك الأول من شاشة المخزون</div></div>' ;
     var groups = allCats().map(function (c) {
-      return { cat: c, list: items.filter(function (x) { return catOf(x) === c; }) };
+      return { cat: c, list: items.filter(function (x) { return catOf(x) === c; }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ar'); }) };
     });
     groups.sort(function (a, b) { return String(a.cat).localeCompare(String(b.cat), 'ar'); });
-    var secs = groups.length ? '<div class="mv-cat mv-cat-top">الأقسام</div><div class="inv-grid">' + groups.map(function (g) {
-      return '<button class="sec-card" data-edit-cat="' + esc(g.cat) + '">' +
-        '<span class="sc-h"><span class="sc-n">' + esc(g.cat) + '</span></span>' +
-        '<span class="sc-c">' + esc(g.list.length ? typesLabel(g.list.length) : 'فاضي') + '</span>' +
-        '</button>';
-    }).join('') + '</div><button class="newsec" id="newCat"><span class="ns-plus">+</span><span>قسم جديد</span></button>' : '';
-    var mvOpen = !!ui.stockMvOpen;
-    var mvBar = '<button type="button" class="mv-bar' + (mvOpen ? ' open' : '') + '" id="mvToggle" aria-expanded="' + (mvOpen ? 'true' : 'false') + '">' +
-      '<span class="mvb-ic">' + ic('box', 18) + '</span>' +
-      '<span class="mvb-t">حركة المخزون</span>' +
-      '<span class="mvb-c">' + (items.length ? items.length + ' صنف' : '') + '</span>' +
-      '<svg class="mvb-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>' +
-      '</button>';
-    var body = items.length
-      ? mvBar + '<div class="mv-body" id="mvBody"' + (mvOpen ? '' : ' hidden') + '>' + head + '<div class="mv-list">' + rows + '</div>' + '</div>' + secs
-      : '<div class="empty"><div class="empty-ic">' + ic('box', 52) + '</div><div class="empty-t">\u0644\u0633\u0647 \u0645\u0641\u064a\u0634 \u0623\u0635\u0646\u0627\u0641</div><div class="empty-s">\u0632\u0648\u0651\u062f \u0623\u0635\u0646\u0627\u0641\u0643 \u0627\u0644\u0623\u0648\u0644 \u0645\u0646 \u0634\u0627\u0634\u0629 \u0627\u0644\u0645\u062e\u0632\u0648\u0646</div></div>';
-    return body;
+    ui.stockSecs = ui.stockSecs || {};
+    var secs = groups.map(function (g, gi) {
+      var st = stockCatStats(m, g.list);
+      var open = ui.stockSecs[g.cat] != null ? !!ui.stockSecs[g.cat] : gi === 0;
+      return '<div class="stk-sec' + (open ? ' open' : '') + '">' +
+        '<div class="stk-sech">' +
+        '<button type="button" class="stk-sechb" data-sec="' + esc(g.cat) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' +
+        '<span class="stk-secn">' + esc(g.cat) + '</span>' +
+        '<span class="stk-secc">' + esc(g.list.length ? typesLabel(g.list.length) : 'فاضي') + '</span>' +
+        '<span class="stk-secr"><b class="num">' + fmt(st.rem) + '</b> كجم</span>' +
+        '<svg class="mvb-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>' +
+        '</button>' +
+        '<button type="button" class="stk-sece" data-edit-cat="' + esc(g.cat) + '" aria-label="تعديل القسم">' + ic('edit', 15) + '</button>' +
+        '</div>' +
+        '<div class="mv-list stk-secb"' + (open ? '' : ' hidden') + '>' + g.list.map(function (it) { return mvRowHtml(it, m); }).join('') + '</div>' +
+        '</div>';
+    }).join('');
+    return stockMonthBar(m) + secs +
+      '<button class="newsec" id="newCat"><span class="ns-plus">+</span><span>قسم جديد</span></button>';
   }
   function wireStock() {
-    var tgl = $('#mvToggle'), mb = $('#mvBody');
-    if (tgl && mb) tgl.onclick = function () {
-      var open = mb.hasAttribute('hidden');
-      if (open) mb.removeAttribute('hidden'); else mb.setAttribute('hidden', '');
-      ui.stockMvOpen = open;
-      tgl.setAttribute('aria-expanded', open ? 'true' : 'false');
-      tgl.classList.toggle('open', open);
-    };
+    $$('[data-sec]').forEach(function (b) {
+      b.onclick = function () {
+        var cat = b.getAttribute('data-sec');
+        var sec = b.closest('.stk-sec');
+        var box = sec.querySelector('.stk-secb');
+        var open = box.hasAttribute('hidden');
+        if (open) box.removeAttribute('hidden'); else box.setAttribute('hidden', '');
+        ui.stockSecs = ui.stockSecs || {};
+        ui.stockSecs[cat] = open;
+        b.setAttribute('aria-expanded', open ? 'true' : 'false');
+        sec.classList.toggle('open', open);
+      };
+    });
     var pv = $('#mvPrev'), nx = $('#mvNext');
     if (pv) pv.onclick = function () { ui.stockMonth = rpShift(ui.stockMonth || rpThisMonth(), -1); render(); };
     if (nx) nx.onclick = function () { ui.stockMonth = rpShift(ui.stockMonth || rpThisMonth(), 1); render(); };

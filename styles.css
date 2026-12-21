@@ -1465,3 +1465,16 @@ button.ln-unit:active{background:#E7EEF6}
 
 .sp-row .icon-x.sm{width:30px;height:30px;font-size:15px;border-radius:10px;background:#EDF2F8;color:#8FA3B6}
 .sp-row .icon-x.sm:active{background:#E1E9F2;color:#5C7488}
+
+.stk-sec{border:1px solid #E3EBF4;border-radius:16px;margin-bottom:10px;overflow:hidden;background:#fff}
+.stk-sech{display:flex;align-items:center;gap:6px;background:#F4F8FC;padding:0 6px 0 4px}
+.stk-sechb{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0;border:0;background:none;font-family:inherit;padding:13px 6px;cursor:pointer;text-align:right}
+.stk-sece{flex:0 0 auto;width:29px;height:29px;border:0;border-radius:9px;background:#E7EEF7;color:#7E92A6;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.stk-sece:active{background:#DCE6F1;color:#4F6A85}
+.stk-sech .mvb-caret{width:15px;height:15px;flex:0 0 auto;color:#8CA0B3;transition:transform .18s}
+.stk-sec.open .stk-sech .mvb-caret{transform:rotate(180deg)}
+.stk-secn{font-size:14.5px;font-weight:800;color:#0F3557;flex:0 0 auto}
+.stk-secc{font-size:11.5px;font-weight:700;color:#8CA0B3;flex:0 0 auto}
+.stk-secr{flex:1 1 auto;text-align:left;font-size:11.5px;font-weight:700;color:#7E92A6;white-space:nowrap}
+.stk-secr b{font-size:14px;font-weight:800;color:#0F3557}
+.stk-secb{padding:0 6px 4px}
