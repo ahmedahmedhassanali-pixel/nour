@@ -316,6 +316,8 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     trash: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/>',
     check: '<path d="M20 6L9 17l-5-5"/>',
     wa: '<path d="M12 2a10 10 0 0 0-8.5 15.2L2 22l4.9-1.4A10 10 0 1 0 12 2zm0 18a8 8 0 0 1-4.1-1.1l-.3-.2-2.9.8.8-2.8-.2-.3A8 8 0 1 1 12 20zm4.4-5.9c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.5 6.5 0 0 1-3.2-2.8c-.1-.2 0-.4.1-.5l.5-.6c.1-.2.2-.3.1-.5l-.7-1.7c-.2-.4-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.4-.3.3-.9.9-.9 2.1s.9 2.4 1 2.6c.1.2 1.8 2.8 4.4 3.8 1.6.6 2.3.7 3.1.6.5-.1 1.4-.6 1.6-1.2.2-.6.2-1.1.1-1.2z"/>',
+    arrow: '<path d="M4 12h15"/><path d="M13 6l6 6-6 6"/>',
+    image: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.7"/><path d="M4.5 18l5-5 4 4 3-3 3 3"/>',
     sheet: '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     alert: '<path d="M12 3 2.6 20h18.8L12 3z"/><path d="M12 9.4v4.6"/><path d="M12 17.2v.1"/>',
@@ -2973,9 +2975,11 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       '</button>' +
       (picked.length ? '' : '<div class="q-hint">دوس على «الأصناف» وزوّد اللي هتعرضه.</div>') +
       '<div class="actions">' +
-      '<button class="btn wide" id="qToInv"><span>تحويل لفاتورة</span><span class="ai-plus">→</span></button>' +
-      '<button class="btn ghost wide" id="qPng">حفظ صورة</button>' +
-      '<button class="btn ghost wide" id="qPdf">حفظ PDF</button>' +
+      '<div class="act3">' +
+      '<button class="btn ghost" id="qToInv">' + ic('arrow', 18) + '<span>تحويل</span></button>' +
+      '<button class="btn ghost" id="qPng">' + ic('image', 18) + '<span>حفظ صورة</span></button>' +
+      '<button class="btn ghost" id="qPdf">' + ic('sheet', 18) + '<span>حفظ PDF</span></button>' +
+      '</div>' +
       '</div>' +
       '<div class="card"><div class="card-h"><span class="t">معاينة</span></div>' +
       '<div class="qs-frame" id="qsFrame"><div class="qs-scale" id="qsPrev"></div></div></div>';
