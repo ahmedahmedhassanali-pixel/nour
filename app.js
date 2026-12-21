@@ -181,7 +181,7 @@
   function dailyRepDone() { try { localStorage.setItem(DAILYKEY, todayStr()); } catch (e) { } }
 
   var VAT_RATE = 0.14; /* نسبة ضريبة القيمة المضافة — مكان واحد بس */
-var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', 'برميل', 'متر', 'كرتونة'];
+var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', 'برميل', 'متر', 'كرتونة'];
   /* الوزن الافتراضي المرتبط بالوحدة (كجم) — الوزن يفضل قابل للتعديل بعد كده */
   var UNIT_WEIGHT = { 'شيكارة': 10, 'كيلو': 1, 'كجم': 1 };
   /* وحدات الصنف: [{name:'شيكارة', kg:10}, ...] */
@@ -195,14 +195,7 @@ var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صف
   }
   /* سعر الكيلو للوحدة: سعر الوحدة لو متحدد، وإلا سعر بيع الصنف */
   function unitSale(it, unitName) {
-    var us = itemUnits(it), nm = String(unitName || '').trim();
-    for (var i = 0; i < us.length; i++) {
-      if (us[i].name === nm) {
-        var p = r2(us[i].price), kg = r2(us[i].kg);
-        if (p > 0) return kg > 0 ? r2(p / kg) : p;
-        break;
-      }
-    }
+    /* السعر دايماً من البيع/كجم — مفيش سعر وحدة */
     return r2(it && it.sale);
   }
   function unitKg(it, unitName) {
@@ -1390,8 +1383,6 @@ var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صف
       '<div class="ur-bot">' +
       '<label class="ur-f"><span>الوزن (كجم)</span>' +
       '<input class="inp num u-kg" type="number" inputmode="decimal" min="0" step="any" value="' + esc(nz(u.kg)) + '" placeholder="0"></label>' +
-      '<label class="ur-f"><span>سعر الوحدة</span>' +
-      '<input class="inp num u-price" type="number" inputmode="decimal" min="0" step="any" value="' + esc(nz(u.price)) + '" placeholder="0"></label>' +
       '</div>' +
       '<div class="ur-hint" style="display:none"></div></div>';
   }

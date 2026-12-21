@@ -168,7 +168,7 @@
   function theadHtml() {
     return '<div class="p-thead"><div class="c1">#</div><div class="c2">الصنف</div>' +
       '<div class="c3">الوحدة</div><div class="c4">الكمية</div>' +
-      '<div class="c5">سعر الوحدة</div><div class="c6">الإجمالي</div></div>';
+      '<div class="c5">السعر/كجم</div><div class="c6">الإجمالي</div></div>';
   }
 
   function lineKgP(l) {
