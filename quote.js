@@ -163,43 +163,41 @@
       '</div>';
   }
 
-  /* ---------- ورقة الفاتورة: نفس شكل عرض السعر ---------- */
-  function invoiceSheet(doc, st) {
-    st = st || {}; doc = doc || {};
-    var rows = doc.rows || [];
-    var count = Math.max(12, rows.length);
-    var cls = 'qs-tbl' + (rows.length > 16 ? ' qs-denser' : (rows.length > 12 ? ' qs-dense' : ''));
-    var body = '';
-    for (var i = 0; i < count; i++) {
-      var r = rows[i];
-      if (r) {
-        body += '<tr data-pv="' + (r.li == null ? i : r.li) + '">' +
-          '<td>' + ad(esc(r.t || '')) + '</td>' +
-          '<td>' + ad(esc(r.ty || '')) + '</td>' +
-          '<td>' + ad(esc(r.u || '')) + '</td>' +
-          '<td>' + ad(esc(r.qty == null ? '' : r.qty)) + '</td>' +
-          '<td class="qs-price">' + money(r.amt != null ? r.amt : r.p) + '</td>' +
-          '</tr>';
-      } else {
-        body += '<tr><td></td><td></td><td></td><td></td><td></td></tr>';
-      }
-    }
-    var t = doc.tot || {};
+  /* ---------- ورقة الفاتورة: نفس شكل عرض السعر (ممكن تطلع أكتر من صفحة) ---------- */
+  function ivThead() {
+    return '<thead><tr><th style="width:34%">اسم الصنف</th><th style="width:18%">النوع</th><th style="width:14%">الوحدة</th><th style="width:14%">الكمية</th><th style="width:20%">السعر</th></tr></thead>';
+  }
+  function ivRow(r, i) {
+    return '<tr data-pv="' + (r.li == null ? i : r.li) + '">' +
+      '<td>' + ad(esc(r.t || '')) + '</td>' +
+      '<td>' + ad(esc(r.ty || '')) + '</td>' +
+      '<td>' + ad(esc(r.u || '')) + '</td>' +
+      '<td>' + ad(esc(r.qty == null ? '' : r.qty)) + '</td>' +
+      '<td class="qs-price">' + money(r.amt != null ? r.amt : r.p) + '</td>' +
+      '</tr>';
+  }
+  function ivEmptyRow() { return '<tr><td></td><td></td><td></td><td></td><td></td></tr>'; }
+  function ivTotals(t) {
+    t = t || {};
+    var out = '', n = 0;
     var extra = (r2n(t.disc) > 0) || (r2n(t.vat) > 0) || (r2n(t.ship) > 0);
     if (extra) {
-      body += '<tr class="qs-sub"><td>الإجمالي قبل الخصم</td><td></td><td></td><td></td><td class="qs-price">' + money(t.sub) + '</td></tr>';
-      if (r2n(t.disc) > 0) body += '<tr class="qs-sub"><td>الخصم</td><td></td><td></td><td></td><td class="qs-price">- ' + money(t.disc) + '</td></tr>';
-      if (r2n(t.vat) > 0) body += '<tr class="qs-sub"><td>ضريبة القيمة المضافة 14%</td><td></td><td></td><td></td><td class="qs-price">' + money(t.vat) + '</td></tr>';
-      if (r2n(t.ship) > 0) body += '<tr class="qs-sub"><td>الشحن</td><td></td><td></td><td></td><td class="qs-price">' + money(t.ship) + '</td></tr>';
-      body += '<tr class="qs-tot2"><td>الإجمالي</td><td></td><td></td><td></td><td class="qs-price">' + money(t.total) + '</td></tr>';
+      out += '<tr class="qs-sub"><td>الإجمالي قبل الخصم</td><td></td><td></td><td></td><td class="qs-price">' + money(t.sub) + '</td></tr>'; n++;
+      if (r2n(t.disc) > 0) { out += '<tr class="qs-sub"><td>الخصم</td><td></td><td></td><td></td><td class="qs-price">- ' + money(t.disc) + '</td></tr>'; n++; }
+      if (r2n(t.vat) > 0) { out += '<tr class="qs-sub"><td>ضريبة القيمة المضافة 14%</td><td></td><td></td><td></td><td class="qs-price">' + money(t.vat) + '</td></tr>'; n++; }
+      if (r2n(t.ship) > 0) { out += '<tr class="qs-sub"><td>الشحن</td><td></td><td></td><td></td><td class="qs-price">' + money(t.ship) + '</td></tr>'; n++; }
+      out += '<tr class="qs-tot2"><td>الإجمالي</td><td></td><td></td><td></td><td class="qs-price">' + money(t.total) + '</td></tr>'; n++;
     } else {
-      body += '<tr class="qs-tot"><td>الإجمالي</td><td></td><td></td><td></td><td class="qs-price">' + money(t.total) + '</td></tr>';
+      out += '<tr class="qs-tot"><td>الإجمالي</td><td></td><td></td><td></td><td class="qs-price">' + money(t.total) + '</td></tr>'; n++;
     }
     var paidNum = r2n(t.paid), totNum = r2n(t.total);
     if (t.paid != null && t.paid !== '' && Math.abs(paidNum - totNum) > 0.009) {
-      body += '<tr class="qs-sub"><td>المدفوع</td><td></td><td></td><td></td><td class="qs-price">' + money(t.paid) + '</td></tr>';
-      body += '<tr class="qs-sub"><td>الباقي</td><td></td><td></td><td></td><td class="qs-price">' + money(t.rem) + '</td></tr>';
+      out += '<tr class="qs-sub"><td>المدفوع</td><td></td><td></td><td></td><td class="qs-price">' + money(t.paid) + '</td></tr>'; n++;
+      out += '<tr class="qs-sub"><td>الباقي</td><td></td><td></td><td></td><td class="qs-price">' + money(t.rem) + '</td></tr>'; n++;
     }
+    return { html: out, count: n };
+  }
+  function ivHeadHtml(doc, st, first) {
     var dateTxt = doc.date ? dmy(doc.date) : '<span class="qs-dots">............................</span>';
     var name = st.bizLegal || st.bizName || 'شركة النور لتوريد خامات ومنتجات البوليستر والفيبرجلاس';
     var addr = st.bizAddrLegal || st.bizAddr || '';
@@ -208,8 +206,7 @@
       ? '<div class="qs-cust"><div class="qc-n">' + esc(cust.name || '') + '</div>' +
         (cust.phone ? '<div class="qc-p">موبايل: ' + esc(cust.phone) + '</div>' : '') + '</div>'
       : '';
-    return '<div class="qs-page" dir="rtl">' +
-      '<div class="qs-band"></div><div class="qs-band3"></div><div class="qs-band2"></div>' +
+    return '<div class="qs-band"></div><div class="qs-band3"></div><div class="qs-band2"></div>' +
       '<div class="qs-head">' +
       '<div class="qs-brand">' +
       '<div class="qs-logo"><img src="icons/logo-header.png" alt=""></div>' +
@@ -221,15 +218,59 @@
       '<div class="qs-rl">' + IC_PHONE + '<span>موبايل: ' + esc(st.bizPhone2 || st.bizPhone || '') + '</span></div>' +
       '</div></div>' +
       '<div class="qs-rule"></div>' +
-      '<div class="qs-meta"><div class="qs-no">فاتورة رقم: ' + esc(doc.no == null ? '' : doc.no) + '</div><div>التاريخ: ' + dateTxt + '</div></div>' +
-      '<div class="qs-titlewrap"><div class="qs-title">فاتورة</div></div>' +
-      custHtml +
-      '<table class="' + cls + '" style="margin-top:' + (custHtml ? '14' : '22') + 'px"><thead><tr><th style="width:34%">اسم الصنف</th><th style="width:18%">النوع</th><th style="width:14%">الوحدة</th><th style="width:14%">الكمية</th><th style="width:20%">السعر</th></tr></thead><tbody>' + body + '</tbody></table>' +
-      (doc.note ? '<div class="qs-note">ملاحظات: ' + esc(doc.note) + '</div>' : '') +
-      '<div class="qs-deliv">سيتم التوريد خلال أسبوع من تاريخ الفاتورة.</div>' +
-      '<div class="qs-sign">وتفضلوا بقبول فائق الاحترام والتقدير<br>التوقيع والختم: <span class="qs-dots">............................</span></div>' +
+      '<div class="qs-meta"><div class="qs-no">فاتورة رقم: ' + esc(doc.no == null ? '' : doc.no) + (first ? '' : ' — تابع') + '</div><div>التاريخ: ' + dateTxt + '</div></div>' +
+      (first ? '<div class="qs-titlewrap"><div class="qs-title">فاتورة</div></div>' + custHtml : '');
+  }
+  /* صفحة واحدة من الفاتورة */
+  function ivPage(doc, st, chunk, first, last) {
+    var rows = doc.rows || [];
+    var tot = last ? ivTotals(doc.tot) : { html: '', count: 0 };
+    var body = '';
+    for (var i = 0; i < chunk.length; i++) body += ivRow(chunk[i], (first ? 0 : 0) + (rows.indexOf(chunk[i])));
+    if (last) {
+      var fill = Math.max(0, 12 - chunk.length);
+      for (var f = 0; f < fill; f++) body += ivEmptyRow();
+      body += tot.html;
+    }
+    var all = rows.length;
+    var cls = all > 16 ? 'qs-tbl qs-denser' : (all > 12 ? 'qs-tbl qs-dense' : 'qs-tbl');
+    var mt = first ? ((doc.cust && (doc.cust.name || doc.cust.phone)) ? '14' : '22') : '22';
+    return '<div class="qs-page" dir="rtl">' + ivHeadHtml(doc, st, first) +
+      '<table class="' + cls + '" style="margin-top:' + mt + 'px">' + ivThead() + '<tbody>' + body + '</tbody></table>' +
+      (last && doc.note ? '<div class="qs-note">ملاحظات: ' + esc(doc.note) + '</div>' : '') +
+      (last ? '<div class="qs-deliv">سيتم التوريد خلال أسبوع من تاريخ الفاتورة.</div>' : '') +
+      (last ? '<div class="qs-sign">وتفضلوا بقبول فائق الاحترام والتقدير<br>التوقيع والختم: <span class="qs-dots">............................</span></div>' : '') +
       '<div class="qs-foot"></div>' +
       '</div>';
+  }
+  /* تقسيم السطور على الصفحات: صفحة أولى فيها الهيدر والعنوان، وبعدها صفحات تكميلية متساوية */
+  function invoicePages(doc, st) {
+    doc = doc || {}; st = st || {};
+    var rows = doc.rows || [];
+    var over = Math.max(0, ivTotals(doc.tot).count - 1);
+    var n = rows.length;
+    if (!n) return [ivPage(doc, st, [], true, true)];
+    if (n <= 19 - over) return [ivPage(doc, st, rows.slice(), true, true)];
+    var p, per = 0;
+    for (p = 2; p <= 40; p++) {
+      per = Math.ceil(n / p);
+      if (per <= 24 && per + over <= 24) break;
+    }
+    per = Math.ceil(n / p);
+    var pages = [], i = 0, first = true;
+    while (i < n) {
+      var take = Math.min(per, n - i);
+      if (n - i - take === 0 && take + over > 24) take = Math.max(1, 24 - over);
+      var chunk = rows.slice(i, i + take);
+      i += chunk.length;
+      pages.push(ivPage(doc, st, chunk, first, i >= n));
+      first = false;
+    }
+    return pages;
+  }
+  /* الورقة كاملة: كل الصفحات ورا بعض (للعرض في الشاشة) */
+  function invoiceSheet(doc, st) {
+    return invoicePages(doc, st).join('');
   }
   function r2n(v) { var n = Number(String(v == null ? '' : v).replace(/[^\d.]/g, '')); return isFinite(n) ? n : 0; }
 
@@ -243,23 +284,33 @@
     var host = document.getElementById('quoteHost');
     if (!host) return Promise.reject(new Error('no host'));
     host.innerHTML = invoiceSheet(doc, st);
-    var page = host.querySelector('.qs-page');
+    var pages = Array.prototype.slice.call(host.querySelectorAll('.qs-page'));
     var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
-    return ready.then(function () { return new Promise(function (r) { setTimeout(r, 120); }); })
+    return ready.then(function () { return new Promise(function (r) { setTimeout(r, 140); }); })
       .then(function () {
-        return window.html2canvas(page, {
-          scale: 3, backgroundColor: '#ffffff', useCORS: true, logging: false,
-          width: W, height: H, windowWidth: W, windowHeight: H
+        var out = [];
+        var chain = Promise.resolve();
+        pages.forEach(function (page, i) {
+          chain = chain.then(function () {
+            return window.html2canvas(page, {
+              scale: 3, backgroundColor: '#ffffff', useCORS: true, logging: false,
+              width: W, height: H, windowWidth: W, windowHeight: H
+            }).then(function (c) { out.push(c); });
+          });
         });
+        return chain.then(function () { return out; });
       })
-      .then(function (canvas) {
+      .then(function (canvases) {
         host.innerHTML = '';
         if (kind === 'png') {
-          return canvasBlob(canvas).then(function (b) { return { blob: b, name: invFileName(doc, 'png'), type: 'image/png' }; });
+          return canvasBlob(canvases[0]).then(function (b) { return { blob: b, name: invFileName(doc, 'png'), type: 'image/png' }; });
         }
         var jsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
         var pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
-        pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, 210, 297, undefined, 'FAST');
+        canvases.forEach(function (c, i) {
+          if (i) pdf.addPage();
+          pdf.addImage(c.toDataURL('image/png'), 'PNG', 0, 0, 210, 297, undefined, 'FAST');
+        });
         return { blob: pdf.output('blob'), name: invFileName(doc, 'pdf'), type: 'application/pdf' };
       })
       .catch(function (e) { host.innerHTML = ''; throw e; });
@@ -307,5 +358,5 @@
   }
 
   window.BeboQuote = { sheet: sheet, build: build, injectStyle: injectStyle, digits: ad, money: money,
-    invoiceSheet: invoiceSheet, buildInvoice: buildInvoice };
+    invoiceSheet: invoiceSheet, invoicePages: invoicePages, buildInvoice: buildInvoice };
 })();

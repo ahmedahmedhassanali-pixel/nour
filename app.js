@@ -3445,7 +3445,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     var inv = findInv(id);
     if (!inv) return Promise.reject(new Error('no invoice'));
     var doc = invDocModel(inv);
-    if (window.BeboQuote && doc.rows.length <= 20) return window.BeboQuote.buildInvoice(doc, S.settings, 'pdf');
+    if (window.BeboQuote) return window.BeboQuote.buildInvoice(doc, S.settings, 'pdf');
     return window.BeboPDF.build(inv, S.settings);
   }
   function doPdf(id) {
