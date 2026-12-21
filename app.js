@@ -1511,6 +1511,8 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
 
   /* ---------- حركة المخزون الشهرية ---------- */
   function stockRecRaw(m, id) { return (S.stock && S.stock[m] && S.stock[m][id]) || null; }
+  function stockPurList(m, id) { var r = stockRecRaw(m, id) || {}; return (r.pur || []).slice(); }
+  function stockPurKg(list) { var t = 0; (list || []).forEach(function (p) { t = r2(t + r2(p.kg)); }); return t; }
   function stockSales(m, name) {
     var key = normName(name), qty = 0;
     (S.invoices || []).forEach(function (inv) {
@@ -1526,7 +1528,8 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
   function stockCalc(m, it) {
     var r = stockRecRaw(m, it.id) || {};
     var sold = stockSales(m, it.name);
-    var inn = r2(r.in);
+    var pur = r.pur || [];
+    var inn = pur.length ? stockPurKg(pur) : r2(r.in);
     var open = (r.open === '' || r.open == null) ? null : r2(r.open);
     if (open == null) {
       var pm = rpShift(m, -1), pr = stockRecRaw(pm, it.id);
@@ -1607,12 +1610,24 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     var m = ui.stockMonth || rpThisMonth();
     var s = stockCalc(m, it), r = stockRecRaw(m, it.id) || {};
     var hasRec = !!stockRecRaw(m, it.id);
+    var pur = r.pur || [];
     openSheet('<div class="sheet-h">حركة الصنف</div>' +
       '<div class="le-nm">' + esc(it.name) + '</div>' +
       '<div class="tiny muted" style="margin:-4px 0 10px">' + esc(rpLabel(m)) + '</div>' +
       '<div class="three">' +
       '<label class="fld"><span>أول المدة</span><input class="inp num" id="mvOpenIn" type="text" data-qnum inputmode="decimal" min="0" step="any" value="' + esc(hasRec && r.open != null && r.open !== '' ? fmt(r2(r.open)) : fmt(s.open)) + '"></label>' +
-      '<label class="fld"><span>الوارد</span><input class="inp num" id="mvInIn" type="text" data-qnum inputmode="decimal" min="0" step="any" value="' + esc(r.in == null || r.in === '' ? '' : fmt(r2(r.in))) + '" placeholder="0"></label>' +
+      '<div class="fld"><span>الوارد</span><div class="mv-tot num" id="mvInTot">' + fmt(s.in) + '</div></div>' +
+      '</div>' +
+      '<div class="mv-purs">' +
+      '<div class="mv-purs-h">الوارد من الموردين</div>' +
+      (pur.length
+        ? pur.map(function (p, pi) {
+          return '<div class="mv-prow"><span class="mv-ps">' + esc(p.supName || 'بدون مورد') + '</span>' +
+            '<span class="mv-pq num">' + fmt(p.qty) + ' ' + esc(p.unit || '') + ' · ' + fmt(p.kg) + ' كجم</span>' +
+            '<button type="button" class="icon-x sm" data-pdel="' + pi + '" aria-label="مسح">&times;</button></div>';
+        }).join('')
+        : '<div class="mv-pempty">لسه مفيش وارد من موردين</div>') +
+      '<button type="button" class="btn ghost wide mv-padd" id="mvAddPur">+ وارد من مورد</button>' +
       '</div>' +
       (itemLow(it) ? '<div class="low-line">المخزون ' + fmt(itemStock(it)) + ' كجم — قرب يخلص (الحد ' + fmt(itemMin(it)) + ')</div>' : '') +
       '<div class="mv-sum">' +
@@ -1621,19 +1636,117 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       '</div>' +
       '<div class="sheet-actions"><button class="btn ghost" data-cancel>إلغاء</button><button class="btn" id="mvSave">حفظ</button></div>');
     var recalc = function () {
-      var o = numOr($('#mvOpenIn').value), i2 = numOr($('#mvInIn').value);
-      var out = $('#mvRemOut'); if (out) out.textContent = fmt(r2(r2(o) + r2(i2) - s.sold));
+      var o = numOr($('#mvOpenIn').value);
+      var out = $('#mvRemOut'); if (out) out.textContent = fmt(r2(r2(o) + r2(s.in) - s.sold));
     };
-    var oi = $('#mvOpenIn'), ii = $('#mvInIn');
+    var oi = $('#mvOpenIn');
     if (oi) oi.addEventListener('input', recalc);
-    if (ii) ii.addEventListener('input', recalc);
+    var ap = $('#mvAddPur');
+    if (ap) ap.onclick = function () { stockPurSheet(it, m, function () { stockSheet(it.id); }); };
+    $$('[data-pdel]').forEach(function (b) {
+      b.onclick = function () {
+        var pi = Number(b.getAttribute('data-pdel'));
+        var cur = stockPurList(m, it.id);
+        cur.splice(pi, 1);
+        S.stock = S.stock || {}; S.stock[m] = S.stock[m] || {};
+        var rec = S.stock[m][it.id] || {};
+        rec.open = numOr($('#mvOpenIn').value);
+        rec.pur = cur;
+        rec.in = stockPurKg(cur);
+        S.stock[m][it.id] = rec;
+        save(); stockSheet(it.id); toast('اتشال');
+      };
+    });
     $('#mvSave').onclick = function () {
       S.stock = S.stock || {};
       S.stock[m] = S.stock[m] || {};
-      S.stock[m][it.id] = { open: numOr($('#mvOpenIn').value), in: numOr($('#mvInIn').value) };
+      var rec = S.stock[m][it.id] || {};
+      rec.open = numOr($('#mvOpenIn').value);
+      rec.pur = pur;
+      rec.in = pur.length ? stockPurKg(pur) : r2(rec.in);
+      S.stock[m][it.id] = rec;
       save(); closeSheet(); render(); toast('اتحفظ \u2713');
     };
     var cn = $('[data-cancel]'); if (cn) cn.onclick = closeSheet;
+  }
+
+  /* استلام من مورد — الكمية بتتضاف لوحدها في الوارد */
+  function stockPurSheet(it, m, onDone) {
+    var sups = (S.suppliers || []).slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ar'); });
+    var units = itemUnits(it);
+    var st = { supId: '', supName: '', unit: (units[0] || {}).name || '', qty: '' };
+    var draw = function () {
+      openSheet('<div class="sheet-h">وارد من مورد</div>' +
+        '<div class="le-nm">' + esc(it.name) + '</div>' +
+        '<div class="tiny muted" style="margin:-4px 0 10px">' + esc(rpLabel(m)) + '</div>' +
+        '<div class="slist">' +
+        '<div class="srow"><span class="slab">المورد</span>' +
+        '<button type="button" class="sval" id="purSup"><span>' + esc(st.supName || 'اختار المورد') + '</span>' +
+        '<svg class="s-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>' +
+        '<div class="srow"><span class="slab">الوحدة</span>' +
+        '<button type="button" class="sval" id="purUnit"><span>' + esc(st.unit || 'اختار') + '</span>' +
+        '<svg class="s-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>' +
+        '</div>' +
+        '<label class="fld"><span>الكمية</span><input class="inp num" id="purQty" type="text" data-qnum inputmode="decimal" min="0" step="any" value="' + esc(st.qty) + '" placeholder="0"></label>' +
+        '<div class="sheet-actions"><button class="btn ghost" data-cancel>إلغاء</button><button class="btn" id="purSave">إضافة للوارد</button></div>');
+      var ps = $('#purSup');
+      if (ps) ps.onclick = function () {
+        if (!sups.length) { toast('زوّد موردين الأول'); return; }
+        openPop('<div class="sheet-h">اختار المورد</div><div class="lrows">' + sups.map(function (x) {
+          return '<button type="button" class="lrow" data-psup="' + esc(x.id) + '">' +
+            '<span class="lr-main"><span class="lr-n">' + esc(x.name) + '</span>' +
+            (x.phone ? '<span class="lr-sub num">' + esc(showPhone(x.phone)) + '</span>' : '') + '</span>' +
+            '<span class="lr-arrow">&rsaquo;</span></button>';
+        }).join('') + '</div>');
+        $$('[data-psup]').forEach(function (b) {
+          b.onclick = function () {
+            var x = findSup(b.getAttribute('data-psup'));
+            st.supId = x.id; st.supName = x.name;
+            closePop(); draw();
+          };
+        });
+      };
+      var pu = $('#purUnit');
+      if (pu) pu.onclick = function () {
+        openPop('<div class="sheet-h">اختار الوحدة</div><div class="lrows">' + units.map(function (u) {
+          return '<button type="button" class="lrow" data-punit="' + esc(u.name) + '">' +
+            '<span class="lr-main"><span class="lr-n">' + esc(u.name) + '</span>' +
+            '<span class="lr-sub">' + fmt(u.kg) + ' كجم</span></span>' +
+            '<span class="lr-arrow">&rsaquo;</span></button>';
+        }).join('') + '</div>');
+        $$('[data-punit]').forEach(function (b) {
+          b.onclick = function () {
+            st.unit = b.getAttribute('data-punit');
+            st.qty = ($('#purQty') || {}).value || st.qty;
+            closePop(); draw();
+          };
+        });
+      };
+      var q = $('#purQty');
+      if (q) q.addEventListener('input', function () { st.qty = q.value; });
+      var sv = $('#purSave');
+      if (sv) sv.onclick = function () {
+        var qty = numOr(($('#purQty') || {}).value);
+        if (!st.supId) { toast('اختار المورد'); return; }
+        if (!(qty > 0)) { toast('اكتب الكمية'); return; }
+        var kgU = unitKg(it, st.unit);
+        var kg = r2(qty * (kgU > 0 ? kgU : 1));
+        var cur = stockPurList(m, it.id);
+        var today = todayStr();
+        var date = String(today).slice(0, 7) === m ? today : (m + '-01');
+        cur.push({ id: uid(), date: date, supId: st.supId, supName: st.supName, unit: st.unit, qty: r2(qty), kg: kg });
+        S.stock = S.stock || {}; S.stock[m] = S.stock[m] || {};
+        var rec = S.stock[m][it.id] || {};
+        rec.pur = cur;
+        rec.in = stockPurKg(cur);
+        S.stock[m][it.id] = rec;
+        save();
+        toast('اتضاف للوارد ' + fmt(kg) + ' كجم');
+        if (onDone) onDone(); else { closeSheet(); render(); }
+      };
+      var cn = $('[data-cancel]'); if (cn) cn.onclick = function () { closeSheet(); stockSheet(it.id); };
+    };
+    draw();
   }
 
   function itemSheet(id, presetCat) {

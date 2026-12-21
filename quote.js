@@ -182,18 +182,13 @@
     var out = '', n = 0;
     var extra = (r2n(t.disc) > 0) || (r2n(t.vat) > 0) || (r2n(t.ship) > 0);
     if (extra) {
-      out += '<tr class="qs-sub"><td>الإجمالي قبل الخصم</td><td></td><td></td><td></td><td class="qs-price">' + money(t.sub) + '</td></tr>'; n++;
+      out += '<tr class="qs-sub"><td>الإجمالي</td><td></td><td></td><td></td><td class="qs-price">' + money(t.sub) + '</td></tr>'; n++;
       if (r2n(t.disc) > 0) { out += '<tr class="qs-sub"><td>الخصم</td><td></td><td></td><td></td><td class="qs-price">- ' + money(t.disc) + '</td></tr>'; n++; }
       if (r2n(t.vat) > 0) { out += '<tr class="qs-sub"><td>ضريبة القيمة المضافة 14%</td><td></td><td></td><td></td><td class="qs-price">' + money(t.vat) + '</td></tr>'; n++; }
       if (r2n(t.ship) > 0) { out += '<tr class="qs-sub"><td>الشحن</td><td></td><td></td><td></td><td class="qs-price">' + money(t.ship) + '</td></tr>'; n++; }
       out += '<tr class="qs-tot2"><td>الإجمالي</td><td></td><td></td><td></td><td class="qs-price">' + money(t.total) + '</td></tr>'; n++;
     } else {
       out += '<tr class="qs-tot"><td>الإجمالي</td><td></td><td></td><td></td><td class="qs-price">' + money(t.total) + '</td></tr>'; n++;
-    }
-    var paidNum = r2n(t.paid), totNum = r2n(t.total);
-    if (t.paid != null && t.paid !== '' && Math.abs(paidNum - totNum) > 0.009) {
-      out += '<tr class="qs-sub"><td>المدفوع</td><td></td><td></td><td></td><td class="qs-price">' + money(t.paid) + '</td></tr>'; n++;
-      out += '<tr class="qs-sub"><td>الباقي</td><td></td><td></td><td></td><td class="qs-price">' + money(t.rem) + '</td></tr>'; n++;
     }
     return { html: out, count: n };
   }
