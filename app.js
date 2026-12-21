@@ -3008,19 +3008,6 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     var st = S.settings, si = storageInfo();
     var build = (document.querySelector('meta[name="build"]') || {}).content || 'v1';
     return '' +
-      '<div class="card rp-entry">' +
-      '<div class="card-h"><span class="t">التقارير</span></div>' +
-      '<a class="rp-row" href="#/report">' +
-      '<span class="rp-row-ic">' + ic('chart', 20) + '</span>' +
-      '<span class="rp-row-t"><b>تقرير الشهر</b><em>بعت بكام وكسبت كام وأكتر صنف بيتحرك</em></span>' +
-      '<span class="rp-row-ar">&#8250;</span>' +
-      '</a>' +
-      '</div>' +
-      '<div class="card">' +
-      '<div class="card-h"><span class="t">العملاء والموردين</span></div>' +
-      '<a class="rp-row" href="#/cust"><span class="rp-row-ic">' + ic('person', 20) + '</span><span class="rp-row-t"><b>العملاء</b></span><span class="rp-row-ar">&#8250;</span></a>' +
-      '<a class="rp-row" href="#/sup"><span class="rp-row-ic">' + ic('truck', 20) + '</span><span class="rp-row-t"><b>الموردين</b></span><span class="rp-row-ar">&#8250;</span></a>' +
-      '</div>' +
       '<div class="card">' +
       '<div class="card-h"><span class="t">بيانات المحل</span></div>' +
       '<label class="fld"><span>الاسم على الفاتورة</span><input class="inp" id="sName" value="' + esc(st.bizName) + '"></label>' +
