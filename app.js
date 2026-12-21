@@ -31,6 +31,13 @@
     if (!isFinite(n) || n === 0) return '';
     return v;
   }
+  /* خانة أرقام: الصفر بيظهر مكتوب وهي فاضية، وأول ما تدوس عليها بيتشال */
+  function zv(v) {
+    if (v === '' || v == null) return '0';
+    var n = parseFloat(String(v).replace(/[^\d.\-]/g, ''));
+    if (!isFinite(n) || n === 0) return '0';
+    return v;
+  }
 
   /* ---------- tafqeet (رقم بالحروف) ---------- */
   var ONES = ['', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة'];
@@ -162,6 +169,18 @@
     if (i >= 0) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/\./g, '');
     return v;
   }
+  function isNumField(t) { return !!(t && t.hasAttribute && t.hasAttribute('data-qnum') && !t.hasAttribute('data-dshow')); }
+  document.addEventListener('focusin', function (e) {
+    var t = e.target; if (!isNumField(t)) return;
+    var v = String(t.value == null ? '' : t.value).trim();
+    if (v === '' || parseFloat(v.replace(/[^\d.\-]/g, '')) === 0) { try { t.value = ''; } catch (err) { } }
+  }, true);
+  document.addEventListener('focusout', function (e) {
+    var t = e.target; if (!isNumField(t)) return;
+    if (String(t.value == null ? '' : t.value).trim() !== '') return;
+    t.value = '0';
+    try { t.dispatchEvent(new Event('input', { bubbles: true })); } catch (err) { }
+  }, true);
   document.addEventListener('input', function (e) {
     var t = e.target;
     if (!t || typeof t.value !== 'string') return;
@@ -959,7 +978,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       '<b class="num" data-qv="' + i + '">' + fmt(qty) + '</b>' +
       '<button type="button" class="qs-btn" data-qplus="' + i + '" aria-label="أكتر">+</button>' +
       '</div>' +
-      '<label class="ln-price"><input class="num price-in" type="text" data-qnum inputmode="decimal" min="0" step="any" aria-label="السعر" placeholder="السعر" data-price="' + i + '" value="' + esc(nz(l.price)) + '"></label>' +
+      '<label class="ln-price"><input class="num price-in" type="text" data-qnum inputmode="decimal" min="0" step="any" aria-label="السعر" placeholder="السعر" data-price="' + i + '" value="' + esc(zv(l.price)) + '"></label>' +
       '<button class="line-del" data-rm="' + i + '" aria-label="مسح الصنف">' + ic('trash', 19) + '</button>' +
       '</div>' +
       lw +
@@ -987,17 +1006,17 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
         d.lines.map(function (l, i) {
           if (!String(l.name || '').trim()) return '';
           var kg = lineKg(l);
-          var q = r2(l.qty) > 0 ? r2(l.qty) : 1;
+          var q = r2(l.qty);
           var hasPrice = r2(l.price) > 0;
           return '<div class="ir">' +
             '<div class="ir-nm"><b>' + esc(l.name) + '</b><i>' + esc(l.unit || '') + (kg > 1 ? ' ' + fmt(kg) + 'كجم' : '') + '</i></div>' +
             '<div class="ir-step">' +
             '<button type="button" data-lstep="' + i + '" data-d="-1" aria-label="أقل">−</button>' +
-            '<input class="num" type="text" data-qnum data-lq="' + i + '" value="' + esc(nz(q)) + '" aria-label="الكمية">' +
+            '<input class="num" type="text" data-qnum data-lq="' + i + '" value="' + esc(zv(q)) + '" aria-label="الكمية">' +
             '<button type="button" data-lstep="' + i + '" data-d="1" aria-label="أكتر">+</button>' +
             '</div>' +
-            '<input class="ir-p num" type="text" data-qnum data-lp="' + i + '" value="' + esc(nz(l.price)) + '" aria-label="السعر">' +
-            '<span class="ir-t num">' + (hasPrice ? fmt(lineAmt(l)) : '—') + '</span>' +
+            '<input class="ir-p num" type="text" data-qnum data-lp="' + i + '" value="' + esc(zv(l.price)) + '" aria-label="السعر">' +
+            '<span class="ir-t num" data-lt="' + i + '">' + (hasPrice ? fmt(lineAmt(l)) : '—') + '</span>' +
             '</div>';
         }).join('');
     } else {
@@ -1007,7 +1026,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     h += '<div class="card money extras">' +
       '<div class="x-row">' +
       '<div class="x-vat' + (t.vatOn ? '' : ' is-off') + '" id="tVatRow"><label class="sw"><input type="checkbox" id="fVat"' + (d.vat ? ' checked' : '') + '><span></span></label><span>ضريبة ' + Math.round(VAT_RATE * 100) + '٪</span></div>' +
-      '<div class="x-ship"><span>الشحن</span><label class="t-inp"><input class="num" id="fShip" type="text" data-qnum inputmode="decimal" min="0" step="any" value="' + esc(nz(d.shipping)) + '" placeholder="0"><i>ج.م</i></label></div>' +
+      '<div class="x-ship"><span>الشحن</span><label class="t-inp"><input class="num" id="fShip" type="text" data-qnum inputmode="decimal" min="0" step="any" value="' + esc(zv(d.shipping)) + '"><i>ج.م</i></label></div>' +
       '</div>' +
       '</div>';
     h += '</div>';
@@ -1471,7 +1490,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       '<button class="icon-x sm" data-urm aria-label="مسح الوحدة">&times;</button></div>' +
       '<div class="ur-bot">' +
       '<label class="ur-f"><span>الوزن (كجم)</span>' +
-      '<input class="inp num u-kg" type="text" data-qnum inputmode="decimal" min="0" step="any" value="' + esc(nz(u.kg)) + '" placeholder="0"></label>' +
+      '<input class="inp num u-kg" type="text" data-qnum inputmode="decimal" min="0" step="any" value="' + esc(zv(u.kg)) + '"></label>' +
       '</div>' +
       '<div class="ur-hint" style="display:none"></div></div>';
   }
@@ -1759,15 +1778,15 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       '<div class="u3-row four">' +
       selCell(0, 'الأساسية', bName || 'اختار') +
       selCell(1, 'إضافية', mExtra ? mExtra.name : 'بدون') +
-      '<div class="u3-cell"><span>المعامل</span><input class="inp num" id="fFactor" type="text" data-qnum inputmode="numeric" value="' + esc(nz(mFac)) + '"></div>' +
-      '<div class="u3-cell"><span id="lbStock">المخزون</span><input class="inp num" id="fReceived" type="text" data-qnum inputmode="decimal" value="' + esc(nz(mStk)) + '"></div>' +
+      '<div class="u3-cell"><span>المعامل</span><input class="inp num" id="fFactor" type="text" data-qnum inputmode="numeric" value="' + esc(zv(mFac)) + '"></div>' +
+      '<div class="u3-cell"><span id="lbStock">المخزون</span><input class="inp num" id="fReceived" type="text" data-qnum inputmode="decimal" value="' + esc(zv(mStk)) + '"></div>' +
       '</div>' +
       '<div class="avail-line" id="fAvail">المتاح: ' + eqText(mStk, mFac, bName, mExtra ? mExtra.name : '') + '</div>' +
       '</div>' +
       '<div class="slist">' +
-      '<div class="srow"><span class="slab" id="lbCost">التكلفة/' + esc(bName || 'كجم') + '</span><input class="sinp num" id="fCost" type="text" data-qnum inputmode="decimal" value="' + esc(nz(it.cost)) + '" placeholder="0"></div>' +
-      '<div class="srow"><span class="slab" id="lbSale">البيع/' + esc(bName || 'كجم') + '</span><input class="sinp num" id="fSale" type="text" data-qnum inputmode="decimal" value="' + esc(nz(it.sale)) + '" placeholder="0"></div>' +
-      '<div class="srow"><span class="slab" id="lbMin">حد التنبيه (' + esc(bName || 'كجم') + ')</span><input class="sinp num" id="fMin" type="text" data-qnum inputmode="decimal" value="' + esc(nz(it.min)) + '" placeholder="0"></div>' +
+      '<div class="srow"><span class="slab" id="lbCost">التكلفة/' + esc(bName || 'كجم') + '</span><input class="sinp num" id="fCost" type="text" data-qnum inputmode="decimal" value="' + esc(zv(it.cost)) + '"></div>' +
+      '<div class="srow"><span class="slab" id="lbSale">البيع/' + esc(bName || 'كجم') + '</span><input class="sinp num" id="fSale" type="text" data-qnum inputmode="decimal" value="' + esc(zv(it.sale)) + '"></div>' +
+      '<div class="srow"><span class="slab" id="lbMin">حد التنبيه (' + esc(bName || 'كجم') + ')</span><input class="sinp num" id="fMin" type="text" data-qnum inputmode="decimal" value="' + esc(zv(it.min)) + '"></div>' +
       '</div>' +
       (id ? (function () {
         var sl = itemSales(it.name), stk = r2(itemReceived(it) - sl.qty);
@@ -2303,7 +2322,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       '<b class="num le-qv" id="leQv">' + esc(fmt(qn)) + '</b>' +
       '<button type="button" class="qs-btn" id="lePlus" aria-label="أكتر">+</button></div></label>' +
       (kg > 0 ? '<label class="fld"><span>وزن الوحدة</span><b class="inp num le-ro" id="leKg"><span>' + esc(fmt(kg)) + '</span><i>كجم</i></b></label>' : '') +
-      '<label class="fld"><span>السعر</span><input class="inp num" id="lePrice" type="text" data-qnum inputmode="decimal" min="0" step="any" value="' + esc(nz(l.price)) + '"></label>' +
+      '<label class="fld"><span>السعر</span><input class="inp num" id="lePrice" type="text" data-qnum inputmode="decimal" min="0" step="any" value="' + esc(zv(l.price)) + '"></label>' +
       '</div>' +
       '<div id="leWarn"></div>' +
       '<div class="sheet-actions"><button class="btn ghost" id="leDel">مسح الصنف</button><button class="btn" id="leOk">تم</button></div>';
@@ -2464,7 +2483,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       '<svg class="u-caret" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>' +
       '<input type="hidden" class="sp-unit" value="' + esc(r.unit) + '"></div>' +
       '<div class="ur-f"><span>الكمية</span>' +
-      '<input class="inp num sp-qty" type="text" data-qnum inputmode="decimal" min="0" step="any" value="' + esc(nz(r.qty)) + '" placeholder="0"></div>' +
+      '<input class="inp num sp-qty" type="text" data-qnum inputmode="decimal" min="0" step="any" value="' + esc(zv(r.qty)) + '"></div>' +
       '<div class="ur-f sp-dcol"><span>التاريخ</span>' +
       '<input class="inp sp-date num" type="text" data-qnum inputmode="numeric" placeholder="يوم/شهر/سنة" value="' + esc(dmy(r.date || '')) + '" data-dshow="' + esc(r.date || '') + '"></div>' +
       '</div></div>';
@@ -2919,8 +2938,8 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       '<div class="ip-body">' +
       '<div class="qedit-n">' + esc(r.t || '') + (un ? ' <em>· ' + esc(un) + '</em>' : '') + '</div>' +
       '<div class="qedit-2">' +
-      '<label class="fld"><span>الكمية</span><input class="inp num" id="qEw" data-qnum inputmode="decimal" autocomplete="off" value="' + esc(quoteQtyOnly(r)) + '"></label>' +
-      '<label class="fld"><span>السعر</span><input class="inp num" id="qEp" data-qnum inputmode="decimal" autocomplete="off" value="' + esc(r.p == null ? '' : r.p) + '"></label>' +
+      '<label class="fld"><span>الكمية</span><input class="inp num" id="qEw" data-qnum inputmode="decimal" autocomplete="off" value="' + esc(zv(quoteQtyOnly(r))) + '"></label>' +
+      '<label class="fld"><span>السعر</span><input class="inp num" id="qEp" data-qnum inputmode="decimal" autocomplete="off" value="' + esc(zv(r.p)) + '"></label>' +
       '</div>' +
       '</div>' +
       '<div class="qedit-acts">' +
@@ -3170,9 +3189,9 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       '<label class="fld"><span>اسم النوع</span><input class="inp" id="ntName" placeholder="فايبر جلاس HL-300" autocomplete="off"></label>' +
       '<div class="two">' +
       '<label class="fld"><span>الوحدة</span><input class="inp" id="ntUnit" value="' + esc(uName) + '" autocomplete="off"></label>' +
-      '<label class="fld"><span>الوزن (كجم)</span><input class="inp num" id="ntKg" type="text" data-qnum inputmode="decimal" min="0" step="any" value="' + esc(nz(uKg)) + '"></label>' +
+      '<label class="fld"><span>الوزن (كجم)</span><input class="inp num" id="ntKg" type="text" data-qnum inputmode="decimal" min="0" step="any" value="' + esc(zv(uKg)) + '"></label>' +
       '</div>' +
-      '<label class="fld"><span>سعر البيع <em class="tiny muted">(اختياري)</em></span><input class="inp num" id="ntSale" type="text" data-qnum inputmode="decimal" min="0" step="any" placeholder="0"></label>' +
+      '<label class="fld"><span>سعر البيع <em class="tiny muted">(اختياري)</em></span><input class="inp num" id="ntSale" type="text" data-qnum inputmode="decimal" min="0" step="any"></label>' +
       '<button class="btn wide" id="ntSave">حفظ وإضافته للعرض</button>');
     var nmf = $('#ntName'); if (nmf) nmf.focus();
     $('#ntSave').onclick = function () {
