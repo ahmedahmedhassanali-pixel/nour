@@ -1494,3 +1494,19 @@ button.ln-unit:active{background:#E7EEF6}
 .u3-row.four .u3-box,.u3-row.four .inp{font-size:13px;padding:0 7px;height:44px}
 .u3-row.four .u3-box{gap:3px}
 .u3-row.four .u-caret{width:12px;height:12px;flex:0 0 auto}
+
+.cust-fab{position:fixed;right:16px;bottom:calc(72px + env(safe-area-inset-bottom) + 14px);width:56px;height:56px;border:0;border-radius:50%;background:#1E5288;color:#fff;display:grid;place-items:center;box-shadow:0 8px 22px rgba(15,42,68,.35);z-index:28;cursor:pointer}
+.cust-fab svg{width:27px;height:27px}
+.cust-fab:active{transform:scale(.97)}
+
+.li-btn{background:none;border:0;padding:0;margin:0;font-family:inherit;text-align:right;cursor:pointer;display:block;width:100%}
+.li-btn:active{opacity:.72}
+
+.imp-bar.imp3{gap:6px}
+.imp-bar.imp3 .btn.imp{flex:1 1 0;min-width:0;padding:10px 4px;font-size:11.5px;gap:4px;border-radius:13px;white-space:nowrap}
+.imp-bar.imp3 .btn.imp svg{width:15px;height:15px}
+
+.li-meta{font-size:11.5px;color:#93A6B7;margin-top:3px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li-meta b{font-weight:700;color:#55708A}
+.li-meta i{font-style:normal;color:#C2D0DB;margin:0 1px}
+.li-meta-e{color:#AEBCC8;font-size:11.5px}

@@ -300,7 +300,8 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     sheet: '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     alert: '<path d="M12 3 2.6 20h18.8L12 3z"/><path d="M12 9.4v4.6"/><path d="M12 17.2v.1"/>',
-    truck: '<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17.5" cy="18" r="1.6"/>'
+    truck: '<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17.5" cy="18" r="1.6"/>',
+    phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7 12.8 12.8 0 0 0 .7 2.8 2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4 12.8 12.8 0 0 0 2.8.7A2 2 0 0 1 22 16.9z"/>'
   };
   function ic(name, size, fill) {
     var p = ICONS[name] || '';
@@ -1288,22 +1289,43 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
   }
   function custView() {
     var cs = S.customers.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ar'); });
-    var impBar = '<div class="imp-bar">' +
-      '<button class="btn ghost imp" id="impXls">' + ic('sheet', 18) + '<span>استيراد من Excel</span></button>' +
-      '<button class="btn ghost imp" id="impVcf">' + ic('person', 18) + '<span>ملف جهات الاتصال</span></button>' +
+    var CUST_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.5" cy="8" r="3.1"/><path d="M3.8 19.5c0-3.2 2.6-5.3 5.7-5.3 1.5 0 2.8.4 3.8 1.2"/><path d="M17.5 8.5v5M15 11h5"/></svg>';
+    var impBar = '<div class="imp-bar imp3">' +
+      '<button class="btn ghost imp" id="impXls">' + ic('sheet', 18) + '<span>من Excel</span></button>' +
+      '<button class="btn ghost imp" id="impVcf">' + ic('person', 18) + '<span>ملف جهات</span></button>' +
+      '<button class="btn ghost imp" id="impContacts">' + ic('person', 18) + '<span>من الموبايل</span></button>' +
       '<input type="file" id="impXlsFile" accept=".xlsx,.xls,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden>' +
       '<input type="file" id="impVcfFile" accept=".vcf,text/vcard,text/x-vcard,text/directory" hidden>' +
-      '</div>' +
-      '<button class="btn ghost imp wide" id="impContacts">' + ic('person', 18) + '<span>من جهات الاتصال (أندرويد)</span></button>';
+      '</div>';
+    var invBy = {};
+    (S.invoices || []).forEach(function (x) {
+      if (x.draft) return;
+      var k = x.customerId || '';
+      if (!k) { var nm = String(x.cName || '').trim(); k = nm ? 'n:' + nm : ''; }
+      if (!k) return;
+      var b = invBy[k] || (invBy[k] = { n: 0, tot: 0, last: '' });
+      var tt = invTotals(x);
+      b.n++; b.tot = r2(b.tot + tt.total);
+      if (String(x.date || '') > b.last) b.last = String(x.date || '');
+    });
+    function custMeta(c) {
+      var b = invBy[c.id] || invBy['n:' + String(c.name || '').trim()];
+      if (!b || !b.n) return '<span class="li-meta-e">لسه مفيش فواتير</span>';
+      var word = b.n === 1 ? 'فاتورة' : (b.n === 2 ? 'فاتورتين' : (b.n <= 10 ? 'فواتير' : 'فاتورة'));
+      return '<b class="num">' + b.n + '</b> ' + word + ' <i>·</i> <b class="num">' + fmt(b.tot) + '</b> ج.م' +
+        (b.last ? ' <i>·</i> آخر تعامل <b class="num">' + dmy(b.last) + '</b>' : '');
+    }
+
     var body = impBar + (cs.length ? '<div class="card list">' + cs.map(function (c) {
       var ph = waPhone(c.phone);
-      return '<div class="li"><div class="li-main"><div class="li-t">' + esc(c.name) + '</div>' +
-        '<div class="li-s">' + esc(c.phone ? showPhone(c.phone) : 'بدون تليفون') + (c.area ? ' · ' + esc(c.area) : '') + '</div></div>' +
-        (ph ? '<a class="icon-btn sm" href="https://wa.me/' + ph + '" target="_blank" rel="noopener">' + ic('wa', 18, true) + '</a>' : '') +
-        '<button class="icon-btn sm" data-edit-cust="' + c.id + '">' + ic('edit') + '</button></div>';
+      return '<div class="li"><button type="button" class="li-main li-btn" data-edit-cust="' + c.id + '"><div class="li-t">' + esc(c.name) + '</div>' +
+        '<div class="li-s">' + esc(c.phone ? showPhone(c.phone) : 'بدون تليفون') + (c.area ? ' · ' + esc(c.area) : '') + '</div>' +
+        '<div class="li-meta">' + custMeta(c) + '</div></button>' +
+        (c.phone ? '<a class="icon-btn sm" href="tel:' + esc(String(c.phone).replace(/[^0-9+]/g, '')) + '" aria-label="اتصال">' + ic('phone') + '</a>' : '') +
+        (ph ? '<a class="icon-btn sm" href="https://wa.me/' + ph + '" target="_blank" rel="noopener">' + ic('wa', 18, true) + '</a>' : '') + '</div>';
     }).join('') + '</div>'
       : '<div class="empty"><div class="empty-ic">' + ic('person', 52) + '</div><div class="empty-t">لسه مفيش عملاء</div><div class="empty-s">زوّد عملاءك مرة واحدة، أو استوردهم كلهم من ملف أو من جهات الاتصال</div></div>');
-    return body + '<button class="btn wide" id="addCust2">+ عميل جديد</button>';
+    return body + '<button type="button" class="cust-fab" id="addCustFab" aria-label="إضافة عميل">' + CUST_SVG + '</button>';
   }
   function wireData() {
     var mv = $('#mvOpen'); if (mv) mv.onclick = function () { location.hash = '#/stock'; };
@@ -1313,7 +1335,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     $$('[data-edit-cat]').forEach(function (b) { b.onclick = function () { catSheet(b.getAttribute('data-edit-cat')); }; });
   }
   function wireCust() {
-    var ac = $('#addCust2'); if (ac) ac.onclick = function () { customerSheet(''); };
+    var cf = $('#addCustFab'); if (cf) cf.onclick = function () { customerSheet(''); };
     var ix = $('#impXls'); if (ix) ix.onclick = function () { $('#impXlsFile').click(); };
     var ixf = $('#impXlsFile'); if (ixf) ixf.onchange = function () {
       var f = this.files && this.files[0]; this.value = '';
