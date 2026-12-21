@@ -1311,8 +1311,8 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     function custMeta(c) {
       var b = invBy[c.id] || invBy['n:' + String(c.name || '').trim()];
       if (!b || !b.n) return '<span class="li-meta-e">لسه مفيش فواتير</span>';
-      var word = b.n === 1 ? 'فاتورة' : (b.n === 2 ? 'فاتورتين' : (b.n <= 10 ? 'فواتير' : 'فاتورة'));
-      return '<b class="num">' + b.n + '</b> ' + word + ' <i>·</i> <b class="num">' + fmt(b.tot) + '</b> ج.م' +
+      var head = b.n === 2 ? 'فاتورتين' : ('<b class="num">' + b.n + '</b> ' + (b.n === 1 || b.n > 10 ? 'فاتورة' : 'فواتير'));
+      return head + ' <i>·</i> <b class="num">' + fmt(b.tot) + '</b> ج.م' +
         (b.last ? ' <i>·</i> آخر تعامل <b class="num">' + dmy(b.last) + '</b>' : '');
     }
 
