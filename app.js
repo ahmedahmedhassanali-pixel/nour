@@ -1144,7 +1144,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
   function itemsRows(inv, cls) {
     return (inv.lines || []).map(function (l) {
       return '<div class="' + cls + '">' +
-        '<div class="ir-n"><b>' + esc(l.name) + '</b><span>' + esc(l.unit || '') + (l.unit ? ' · ' : '') + (lineKg(l) > 1 ? fmt(lineKg(l)) + ' كجم · ' : '') + fmt(l.qty) + ' × ' + fmt(l.price) + '</span></div>' +
+        '<div class="ir-n"><b>' + (function () { var c = invLineCat(l); return (c && normName(c) !== normName(l.name)) ? '<i class="lc-cat">' + esc(c) + '</i> ' : ''; })() + esc(l.name) + '</b><span>' + esc(l.unit || '') + (l.unit ? ' · ' : '') + (lineKg(l) > 1 ? fmt(lineKg(l)) + ' كجم · ' : '') + fmt(l.qty) + ' × ' + fmt(l.price) + '</span></div>' +
         '<div class="ir-v num">' + fmt(lineAmt(l)) + '</div></div>';
     }).join('');
   }
