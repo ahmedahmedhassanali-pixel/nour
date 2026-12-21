@@ -170,6 +170,15 @@
   function itemMin(it) { return r2(it && it.min); }
   function itemLow(it) { var mn = itemMin(it); return mn > 0 && itemStock(it) <= mn; }
   function lowItems() { return (S.items || []).filter(itemLow); }
+  var DAILYKEY = 'nour_dailyrep';
+  function dailyRepShow() {
+    var now = new Date();
+    if (now.getDay() === 5) return false;
+    if (now.getHours() < 17) return false;
+    try { if (localStorage.getItem(DAILYKEY) === todayStr()) return false; } catch (e) { }
+    return true;
+  }
+  function dailyRepDone() { try { localStorage.setItem(DAILYKEY, todayStr()); } catch (e) { } }
 
   var VAT_RATE = 0.14; /* نسبة ضريبة القيمة المضافة — مكان واحد بس */
 var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', 'برميل', 'متر', 'كرتونة'];
@@ -656,17 +665,28 @@ var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صف
     });
     var rm = rpMonthData(rpThisMonth());
     var lows = lowItems().sort(function (a, b) { return itemStock(a) - itemStock(b); });
-    var lowHtml = lows.length ? '<div class="card low-card">' +
-      '<div class="low-h">' + ic('alert', 17) + '<span>قرب يخلص</span></div>' +
-      lows.map(function (it) {
-        return '<button type="button" class="low-row" data-low="' + esc(it.id) + '">' +
-          '<span class="low-n">' + esc(it.name) + '</span>' +
-          '<span class="low-v">باقي ' + fmt(itemStock(it)) + ' كجم</span></button>';
-      }).join('') + '</div>' : '';
+    var dailyHtml = dailyRepShow() ? '<div class="card daily-card" id="dailyCard">' +
+      '<div class="daily-h"><span>تقرير اليوم</span>' +
+      '<button type="button" class="daily-x" id="dailyX" aria-label="قفل">&times;</button></div>' +
+      '<div class="daily-g">' +
+      '<div class="daily-c"><span>مبيعات النهاردة</span><b class="num">' + fmt(todayTotal) + '</b></div>' +
+      '<div class="daily-c"><span>فواتير</span><b class="num">' + fmt(realInvs.length) + '</b></div>' +
+      '<div class="daily-c"><span>مستحقات</span><b class="num">' + fmt(remTotal) + '</b></div>' +
+      '</div>' +
+      (lows.length ? '<div class="daily-low">' + lows.length + (lows.length === 1 ? ' صنف قرب يخلص' : ' أصناف قربت تخلص') + '</div>' : '') +
+      '</div>' : '';
+    var lowHtml = (lows.length && !dailyHtml) ? '<button type="button" class="low-strip" id="lowStrip">' +
+      ic('alert', 16) +
+      '<span class="low-strip-t">' + (lows.length === 1
+        ? esc(lows[0].name) + ' قرب يخلص — باقي ' + fmt(itemStock(lows[0])) + ' كجم'
+        : lows.length + ' أصناف قربت تخلص') + '</span>' +
+      '<span class="low-strip-ar">&#8250;</span></button>' : '';
     return '<div class="home2">' +
+      dailyHtml +
+      (dailyHtml ? '' :
       '<div class="kpi"><div class="kpi-l">مبيعات النهاردة<em>' + dmy(today) + ' · ' + todayCount + (todayCount === 1 ? ' فاتورة' : ' فواتير') + '</em></div><div class="kpi-v"><b class="num">' + fmt(todayTotal) + '</b><i>ج.م</i></div></div>' +
       '<div class="kpi"><div class="kpi-l">عدد الفواتير<em>' + (lastDate ? 'آخر فاتورة ' + dmy(lastDate) : 'لسه مفيش فواتير') + '</em></div><div class="kpi-v"><b class="num">' + fmt(realInvs.length) + '</b><i>فاتورة</i></div></div>' +
-      '<div class="kpi' + (remTotal > 0 ? ' due' : '') + '"><div class="kpi-l">المستحقات<em>' + (dueCustomers ? 'على ' + dueCustomers + (dueCustomers === 1 ? ' عميل' : ' عملاء') : 'مفيش مستحقات') + '</em></div><div class="kpi-v"><b class="num">' + fmt(remTotal) + '</b><i>ج.م</i></div></div>' +
+      '<div class="kpi' + (remTotal > 0 ? ' due' : '') + '"><div class="kpi-l">المستحقات<em>' + (dueCustomers ? 'على ' + dueCustomers + (dueCustomers === 1 ? ' عميل' : ' عملاء') : 'مفيش مستحقات') + '</em></div><div class="kpi-v"><b class="num">' + fmt(remTotal) + '</b><i>ج.م</i></div></div>') +
       lowHtml +
       '<div class="home-tiles">' +
       '<button type="button" class="home-tile" id="homeStock">المخزون</button>' +
@@ -686,7 +706,8 @@ var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صف
   function wireHome() {
     var mv = $('#mvOpen'); if (mv) mv.onclick = function () { location.hash = '#/stock'; };
     var hs = $('#homeStock'); if (hs) hs.onclick = function () { location.hash = '#/stock'; };
-    $$('[data-low]').forEach(function (b) { b.onclick = function () { stockSheet(b.getAttribute('data-low')); }; });
+    var lsp = $('#lowStrip'); if (lsp) lsp.onclick = function () { location.hash = '#/stock'; };
+    var dx = $('#dailyX'); if (dx) dx.onclick = function () { dailyRepDone(); var c = $('#dailyCard'); if (c) c.parentNode.removeChild(c); };
     var nc = $('#newCat'); if (nc) nc.onclick = function () { catNewSheet(); };
     $$('[data-edit-cat]').forEach(function (b) { b.onclick = function () { catSheet(b.getAttribute('data-edit-cat')); }; });
   }
@@ -881,6 +902,15 @@ var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صف
     var tot = lineAmt(l);
     var hasPrice = r2(l.price) > 0;
     var unitTxt = (l.unit || '—') + (kg > 1 ? ' · ' + fmt(kg) + ' كجم' : '');
+    var lit = l.itemId ? findItem(l.itemId) : null;
+    if (!lit) { for (var lk = 0; lk < S.items.length; lk++) { if (S.items[lk].name === l.name) { lit = S.items[lk]; break; } } }
+    var lw = '', lstk = lit ? itemStock(lit) : 0, need = r2(qty * kg);
+    if (lit && itemLow(lit)) {
+      lw += '<div class="ln-warn">' + ic('alert', 15) + '<span>قرب يخلص — باقي ' + fmt(lstk) + ' كجم (الحد ' + fmt(itemMin(lit)) + ')</span></div>';
+    }
+    if (lit && need > lstk) {
+      lw += '<div class="ln-warn ln-warn-2">' + ic('alert', 15) + '<span>الكمية أكتر من المتبقي — زيادة ' + fmt(r2(need - lstk)) + ' كجم</span></div>';
+    }
     return '<div class="line" data-line="' + i + '">' +
       '<div class="ln-top">' +
       '<div class="ln-name">' + esc(l.name) + '</div>' +
@@ -897,6 +927,7 @@ var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صف
       '<label class="ln-price"><input class="num price-in" type="number" inputmode="decimal" min="0" step="any" aria-label="السعر" placeholder="السعر" data-price="' + i + '" value="' + esc(nz(l.price)) + '"></label>' +
       '<button class="line-del" data-rm="' + i + '" aria-label="مسح الصنف">' + ic('trash', 19) + '</button>' +
       '</div>' +
+      lw +
       '</div>';
   }
 
@@ -922,6 +953,14 @@ var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صف
       '<span class="pc-v' + (nItems ? '' : ' empty') + '">' + (nItems ? linesCountLabel(nItems) : 'اختار الأصناف') + '</span>' +
       '</button>' +
       '</div>' +
+      (function () {
+        var bad = (d.lines || []).filter(function (l) {
+          var it = lineItemOf(l);
+          return it && (itemLow(it) || r2(r2(l.qty) * lineKg(l)) > itemStock(it));
+        });
+        if (!bad.length) return '';
+        return '<div class="ln-warn">' + ic('alert', 15) + '<span>' + (bad.length === 1 ? esc(bad[0].name) + ' قرب يخلص' : bad.length + ' أصناف قربت تخلص') + '</span></div>';
+      })() +
       '<div class="card money extras">' +
       '<div class="money-h">إضافات (اختياري)</div>' +
       '<div class="trow vat-row' + (t.vatOn ? '' : ' is-off') + '" id="tVatRow"><span>ضريبة القيمة المضافة ' + Math.round(VAT_RATE * 100) + '٪</span>' +
@@ -2027,12 +2066,27 @@ var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صف
   function pvLineHtml(l, i) {
     var q = r2(l.qty) > 0 ? r2(l.qty) : 1, kg = lineKg(l);
     var sub = (l.unit || '') + (kg > 1 ? ' · ' + fmt(kg) + ' كجم' : '') + ' · ' + fmt(q) + ' × ' + fmt(l.price);
+    var lwchip = '';
+    var lwIt = lineItemOf(l);
+    if (lwIt && (itemLow(lwIt) || r2(r2(l.qty) * lineKg(l)) > itemStock(lwIt))) lwchip = '<span class="low-chip">قرب يخلص</span>';
     return '<button type="button" class="pv-line" data-pv="' + i + '">' +
-      '<span class="pv-n"><b>' + esc(l.name) + '</b><em>' + esc(sub) + '</em></span>' +
+      '<span class="pv-n"><b>' + esc(l.name) + '</b>' + lwchip + '<em>' + esc(sub) + '</em></span>' +
       '<span class="pv-v num">' + fmt(lineAmt(l)) + '</span>' +
       '<span class="pv-pen">' + ic('edit', 15) + '</span></button>';
   }
 
+  function lineItemOf(l) {
+    var it = l && l.itemId ? findItem(l.itemId) : null;
+    if (!it && l) { for (var k = 0; k < S.items.length; k++) { if (S.items[k].name === l.name) { it = S.items[k]; break; } } }
+    return it;
+  }
+  function lineWarnHtml(l, qty) {
+    var it = lineItemOf(l); if (!it) return '';
+    var stk = itemStock(it), need = r2(r2(qty) * lineKg(l)), out = '';
+    if (itemLow(it)) out += '<div class="ln-warn">' + ic('alert', 15) + '<span>قرب يخلص — باقي ' + fmt(stk) + ' كجم (الحد ' + fmt(itemMin(it)) + ')</span></div>';
+    if (need > stk) out += '<div class="ln-warn ln-warn-2">' + ic('alert', 15) + '<span>الكمية أكتر من المتبقي — زيادة ' + fmt(r2(need - stk)) + ' كجم</span></div>';
+    return out;
+  }
   function lineEditPop(i) {
     var l = draft && draft.lines[i]; if (!l) return;
     var kg = lineKg(l);
@@ -2047,11 +2101,13 @@ var UNITS = ['كجم', 'علبة', 'لتر', 'شيكارة', 'جالون', 'صف
       (kg > 0 ? '<label class="fld"><span>وزن الوحدة</span><b class="inp num le-ro" id="leKg"><span>' + esc(fmt(kg)) + '</span><i>كجم</i></b></label>' : '') +
       '<label class="fld"><span>السعر</span><input class="inp num" id="lePrice" type="number" inputmode="decimal" min="0" step="any" value="' + esc(nz(l.price)) + '"></label>' +
       '</div>' +
+      '<div id="leWarn"></div>' +
       '<div class="sheet-actions"><button class="btn ghost" id="leDel">مسح الصنف</button><button class="btn" id="leOk">تم</button></div>';
     openPop(html);
     var qv = $('#leQv'), pr = $('#lePrice');
     var mn = $('#leMinus'), pl = $('#lePlus');
-    var paintQ = function () { if (qv) qv.textContent = fmt(qn); };
+    var paintQ = function () { if (qv) qv.textContent = fmt(qn); var wb = $('#leWarn'); if (wb) wb.innerHTML = lineWarnHtml(l, qn); };
+    paintQ();
     if (mn) mn.onclick = function () { qn = Math.max(1, r2(qn) - 1); paintQ(); };
     if (pl) pl.onclick = function () { qn = r2(qn) + 1; paintQ(); };
     var commit = function () {
