@@ -343,6 +343,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     truck: '<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17.5" cy="18" r="1.6"/>',
     phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7 12.8 12.8 0 0 0 .7 2.8 2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4 12.8 12.8 0 0 0 2.8.7A2 2 0 0 1 22 16.9z"/>',
     down: '<path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="M20.5 20.5l-4.2-4.2"/>',
   };
   function ic(name, size, fill) {
     var p = ICONS[name] || '';
@@ -1747,6 +1748,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       '<b class="mv-lbl">' + esc(rpLabel(m)) + '</b>' +
       '<button type="button" class="mv-nav" id="mvNext" aria-label="الشهر الجاي">&lsaquo;</button>' +
       '<button type="button" class="mv-add" id="stkAdd" aria-label="إضافة صنف">+</button>' +
+      '<button type="button" class="mv-prev" id="stkPrev" aria-label="معاينة">' + ic('search', 19) + '</button>' +
       '</div>';
   }
   function stockView() {
@@ -1802,6 +1804,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     $$('[data-edit-cat]').forEach(function (b) { b.onclick = function () { catSheet(b.getAttribute('data-edit-cat')); }; });
     $$('[data-add-item]').forEach(function (b) { b.onclick = function () { quickAddSheet(b.getAttribute('data-add-item')); }; });
     var sa = $('#stkAdd'); if (sa) sa.onclick = function () { stockAddSheet(); };
+    var sp = $('#stkPrev'); if (sp) sp.onclick = function () { stockPreviewSheet(); };
   }
   function stockSheet(id) {
     var it = findItem(id); if (!it) return;
@@ -1854,6 +1857,32 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     if (!out.length) S.items.forEach(function (x) { addU(itemUnits(x)[0]); });
     if (!out.length) out.push({ name: 'كجم', kg: 1 });
     return out.slice(0, 4);
+  }
+  /* معاينة: كل الأصناف أبجديًا وحركة المخزون بتاعتها في قايمة واحدة */
+  function stockPreviewSheet() {
+    var m = ui.stockMonth || rpThisMonth();
+    var rows = S.items.slice().sort(byNameAr);
+    var body = rows.map(function (it) {
+      var st = stockCalc(m, it);
+      var u = itemUnits(it)[0];
+      return '<div class="pv-stk">' +
+        '<div class="pv-stk-h"><b>' + esc(it.name) + '</b>' +
+        '<span>' + esc(catOf(it)) + (u ? ' · ' + esc(unitLbl(u.name, u.kg)) : '') + '</span></div>' +
+        '<div class="pv-stk-g">' +
+        '<div class="pv-stk-c"><span>أول المدة</span><b class="num">' + fmt(st.open) + '</b></div>' +
+        '<div class="pv-stk-c"><span>الوارد</span><b class="num">' + fmt(st.in) + '</b></div>' +
+        '<div class="pv-stk-c"><span>المبيعات</span><b class="num">' + fmt(st.sold) + '</b></div>' +
+        '<div class="pv-stk-c pv-rem"><span>المتبقي</span><b class="num' + (st.rem < 0 ? ' neg' : '') + '">' + fmt(st.rem) + '</b></div>' +
+        '</div></div>';
+    }).join('');
+    openPop('<div class="ip-sheet">' +
+      '<div class="ip-bar"><div class="ip-title"><span>معاينة حركة المخزون — ' + esc(rpLabel(m)) + '</span></div>' +
+      '<button class="sheet-x" id="spClose" aria-label="قفل">&times;</button></div>' +
+      '<div class="ip-body">' +
+      (rows.length ? body : '<div class="q-hint">لسه مفيش أصناف.</div>') +
+      '</div></div>', true);
+    $('#spClose').onclick = function () { closePop(); };
+    try { document.querySelector('#popWrap .pop-sheet').classList.add('pop-full'); } catch (e) { }
   }
   /* زر + في حركة المخزون: قسم موجود → أصنافه → صنف جديد، أو قسم جديد */
   function stockAddSheet(cat) {
