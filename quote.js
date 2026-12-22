@@ -114,25 +114,26 @@
     var m = w.match(/[\d]+(?:\.[\d]+)?/);
     return m ? m[0] : '';
   }
-  function sheet(q, st, mode) {
-    st = st || {};
-    var isList = mode === 'list' || !!(q && q.list);
-    var rows = (q && q.rows) || [];
-    var count = Math.max(12, rows.length);
-    var cls = 'qs-tbl' + (rows.length > 16 ? ' qs-denser' : (rows.length > 12 ? ' qs-dense' : ''));
-    var body = '';
-    for (var i = 0; i < count; i++) {
-      var r = rows[i] || {};
-      body += '<tr>' +
-        '<td>' + ad(esc(r.t || '')) + '</td>' +
-        '<td>' + ad(esc(r.n || '')) + '</td>' +
-        '<td>' + ad(esc(unitOf(r))) + '</td>' +
-        '<td>' + ad(esc(qtyOf(r))) + '</td>' +
-        (isList ? '' : '<td class="qs-price">' + money(r.p) + '</td>') +
-        '</tr>';
-    }
-    /* الإجمالي زي الفاتورة: الكمية × وزن الوحدة × السعر (السعر للكيلو) */
-    var tot = 0;
+  function qIsList(q, mode) { return mode === 'list' || !!(q && q.list); }
+  function qRowHtml(r, isList) {
+    return '<tr>' +
+      '<td>' + ad(esc(r.t || '')) + '</td>' +
+      '<td>' + ad(esc(r.n || '')) + '</td>' +
+      '<td>' + ad(esc(unitOf(r))) + '</td>' +
+      '<td>' + ad(esc(qtyOf(r))) + '</td>' +
+      (isList ? '' : '<td class="qs-price">' + money(r.p) + '</td>') +
+      '</tr>';
+  }
+  function qEmptyRow(isList) {
+    return '<tr class="qs-empty"><td></td><td></td><td></td><td></td>' + (isList ? '' : '<td></td>') + '</tr>';
+  }
+  function qThead(isList) {
+    return isList
+      ? '<thead><tr><th style="width:40%">اسم الصنف</th><th style="width:18%">النوع</th><th style="width:22%">الوحدة</th><th style="width:20%">الكمية</th></tr></thead>'
+      : '<thead><tr><th style="width:34%">اسم الصنف</th><th style="width:14%">النوع</th><th style="width:18%">الوحدة</th><th style="width:14%">الكمية</th><th style="width:20%">السعر</th></tr></thead>';
+  }
+  function qTotal(q) {
+    var rows = (q && q.rows) || [], tot = 0;
     for (var j = 0; j < rows.length; j++) {
       var rr = rows[j] || {};
       var qv = Number(String(qtyOf(rr)).replace(/[^\d.]/g, ''));
@@ -142,16 +143,14 @@
       if (!isFinite(kv) || !kv) kv = 1;
       tot += qv * kv * pv;
     }
-    tot = Math.round(tot * 100) / 100;
-    if (!isList) body += '<tr class="qs-tot"><td>الإجمالي</td><td></td><td></td><td></td><td class="qs-price">' + money(tot) + '</td></tr>';
+    return Math.round(tot * 100) / 100;
+  }
+  /* هيدر الورقة — العنوان والمقدمة في الصفحة الأولى بس */
+  function qHead(q, st, isList, first) {
     var dateTxt = (q && q.date) ? dmy(q.date) : '<span class="qs-dots">............................</span>';
     var name = st.bizLegal || st.bizName || 'شركة النور لتوريد خامات ومنتجات البوليستر والفيبرجلاس';
     var addr = st.bizAddrLegal || st.bizAddr || '';
-    var en = st.bizLegalEn || '';
-
-    return '<div class="qs-page" dir="rtl">' +
-      '<div class="qs-wm"><img src="icons/logo-header.png" alt=""></div>' +
-      '<div class="qs-band"></div><div class="qs-band3"></div><div class="qs-band2"></div>' +
+    return '<div class="qs-band"></div><div class="qs-band3"></div><div class="qs-band2"></div>' +
       '<div class="qs-head">' +
       '<div class="qs-brand">' +
       '<div class="qs-logo"><img src="icons/logo-header.png" alt=""></div>' +
@@ -163,20 +162,54 @@
       '<div class="qs-rl">' + IC_PHONE + '<span>موبايل: ' + esc(st.bizPhone2 || st.bizPhone || '') + '</span></div>' +
       '</div></div>' +
       '<div class="qs-rule"></div>' +
-      '<div class="qs-date">التاريخ: ' + dateTxt + '</div>' +
-      '<div class="qs-titlewrap"><div class="qs-title">' + (isList ? 'قائمة منتجات' : 'عرض سعر') + '</div></div>' +
-      '<div class="qs-hello">تحية طيبة وبعد،</div>' +
-      '<div class="qs-intro">' + (isList
-        ? 'يسعدنا أن نقدم إلى سيادتكم قائمة منتجات شركة النور لتوريد خامات ومنتجات البوليستر والفيبرجلاس، وآملين أن تنال إعجابكم ...'
-        : 'يسعدنا أن نقدم إلى سيادتكم عرض الأسعار الخاص بشركة النور لتوريد خامات ومنتجات البوليستر والفيبرجلاس، وآملين أن ينال العرض قبولكم ...') + '</div>' +
-      (isList
-        ? '<table class="' + cls + '"><thead><tr><th style="width:40%">اسم الصنف</th><th style="width:18%">النوع</th><th style="width:22%">الوحدة</th><th style="width:20%">الكمية</th></tr></thead><tbody>' + body + '</tbody></table>'
-        : '<table class="' + cls + '"><thead><tr><th style="width:34%">اسم الصنف</th><th style="width:14%">النوع</th><th style="width:18%">الوحدة</th><th style="width:14%">الكمية</th><th style="width:20%">السعر</th></tr></thead><tbody>' + body + '</tbody></table>') +
-      (isList ? '' : '<div class="qs-deliv">سيتم التوريد خلال أسبوع من تاريخ العرض.</div>') +
-      '<div class="qs-sign">وتفضلوا بقبول فائق الاحترام والتقدير<br>التوقيع والختم: <span class="qs-dots">............................</span></div>' +
+      '<div class="qs-date">التاريخ: ' + dateTxt + (first ? '' : ' — تابع') + '</div>' +
+      (first ? ('<div class="qs-titlewrap"><div class="qs-title">' + (isList ? 'قائمة منتجات' : 'عرض سعر') + '</div></div>' +
+        '<div class="qs-hello">تحية طيبة وبعد،</div>' +
+        '<div class="qs-intro">' + (isList
+          ? 'يسعدنا أن نقدم إلى سيادتكم قائمة منتجات شركة النور لتوريد خامات ومنتجات البوليستر والفيبرجلاس، وآملين أن تنال إعجابكم ...'
+          : 'يسعدنا أن نقدم إلى سيادتكم عرض الأسعار الخاص بشركة النور لتوريد خامات ومنتجات البوليستر والفيبرجلاس، وآملين أن ينال العرض قبولكم ...') + '</div>')
+        : '');
+  }
+  function qPage(q, st, mode, chunk, first, last) {
+    var isList = qIsList(q, mode);
+    var rows = (q && q.rows) || [];
+    var cls = 'qs-tbl' + (isList ? ' qs-list' : '') + (rows.length > 16 ? ' qs-denser' : (rows.length > 12 ? ' qs-dense' : ''));
+    var body = '';
+    for (var i = 0; i < chunk.length; i++) body += qRowHtml(chunk[i] || {}, isList);
+    if (last) {
+      var fill = Math.max(0, (isList ? 6 : 12) - chunk.length);
+      for (var f = 0; f < fill; f++) body += qEmptyRow(isList);
+      if (!isList) body += '<tr class="qs-tot"><td>الإجمالي</td><td></td><td></td><td></td><td class="qs-price">' + money(qTotal(q)) + '</td></tr>';
+    }
+    var mt = first ? (isList ? 16 : 14) : 22;
+    return '<div class="qs-page" dir="rtl">' +
+      '<div class="qs-wm"><img src="icons/logo-header.png" alt=""></div>' +
+      qHead(q, st, isList, first) +
+      '<table class="' + cls + '" style="margin-top:' + mt + 'px">' + qThead(isList) + '<tbody>' + body + '</tbody></table>' +
+      (last && !isList ? '<div class="qs-deliv">سيتم التوريد خلال أسبوع من تاريخ العرض.</div>' : '') +
+      (last ? '<div class="qs-sign">وتفضلوا بقبول فائق الاحترام والتقدير<br>التوقيع والختم: <span class="qs-dots">............................</span></div>' : '') +
       '<div class="qs-foot"></div>' +
       '</div>';
   }
+  /* تقسيم الأصناف على أكتر من ورقة لما تعدّي حدود الصفحة */
+  function qPages(q, st, mode) {
+    q = q || {}; st = st || {};
+    var rows = (q.rows || []).slice();
+    var n = rows.length;
+    if (!n) return [qPage(q, st, mode, [], true, true)];
+    if (n <= 15) return [qPage(q, st, mode, rows, true, true)];
+    var per = Math.ceil(n / Math.ceil(n / 22));
+    if (per > 22) per = 22;
+    var pages = [], i = 0, first = true;
+    while (i < n) {
+      var chunk = rows.slice(i, i + per);
+      i += chunk.length;
+      pages.push(qPage(q, st, mode, chunk, first, i >= n));
+      first = false;
+    }
+    return pages;
+  }
+  function sheet(q, st, mode) { return qPages(q, st, mode).join(''); }
 
   /* ---------- ورقة الفاتورة: نفس شكل عرض السعر (ممكن تطلع أكتر من صفحة) ---------- */
   function ivThead() {
@@ -350,28 +383,46 @@
     var host = document.getElementById('quoteHost');
     if (!host) return Promise.reject(new Error('no host'));
     host.innerHTML = sheet(q, st, mode);
-    var page = host.querySelector('.qs-page');
+    var pages = Array.prototype.slice.call(host.querySelectorAll('.qs-page'));
     var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
-    return ready.then(function () {
-      return new Promise(function (r) { setTimeout(r, 120); });
-    }).then(function () {
-      return window.html2canvas(page, {
-        scale: 3, backgroundColor: '#ffffff', useCORS: true, logging: false,
-        width: W, height: H, windowWidth: W, windowHeight: H
-      });
-    }).then(function (canvas) {
-      host.innerHTML = '';
-      if (kind === 'png') {
-        return canvasBlob(canvas).then(function (b) { return { blob: b, name: fileName(q, 'png', mode), type: 'image/png' }; });
-      }
-      var jsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
-      var pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
-      pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, 210, 297, undefined, 'FAST');
-      return { blob: pdf.output('blob'), name: fileName(q, 'pdf', mode), type: 'application/pdf' };
-    }).catch(function (e) {
-      host.innerHTML = '';
-      throw e;
-    });
+    return ready.then(function () { return new Promise(function (r) { setTimeout(r, 140); }); })
+      .then(function () {
+        var out = [], chain = Promise.resolve();
+        pages.forEach(function (page) {
+          chain = chain.then(function () {
+            return window.html2canvas(page, {
+              scale: 3, backgroundColor: '#ffffff', useCORS: true, logging: false,
+              width: W, height: H, windowWidth: W, windowHeight: H
+            }).then(function (c) { out.push(c); });
+          });
+        });
+        return chain.then(function () { return out; });
+      })
+      .then(function (canvases) {
+        host.innerHTML = '';
+        if (kind === 'png') {
+          if (canvases.length === 1) {
+            return canvasBlob(canvases[0]).then(function (b) { return { blob: b, name: fileName(q, 'png', mode), type: 'image/png' }; });
+          }
+          var hh = 0;
+          canvases.forEach(function (c) { hh += c.height; });
+          var big = document.createElement('canvas');
+          big.width = canvases[0].width; big.height = hh;
+          var ctx = big.getContext('2d');
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, big.width, big.height);
+          var y = 0;
+          canvases.forEach(function (c) { ctx.drawImage(c, 0, y); y += c.height; });
+          return canvasBlob(big).then(function (b) { return { blob: b, name: fileName(q, 'png', mode), type: 'image/png' }; });
+        }
+        var jsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+        var pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+        canvases.forEach(function (c, i) {
+          if (i) pdf.addPage();
+          pdf.addImage(c.toDataURL('image/png'), 'PNG', 0, 0, 210, 297, undefined, 'FAST');
+        });
+        return { blob: pdf.output('blob'), name: fileName(q, 'pdf', mode), type: 'application/pdf' };
+      })
+      .catch(function (e) { host.innerHTML = ''; throw e; });
   }
 
   window.BeboQuote = { sheet: sheet, build: build, injectStyle: injectStyle, digits: ad, money: money,
