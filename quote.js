@@ -430,6 +430,119 @@
       .catch(function (e) { host.innerHTML = ''; throw e; });
   }
 
+  /* ---------- كشف حساب عميل ---------- */
+  function stThead() {
+    return '<thead><tr><th style="width:22%">التاريخ</th><th style="width:18%">فاتورة رقم</th><th style="width:20%">الإجمالي</th><th style="width:20%">المدفوع</th><th style="width:20%">المتبقي</th></tr></thead>';
+  }
+  function stRow(r) {
+    return '<tr><td>' + dmy(r.date) + '</td><td>' + ad(esc(r.no == null ? '' : r.no)) + '</td>' +
+      '<td class="qs-price">' + money(r.total) + '</td>' +
+      '<td class="qs-price">' + money(r.paid) + '</td>' +
+      '<td class="qs-price">' + money(r.due) + '</td></tr>';
+  }
+  function stHeadHtml(doc, st, first, pageNo, pages) {
+    var cust = doc.cust || {};
+    var name = st.bizLegal || st.bizName || 'شركة النور لتوريد خامات ومنتجات البوليستر والفيبرجلاس';
+    var addr = st.bizAddrLegal || st.bizAddr || '';
+    var custHtml = '<div class="qs-cust"><div class="qc-n">' + esc(cust.name || '') + '</div>' +
+      (cust.phone ? '<div class="qc-p">موبايل: ' + esc(cust.phone) + '</div>' : '') + '</div>';
+    return '<div class="qs-band"></div><div class="qs-band3"></div><div class="qs-band2"></div>' +
+      '<div class="qs-head">' +
+      '<div class="qs-brand">' +
+      '<div class="qs-logo"><img src="icons/logo-header.png" alt=""></div>' +
+      '<div><div class="qs-name">' + esc(name).replace(' ومنتجات ', '<br>ومنتجات ') + '</div>' +
+      (addr ? '<div class="qs-addr">العنوان: ' + esc(addr) + '</div>' : '') +
+      '</div></div>' +
+      '<div class="qs-reg">' +
+      '<div class="qs-rl">' + IC_BRIEF + '<span>س.ت: ' + esc(st.bizCR || '') + '</span><span class="qs-dot">•</span><span>س.ض: ' + esc(st.bizTax || '') + '</span></div>' +
+      '<div class="qs-rl">' + IC_PHONE + '<span>موبايل: ' + esc(st.bizPhone2 || st.bizPhone || '') + '</span></div>' +
+      '</div></div>' +
+      '<div class="qs-rule"></div>' +
+      '<div class="qs-meta"><div class="qs-no">كشف حساب' + (pages > 1 ? (' — صفحة ' + pageNo + ' من ' + pages) : '') + '</div><div>التاريخ: ' + dmy(doc.date || '') + '</div></div>' +
+      (first ? '<div class="qs-titlewrap"><div class="qs-title">كشف حساب</div></div>' + custHtml : '');
+  }
+  function stTotalsHtml(t) {
+    t = t || {};
+    return '<tr class="qs-sub"><td>إجمالي الفواتير</td><td></td><td class="qs-price">' + money(t.total) + '</td><td class="qs-price">' + money(t.paid) + '</td><td></td></tr>' +
+      '<tr class="qs-tot"><td>المتبقي (مستحق)</td><td></td><td></td><td></td><td class="qs-price">' + money(t.due) + '</td></tr>';
+  }
+  function statementPages(doc, st) {
+    doc = doc || {}; st = st || {};
+    var rows = doc.rows || [];
+    var per = 20;
+    var pages = Math.max(1, Math.ceil(rows.length / per));
+    var out = [];
+    for (var p = 0; p < pages; p++) {
+      var chunk = rows.slice(p * per, p * per + per);
+      var first = p === 0, last = p === pages - 1;
+      var body = '';
+      chunk.forEach(function (r) { body += stRow(r); });
+      if (last) {
+        for (var f = 0; f < Math.max(0, 8 - chunk.length); f++) body += '<tr><td></td><td></td><td></td><td></td><td></td></tr>';
+        body += stTotalsHtml(doc.tot);
+      }
+      out.push('<div class="qs-page" dir="rtl">' + stHeadHtml(doc, st, first, p + 1, pages) +
+        '<table class="qs-tbl' + (rows.length > 12 ? ' qs-dense' : '') + '" style="margin-top:14px">' + stThead() + '<tbody>' + body + '</tbody></table>' +
+        (last ? '<div class="qs-sign">وتفضلوا بقبول فائق الاحترام والتقدير<br>التوقيع والختم: <span class="qs-dots">............................</span></div>' : '') +
+        '<div class="qs-foot"></div>' +
+        '<div class="qs-wm"><img src="icons/logo-header.png" alt=""></div>' +
+        '</div>');
+    }
+    return out;
+  }
+  function statementSheet(doc, st) { return statementPages(doc, st).join(''); }
+  function stFileName(doc, ext) {
+    var d = (doc && doc.date) ? String(doc.date).replace(/[^0-9]/g, '') : '';
+    return 'Nour-Hesab' + (d ? ('-' + d) : '') + '.' + ext;
+  }
+  function buildStatement(doc, st, kind) {
+    injectStyle();
+    var host = document.getElementById('quoteHost');
+    if (!host) return Promise.reject(new Error('no host'));
+    host.innerHTML = statementSheet(doc, st);
+    var pages = Array.prototype.slice.call(host.querySelectorAll('.qs-page'));
+    var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+    return ready.then(function () { return new Promise(function (r) { setTimeout(r, 140); }); })
+      .then(function () {
+        var out = [], chain = Promise.resolve();
+        pages.forEach(function (page) {
+          chain = chain.then(function () {
+            return window.html2canvas(page, {
+              scale: 3, backgroundColor: '#ffffff', useCORS: true, logging: false,
+              width: W, height: H, windowWidth: W, windowHeight: H
+            }).then(function (c) { out.push(c); });
+          });
+        });
+        return chain.then(function () { return out; });
+      })
+      .then(function (canvases) {
+        host.innerHTML = '';
+        if (kind === 'png') {
+          if (canvases.length === 1) {
+            return canvasBlob(canvases[0]).then(function (b) { return { blob: b, name: stFileName(doc, 'png'), type: 'image/png' }; });
+          }
+          var hh = 0;
+          canvases.forEach(function (c) { hh += c.height; });
+          var big = document.createElement('canvas');
+          big.width = canvases[0].width; big.height = hh;
+          var ctx = big.getContext('2d');
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, big.width, big.height);
+          var y = 0;
+          canvases.forEach(function (c) { ctx.drawImage(c, 0, y); y += c.height; });
+          return canvasBlob(big).then(function (b) { return { blob: b, name: stFileName(doc, 'png'), type: 'image/png' }; });
+        }
+        var jsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+        var pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+        canvases.forEach(function (c, i) {
+          if (i) pdf.addPage();
+          pdf.addImage(c.toDataURL('image/png'), 'PNG', 0, 0, 210, 297, undefined, 'FAST');
+        });
+        return { blob: pdf.output('blob'), name: stFileName(doc, 'pdf'), type: 'application/pdf' };
+      })
+      .catch(function (e) { host.innerHTML = ''; throw e; });
+  }
+
   window.BeboQuote = { sheet: sheet, build: build, injectStyle: injectStyle, digits: ad, money: money,
-    invoiceSheet: invoiceSheet, invoicePages: invoicePages, buildInvoice: buildInvoice };
+    invoiceSheet: invoiceSheet, invoicePages: invoicePages, buildInvoice: buildInvoice,
+    statementSheet: statementSheet, statementPages: statementPages, buildStatement: buildStatement };
 })();

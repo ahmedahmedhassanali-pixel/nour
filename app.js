@@ -760,7 +760,13 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
         ? esc(lows[0].name) + ' قرب يخلص — باقي ' + fmt(itemStock(lows[0])) + ' كجم'
         : lows.length + ' أصناف قربت تخلص') + '</span>' +
       '<span class="low-strip-ar">&#8250;</span></button>' : '';
+    var bkD = backupDays();
+    var bkHtml = bkD >= 0 ? '<div class="bk-banner" id="bkBanner">' +
+      '<div class="bk-bt">' + (S.settings.lastBackup ? ('قال <b class="num">' + bkD + '</b> يوم على آخر نسخة احتياطية') : 'لسه معملتش نسخة احتياطية') + '</div>' +
+      '<div class="bk-bs">نزّل نسخة دلوقتي — لو التليفون باظ البيانات تفضل</div>' +
+      '<button type="button" class="bk-bgo" id="bkGo">نزّل النسخة</button></div>' : '';
     return '<div class="home2">' +
+      bkHtml +
       dailyHtml +
       (dailyHtml ? '' :
       '<div class="kpi"><div class="kpi-l">مبيعات النهاردة<em>' + dmy(today) + ' · ' + todayCount + (todayCount === 1 ? ' فاتورة' : ' فواتير') + '</em></div><div class="kpi-v"><b class="num">' + fmt(todayTotal) + '</b><i>ج.م</i></div></div>' +
@@ -786,6 +792,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     var mv = $('#mvOpen'); if (mv) mv.onclick = function () { location.hash = '#/stock'; };
     var hs = $('#homeStock'); if (hs) hs.onclick = function () { location.hash = '#/stock'; };
     var lsp = $('#lowStrip'); if (lsp) lsp.onclick = function () { location.hash = '#/stock'; };
+    var bg = $('#bkGo'); if (bg) bg.onclick = function () { backupNow(); var bb = $('#bkBanner'); if (bb && bb.parentNode) bb.parentNode.removeChild(bb); };
     var dx = $('#dailyX'); if (dx) dx.onclick = function () { dailyRepDone(); var c = $('#dailyCard'); if (c) c.parentNode.removeChild(c); };
     var nc = $('#newCat'); if (nc) nc.onclick = function () { catNewSheet(); };
     $$('[data-edit-cat]').forEach(function (b) { b.onclick = function () { catSheet(b.getAttribute('data-edit-cat')); }; });
@@ -1432,6 +1439,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       return '<div class="li"><button type="button" class="li-main li-btn" data-edit-cust="' + c.id + '"><div class="li-t">' + esc(c.name) + '</div>' +
         '<div class="li-s">' + esc(c.phone ? showPhone(c.phone) : 'بدون تليفون') + (c.area ? ' · ' + esc(c.area) : '') + '</div>' +
         '<div class="li-meta">' + custMeta(c) + '</div></button>' +
+        '<button type="button" class="icon-btn sm" data-stmt="' + c.id + '" aria-label="كشف حساب">' + ic('sheet', 18) + '</button>' +
         (c.phone ? '<a class="icon-btn sm" href="tel:' + esc(String(c.phone).replace(/[^0-9+]/g, '')) + '" aria-label="اتصال">' + ic('phone') + '</a>' : '') +
         (ph ? '<a class="icon-btn sm" href="https://wa.me/' + ph + '" target="_blank" rel="noopener">' + ic('wa', 18, true) + '</a>' : '') + '</div>';
     }).join('') + '</div>'
@@ -1459,6 +1467,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       if (f && window.BeboImport) window.BeboImport.fromFile(f);
     };
     $$('[data-edit-cust]').forEach(function (b) { b.onclick = function () { customerSheet(b.getAttribute('data-edit-cust')); }; });
+    $$('[data-stmt]').forEach(function (b) { b.onclick = function () { statementSheet(b.getAttribute('data-stmt')); }; });
   }
 
   function allCats() {
@@ -1771,17 +1780,15 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       var st = stockCatStats(m, g.list);
       var open = ui.stockSecs[g.cat] != null ? !!ui.stockSecs[g.cat] : gi === 0;
       return '<div class="stk-sec' + (open ? ' open' : '') + '">' +
-        '<button type="button" class="stk-sech" data-sec="' + esc(g.cat) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' +
+        '<div class="stk-sech">' +
+        '<button type="button" class="stk-sech-t" data-sec="' + esc(g.cat) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' +
         '<span class="stk-secn">' + esc(g.cat) + '</span>' +
         '<span class="stk-secc">' + esc(g.list.length ? typesLabel(g.list.length) : 'فاضي') + '</span>' +
         '<span class="stk-secr"><b class="num">' + fmt(st.rem) + '</b> كجم</span>' +
-        '<svg class="mvb-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>' +
         '</button>' +
-        '<div class="mv-list stk-secb"' + (open ? '' : ' hidden') + '>' + g.list.map(function (it) { return mvRowHtml(it, m); }).join('') +
-        '<div class="stk-acts">' +
-        '<button type="button" class="stk-additem" data-add-item="' + esc(g.cat) + '">' + ic('plus', 14) + '<span>صنف جديد</span></button>' +
-        '<button type="button" class="stk-secedit" data-edit-cat="' + esc(g.cat) + '">' + ic('edit', 14) + '<span>تعديل القسم</span></button>' +
+        '<button type="button" class="stk-pen" data-edit-cat="' + esc(g.cat) + '" aria-label="تعديل القسم">' + ic('edit', 16) + '</button>' +
         '</div>' +
+        '<div class="mv-list stk-secb"' + (open ? '' : ' hidden') + '>' + g.list.map(function (it) { return mvRowHtml(it, m); }).join('') +
         '</div>' +
         '</div>';
     }).join('');
@@ -2704,6 +2711,81 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     var sdl = $('#pvDl'); if (sdl) sdl.onclick = function () { downloadBoth(id); };
     try { setTimeout(function () { prebuildInv(id); }, 600); } catch (e) { }
   }
+  /* ---------- كشف حساب العميل ---------- */
+  function stModel(custId) {
+    var c = findCust(custId) || {};
+    var nm = String(c.name || '').trim();
+    var rows = [];
+    (S.invoices || []).forEach(function (x) {
+      if (x.draft) return;
+      var same = custId ? (x.customerId === custId) : false;
+      if (!same && !x.customerId && nm && String(x.cName || '').trim() === nm) same = true;
+      if (!same) return;
+      var t = invTotals(x);
+      var paid = r2(Number(String(x.paid == null ? '' : x.paid).replace(/[^\d.]/g, '')) || 0);
+      rows.push({ date: x.date || '', no: x.no, total: r2(t.total), paid: paid, due: r2(Math.max(0, r2(t.total - paid))) });
+    });
+    rows.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)) || ((a.no || 0) - (b.no || 0)); });
+    var tot = 0, paidT = 0;
+    rows.forEach(function (r) { tot = r2(tot + r.total); paidT = r2(paidT + r.paid); });
+    return { date: todayStr(), cust: { name: c.name || nm, phone: c.phone || '' }, rows: rows, tot: { total: tot, paid: paidT, due: r2(tot - paidT) } };
+  }
+  function stSendRow() {
+    return '<div class="pv-acts">' +
+      '<button class="btn ghost pv-act" id="stPng">' + ic('image', 19) + '<span>صورة</span></button>' +
+      '<button class="btn ghost pv-act" id="stPdf">' + ic('sheet', 19) + '<span>PDF</span></button>' +
+      '<button class="btn ghost pv-act" id="stDl">' + ic('down', 19) + '<span>تنزيل</span></button>' +
+      '</div>';
+  }
+  function renderStPage(m) {
+    var host = $('#stPage'), frame = $('#stFrame');
+    if (!host || !frame || !window.BeboQuote || !window.BeboQuote.statementSheet) return;
+    window.BeboQuote.injectStyle();
+    host.innerHTML = window.BeboQuote.statementSheet(m, S.settings);
+    var w = frame.clientWidth || 320;
+    var sc = Math.min(1, w / 794);
+    host.style.transform = 'scale(' + sc + ')';
+    host.style.right = Math.max(0, Math.round((w - 794 * sc) / 2)) + 'px';
+    frame.style.height = Math.round(1123 * sc) + 'px';
+  }
+  function statementSheet(custId) {
+    var m = stModel(custId);
+    if (!m.rows.length) { toast('العميل ده لسه مفيش له فواتير'); return; }
+    openPop('<div class="qs-frame" id="stFrame"><div class="qs-scale" id="stPage"></div></div>' + stSendRow());
+    renderStPage(m);
+    var a = $('#stPng'); if (a) a.onclick = function () { shareStmt(custId, 'png'); };
+    var b = $('#stPdf'); if (b) b.onclick = function () { shareStmt(custId, 'pdf'); };
+    var d = $('#stDl'); if (d) d.onclick = function () { stDownload(custId); };
+  }
+  function buildStmt(custId, kind) {
+    if (!window.BeboQuote || !window.BeboQuote.buildStatement) return Promise.reject(new Error('no stmt'));
+    return window.BeboQuote.buildStatement(stModel(custId), S.settings, kind);
+  }
+  function stMsg(m) {
+    return 'كشف حساب ' + (m.cust.name || '') + ' — المتبقي ' + fmt(m.tot.due) + ' ج.م';
+  }
+  function shareStmt(custId, kind) {
+    var m = stModel(custId);
+    toast(kind === 'png' ? 'بجهّز الصورة…' : 'بجهّز الـPDF…');
+    buildStmt(custId, kind).then(function (r) {
+      var f = null;
+      try { f = new File([r.blob], r.name, { type: kind === 'png' ? 'image/png' : 'application/pdf' }); } catch (e) { }
+      var save = function () { download(r.blob, r.name); playSfx(); toast('الملف اتحفظ في التنزيلات'); };
+      if (f && navigator.canShare && navigator.canShare({ files: [f] })) {
+        navigator.share({ files: [f], title: r.name, text: stMsg(m) }).then(function () { playSfx(); })
+          .catch(function (err) { if (err && err.name === 'AbortError') return; save(); });
+        return;
+      }
+      save();
+    }).catch(function (e) { console.error(e); toast('مش عارف أطلع الملف — جرب تاني'); });
+  }
+  function stDownload(custId) {
+    var m = stModel(custId);
+    toast('بجهّز كشف الحساب…');
+    buildStmt(custId, 'pdf').then(function (r) { download(r.blob, r.name); playSfx(); toast('كشف الحساب اتحفظ في التنزيلات'); })
+      .catch(function (e) { console.error(e); toast('مش عارف أطلع الملف — جرب تاني'); });
+  }
+
   function customerPickerSheet(hint) {
     if (!draft) return;
     var inSheet = sheetVisible();
@@ -3932,20 +4014,14 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       '<div class="tiny muted" id="updMsg" style="margin-top:8px;line-height:1.6"></div>' +
       '</div>' +
 
-      '<div class="mrow2">' +
-      '<div class="card">' +
+      '<div class="card bk-card">' +
       '<div class="card-h"><span class="t">نسخة احتياطية</span></div>' +
-      '<button class="btn ghost wide" id="expBtn">تصدير نسخة</button>' +
-      '<button class="btn ghost wide" id="impBtn" style="margin-top:8px">استيراد نسخة</button>' +
+      '<button class="bk-big" id="expBtn">' + ic('down', 20) + '<span>نزّل نسخة احتياطية</span></button>' +
+      '<div class="bk-note">بيتحفظ ملفين في مجلد <b>التنزيلات (Download)</b> على تليفونك:<br><b class="num">Nour-Backup-' + todayStr() + '.json</b> و<b class="num">Nour-Backup-' + todayStr() + '.xlsx</b></div>' +
+      '<div class="bk-last' + (st.lastBackup ? '' : ' bk-due') + '">' + (st.lastBackup ? ('آخر نسخة: <b class="num">' + dmy(st.lastBackup) + '</b>') : 'لسه مفيش نسخة محفوظة') + '</div>' +
+      '<label class="bk-rem"><input type="checkbox" id="bkRem"' + (st.backupRemind === false ? '' : ' checked') + '><span>فكّرني كل أسبوع</span></label>' +
+      '<button class="btn ghost wide" id="impBtn" style="margin-top:10px">استيراد نسخة</button>' +
       '<input type="file" id="impFile" accept="application/json,.json" hidden>' +
-      (st.lastBackup ? '<div class="tiny muted" style="margin-top:8px">آخر نسخة: ' + dmy(st.lastBackup) + '</div>' : '') +
-      '</div>' +
-      '<div class="card xls-card">' +
-      '<div class="card-h xls-h"><span class="xls-ic">' +
-      '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>' +
-      '</span><span class="t">تصدير Excel</span></div>' +
-      '<button class="btn ghost wide xls-btn" id="xlsBtn">تصدير Excel (.xlsx)</button>' +
-      '</div>' +
       '</div>';
   }
   function wireMore() {
@@ -3956,8 +4032,8 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       save(); toast('اتحفظ ✓');
     };
 
-    $('#expBtn').onclick = exportBackup;
-    var xb = $('#xlsBtn'); if (xb) xb.onclick = exportExcel;
+    $('#expBtn').onclick = backupNow;
+    var rm = $('#bkRem'); if (rm) rm.onchange = function () { S.settings.backupRemind = !!this.checked; save(); toast(this.checked ? 'هفكّرك كل أسبوع' : 'قفلت التذكير'); };
     $('#impBtn').onclick = function () { $('#impFile').click(); };
     $('#impFile').onchange = function () {
       var f = this.files && this.files[0]; if (!f) return;
@@ -4042,6 +4118,31 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     });
   }
 
+  function backupDays() {
+    if (S.settings.backupRemind === false) return -1;
+    var lb = String(S.settings.lastBackup || '');
+    if (!lb) return 0;
+    var t = Date.parse(lb + 'T00:00:00');
+    if (!isFinite(t)) return 0;
+    var n = Date.parse(todayStr() + 'T00:00:00');
+    var d = Math.floor((n - t) / 86400000);
+    return d >= 7 ? d : -1;
+  }
+  function backupNow() {
+    var d = todayStr();
+    var payload = { app: 'bebo', version: 1, exportedAt: new Date().toISOString(), data: S };
+    download(new Blob([JSON.stringify(payload)], { type: 'application/json' }), 'Nour-Backup-' + d + '.json');
+    playSfx();
+    S.settings.lastBackup = d; save();
+    toast('بيتحفظ في التنزيلات — ملف النسخة وملف Excel');
+    setTimeout(function () {
+      try {
+        if (!window.SheetGen) return;
+        var bytes = window.SheetGen.build({ sheets: xlSheets() });
+        download(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'Nour-Backup-' + d + '.xlsx');
+      } catch (e) { console.error(e); }
+    }, 1600);
+  }
   function exportBackup() {
     var payload = { app: 'bebo', version: 1, exportedAt: new Date().toISOString(), data: S };
     var blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
