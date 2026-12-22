@@ -327,10 +327,13 @@
       .catch(function (e) { host.innerHTML = ''; throw e; });
   }
 
+  /* أسماء لاتيني بحروف إنجليزي: كروم على أندرويد بيرمي الاسم لو عربي ويحفظ الملف باسم «download» من غير امتداد */
   function fileName(q, ext, mode) {
-    var d = (q && q.date) ? String(q.date).replace(/-/g, '-') : '';
-    var base = (mode === 'list' || (q && q.list)) ? 'قائمة منتجات - شركة النور' : 'عرض سعر - شركة النور';
-    return base + (d ? ' - ' + d : '') + '.' + ext;
+    var d = (q && q.date) ? String(q.date).replace(/[^0-9]/g, '') : '';
+    var isList = (mode === 'list' || (q && q.list));
+    var hasNo = q && q.no != null && q.no !== '';
+    var base = isList ? 'Nour-Products' : (hasNo ? ('Nour-Fatura-' + q.no) : 'Nour-Quote');
+    return base + (d ? ('-' + d) : '') + '.' + ext;
   }
 
   function canvasBlob(canvas) {
