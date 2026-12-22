@@ -95,10 +95,17 @@
 
   function unitOf(r) {
     if (!r) return '';
-    if (r.u) return String(r.u);
-    var w = String(r.w || '').trim();
-    var m = w.match(/^([^\d]+?)\s+[\d]/);
-    return m ? m[1].trim() : '';
+    var base = '';
+    if (r.u) base = String(r.u);
+    else {
+      var w = String(r.w || '').trim();
+      var m = w.match(/^([^\d]+?)\s+[\d]/);
+      base = m ? m[1].trim() : '';
+    }
+    /* وزن الوحدة جنب اسمها — زي الفاتورة */
+    var kgv = Number(String(r.kg == null || r.kg === '' ? '' : r.kg).replace(/[^\d.]/g, ''));
+    if (base && isFinite(kgv) && kgv && kgv !== 1) base += ' ' + (Math.round(kgv * 100) / 100) + ' كجم';
+    return base;
   }
   /* الكمية في الورقة: رقم بس — الوحدة ليها عمود لوحدها */
   function qtyOf(r) {
@@ -142,6 +149,7 @@
     var en = st.bizLegalEn || '';
 
     return '<div class="qs-page" dir="rtl">' +
+      '<div class="qs-wm"><img src="icons/logo-header.png" alt=""></div>' +
       '<div class="qs-band"></div><div class="qs-band3"></div><div class="qs-band2"></div>' +
       '<div class="qs-head">' +
       '<div class="qs-brand">' +
