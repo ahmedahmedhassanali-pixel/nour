@@ -1633,3 +1633,12 @@ button.ln-unit:active{background:#E7EEF6}
 .pv-stk-c span{display:block;font-size:11px;font-weight:700;color:#5C7288;margin-bottom:3px}
 .pv-stk-c b{font-size:15px;font-weight:800;color:#0F2A44}
 .pv-stk-c.pv-rem{background:#EAF2FB}
+
+/* بار الشهر: الزراير على الشمال والشهر في النص من غير تراكب */
+.mv-month{position:relative;gap:8px}
+.mv-tools{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.mv-mid{display:flex;align-items:center;gap:10px;position:absolute;left:50%;transform:translateX(-50%)}
+.mv-spacer{flex:0 0 auto;width:86px}
+.mv-add,.mv-prev{position:static;transform:none;width:36px;height:36px}
+.mv-add{box-shadow:0 2px 6px rgba(15,42,68,.25)}
+.mv-prev{background:rgba(255,255,255,.14)}

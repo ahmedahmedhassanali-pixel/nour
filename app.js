@@ -1744,11 +1744,16 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
   }
   function stockMonthBar(m) {
     return '<div class="mv-month">' +
+      '<div class="mv-tools">' +
+      '<button type="button" class="mv-add" id="stkAdd" aria-label="إضافة صنف">+</button>' +
+      '<button type="button" class="mv-prev" id="stkPrev" aria-label="معاينة">' + ic('search', 19) + '</button>' +
+      '</div>' +
+      '<div class="mv-mid">' +
       '<button type="button" class="mv-nav" id="mvPrev" aria-label="الشهر اللي فات">&rsaquo;</button>' +
       '<b class="mv-lbl">' + esc(rpLabel(m)) + '</b>' +
       '<button type="button" class="mv-nav" id="mvNext" aria-label="الشهر الجاي">&lsaquo;</button>' +
-      '<button type="button" class="mv-add" id="stkAdd" aria-label="إضافة صنف">+</button>' +
-      '<button type="button" class="mv-prev" id="stkPrev" aria-label="معاينة">' + ic('search', 19) + '</button>' +
+      '</div>' +
+      '<div class="mv-spacer"></div>' +
       '</div>';
   }
   function stockView() {
