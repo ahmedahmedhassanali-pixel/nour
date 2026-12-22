@@ -84,6 +84,17 @@
   /* ---------- state ---------- */
   var KEY = 'nour_v1', DKEY = 'nour_draft_v1';
   var ui = { search: '', dataTab: 'items' };
+  /* رقم الفاتورة الجديد = أعلى رقم موجود + ١ (لو مفيش فواتير يبدأ من ١) */
+  function maxInvNo() {
+    var mx = 0;
+    (S.invoices || []).forEach(function (x) {
+      if (!x || x.draft) return;
+      var n = parseInt(x.no, 10);
+      if (isFinite(n) && n > mx) mx = n;
+    });
+    return mx;
+  }
+  function nextInvNo() { return maxInvNo() + 1; }
   function defaults() { return { items: [], customers: [], suppliers: [], invoices: [], cats: [], stock: {}, quote: null, plist: null, settings: { bizName: 'شركة النور', bizPhone: '01142608041', bizAddr: '٣ ش العدل، المرج الغربية، القاهرة', nextNo: 1, lastBackup: '', sound: true, bizLegal: 'شركة النور لتوريد خامات ومنتجات البوليستر والفيبرجلاس', bizLegalEn: 'AL NOOR COMPANY FOR POLYESTER & FIBERGLASS', bizTax: '291353355', bizCR: '24672', bizPhone2: '01111255531', bizAddrLegal: '٣ ش العدل، المرج الغربية، القاهرة' } }; }
   function load() {
     try {
@@ -466,7 +477,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
   function emptyDraft() {
     var ls = [];
     return {
-      id: '', no: S.settings.nextNo || 1, date: todayStr(), customerId: '', cName: '', cPhone: '', cArea: '',
+      id: '', no: nextInvNo(), date: todayStr(), customerId: '', cName: '', cPhone: '', cArea: '',
       lines: ls, discount: '', shipping: '', paid: '', note: '', vat: false
     };
   }
@@ -489,7 +500,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     padLines(d);
     if (!d.id) d.id = uid();
     d.draft = true;
-    d.no = parseInt(d.no, 10) || (S.settings.nextNo || 1);
+    d.no = parseInt(d.no, 10) || (nextInvNo());
     d.date = d.date || todayStr();
     d.createdAt = d.createdAt || new Date().toISOString();
     d.savedAt = new Date().toISOString();
@@ -802,7 +813,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       draft = emptyDraft();
       draft.lines = lines;
       draft.date = todayStr();
-      draft.no = S.settings.nextNo || 1;
+      draft.no = nextInvNo();
       saveDraft();
       openInvoiceSheet('', true);
       toast('جاهزة كفاتورة — اختار العميل واحفظ');
@@ -1147,7 +1158,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     var t = draftTotals(d);
     var inv = {
       id: d.id || uid(),
-      no: parseInt(d.no, 10) || (S.settings.nextNo || 1),
+      no: parseInt(d.no, 10) || (nextInvNo()),
       vat: !!d.vat,
       date: d.date || todayStr(),
       customerId: d.customerId || '', cName: d.cName || '', cPhone: d.cPhone || '', cArea: d.cArea || '',
@@ -1160,7 +1171,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     };
     var ex = findInv(inv.id);
     if (ex) Object.assign(ex, inv); else S.invoices.push(inv);
-    if (inv.no >= (S.settings.nextNo || 1)) S.settings.nextNo = inv.no + 1;
+    if (inv.no >= (nextInvNo())) S.settings.nextNo = inv.no + 1;
     save(); clearDraft();
     playSfx();
     toast('اتحفظت ✓');
@@ -2378,7 +2389,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     var d = draft || ensureDraft(), t = draftTotals(d);
     var lines = (d.lines || []).filter(function (l) { return String(l.name || '').trim() && r2(l.qty) > 0; });
     return {
-      no: parseInt(d.no, 10) || (S.settings.nextNo || 1), date: d.date || todayStr(),
+      no: parseInt(d.no, 10) || (nextInvNo()), date: d.date || todayStr(),
       cName: d.cName || '', cPhone: d.cPhone || '', cArea: d.cArea || '',
       vat: !!d.vat, lines: lines,
       discount: r2(d.discount), shipping: r2(d.shipping),
