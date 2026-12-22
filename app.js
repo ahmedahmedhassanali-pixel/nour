@@ -1027,7 +1027,11 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     h += '<button type="button" class="nva-add" id="pickItems">' + PL + '<span>إضافة صنف</span></button></div>';
     h += '<div class="card money extras">' +
       '<div class="x-row">' +
-      '<div class="x-vat' + (t.vatOn ? '' : ' is-off') + '" id="tVatRow"><label class="sw"><input type="checkbox" id="fVat"' + (d.vat ? ' checked' : '') + '><span></span></label><span>ضريبة ' + Math.round(VAT_RATE * 100) + '٪</span></div>' +
+      '<div class="x-vat' + (t.vatOn ? '' : ' is-off') + '" id="tVatRow"><label class="vat-pill">' +
+        '<input type="checkbox" id="fVat"' + (d.vat ? ' checked' : '') + '>' +
+        '<span class="vp-off">' + ic('plus', 14) + '<b>إضافة ضريبة ' + Math.round(VAT_RATE * 100) + '٪</b></span>' +
+        '<span class="vp-on">' + ic('check', 14) + '<b>الضريبة مضافة ' + Math.round(VAT_RATE * 100) + '٪</b></span>' +
+        '</label></div>' +
       '<div class="x-ship"><span>الشحن</span><label class="t-inp"><input class="num" id="fShip" type="text" data-qnum inputmode="decimal" min="0" step="any" value="' + esc(zv(d.shipping)) + '"><i>ج.م</i></label></div>' +
       '</div>' +
       '</div>';
@@ -1215,7 +1219,10 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       '</div></div>' +
       '<div class="actions">' +
       '<button class="btn wa wide" id="waBtn">ابعت الفاتورة على واتساب</button>' +
-      '<button class="btn ghost wide" id="pdfBtn">تنزيل PDF</button>' +
+      '<div class="act2">' +
+      '<button class="btn ghost" id="pdfBtn">' + ic('sheet', 18) + '<span>تنزيل PDF</span></button>' +
+      '<button class="btn ghost" id="imgBtn">' + ic('image', 18) + '<span>إرسال كصورة</span></button>' +
+      '</div>' +
       '</div>';
   }
 
@@ -1230,6 +1237,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       '<div class="b-acts">' +
       '<button class="b-act wa" id="waBtn">' + ic('wa', 16, true) + '<span>ابعت واتساب</span></button>' +
       '<button class="b-act pdf" id="pdfBtn">PDF</button>' +
+      '<button class="b-act img" id="imgBtn">صورة</button>' +
       '</div>' +
       '</div>' +
       '<div class="card">' + custBlock(inv, 'cb') + '</div>' +
@@ -1248,6 +1256,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     var id = route.id;
     var eb = $('#editBtn'); if (eb) eb.onclick = function () { openInvoiceSheet(id); };
     var p = $('#pdfBtn'); if (p) p.onclick = function () { doPdf(id); };
+    var ib = $('#imgBtn'); if (ib) ib.onclick = function () { doImg(id); };
     var w = $('#waBtn'); if (w) w.onclick = function () { doWa(id); };
   }
 
@@ -1382,7 +1391,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     var its = S.items.filter(function (x) { return catOf(x) === cat; }).sort(byNameAr);
     var rows = its.map(function (x) {
       var u = itemUnits(x)[0];
-      var sub = [u ? (esc(u.name) + (u.kg ? ' ' + fmt(u.kg) + ' ك' : '')) : '',
+      var sub = [u ? esc(u.name) + (u.kg ? ' ' + fmt(u.kg) + ' ك' : '') : '',
         (r2(x.sale) > 0 ? 'بيع ' + fmt(x.sale) + '/ك' : 'بدون سعر'),
         (r2(x.cost) > 0 ? 'تكلفة ' + fmt(x.cost) + '/ك' : '')].filter(Boolean).join(' · ');
       return '<button class="cs-row" data-cs-edit="' + esc(x.id) + '">' +
@@ -1662,7 +1671,10 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
         '<svg class="mvb-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>' +
         '</button>' +
         '<div class="mv-list stk-secb"' + (open ? '' : ' hidden') + '>' + g.list.map(function (it) { return mvRowHtml(it, m); }).join('') +
+        '<div class="stk-acts">' +
+        '<button type="button" class="stk-additem" data-add-item="' + esc(g.cat) + '">' + ic('plus', 14) + '<span>صنف جديد</span></button>' +
         '<button type="button" class="stk-secedit" data-edit-cat="' + esc(g.cat) + '">' + ic('edit', 14) + '<span>تعديل القسم</span></button>' +
+        '</div>' +
         '</div>' +
         '</div>';
     }).join('');
@@ -1689,6 +1701,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     $$('[data-mv]').forEach(function (b) { b.onclick = function () { itemSheet(b.getAttribute('data-mv')); }; });
     var nc = $('#newCat'); if (nc) nc.onclick = function () { catNewSheet(); };
     $$('[data-edit-cat]').forEach(function (b) { b.onclick = function () { catSheet(b.getAttribute('data-edit-cat')); }; });
+    $$('[data-add-item]').forEach(function (b) { b.onclick = function () { quickAddSheet(b.getAttribute('data-add-item')); }; });
   }
   function stockSheet(id) {
     var it = findItem(id); if (!it) return;
@@ -1727,9 +1740,73 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     var cn = $('[data-cancel]'); if (cn) cn.onclick = closeSheet;
   }
 
-  function itemSheet(id, presetCat) {
+  /* ---------- إضافة صنف سريعة لقسم ---------- */
+  var qaUnit = null;
+  function qaUnits(cat) {
+    var seen = {}, out = [];
+    var addU = function (u) {
+      if (!u || !u.name) return;
+      var k = u.name + '|' + r2(u.kg);
+      if (seen[k]) return; seen[k] = 1;
+      out.push({ name: u.name, kg: r2(u.kg) });
+    };
+    S.items.forEach(function (x) { if (catOf(x) !== cat) return; itemUnits(x).forEach(addU); });
+    if (!out.length) S.items.forEach(function (x) { addU(itemUnits(x)[0]); });
+    if (!out.length) out.push({ name: 'كجم', kg: 1 });
+    return out.slice(0, 4);
+  }
+  function quickAddSheet(cat) {
+    cat = String(cat || '').trim() || 'أخرى';
+    var us = qaUnits(cat);
+    var pick = us[0];
+    us.forEach(function (u) { if (qaUnit && u.name === qaUnit.name && r2(u.kg) === r2(qaUnit.kg)) pick = u; });
+    var rows = S.items.filter(function (x) { return catOf(x) === cat; }).sort(byNameAr);
+    var chips = us.map(function (u, i) {
+      var on = (u.name === pick.name && r2(u.kg) === r2(pick.kg));
+      return '<button type="button" class="qa-chip' + (on ? ' on' : '') + '" data-qa-u="' + i + '">' +
+        esc(u.name) + (r2(u.kg) > 1 ? ' ' + fmt(u.kg) : '') + '</button>';
+    }).join('');
+    var list = rows.length ? rows.map(function (x) {
+      var u = itemUnits(x)[0];
+      var sub = [u ? esc(u.name) + (r2(u.kg) > 1 ? ' ' + fmt(u.kg) : '') : '', r2(x.sale) > 0 ? 'بيع ' + fmt(x.sale) : 'بدون سعر'].filter(Boolean).join(' · ');
+      return '<div class="qa-row"><b>' + esc(x.name) + '</b><i>' + sub + '</i></div>';
+    }).join('') : '<div class="qa-empty">لسه مفيش أصناف في القسم ده</div>';
+    openPop('<div class="sheet-h qa-h">صنف جديد <em>' + esc(cat) + '</em></div>' +
+      '<label class="fld"><span>اسم الصنف</span><input class="inp" id="qaName" placeholder="اسم الصنف" autocomplete="off"></label>' +
+      '<div class="qa-line"><span class="qa-lb">الوحدة</span><div class="qa-chips" id="qaUnits">' + chips + '</div></div>' +
+      '<label class="fld"><span id="qaSaleLb">البيع/' + esc(pick.name) + '</span><input class="inp num" id="qaSale" type="text" data-qnum inputmode="decimal" value="0"></label>' +
+      '<button class="btn wide" id="qaAdd">إضافة</button>' +
+      '<button class="qa-more" id="qaMore">تفاصيل أكتر</button>' +
+      '<div class="qa-list"><div class="qa-list-h"><span>أصناف القسم</span><span>' + rows.length + '</span></div>' + list + '</div>');
+    var nm = $('#qaName'); if (nm) { try { nm.focus(); } catch (e) { } }
+    Array.prototype.forEach.call(document.querySelectorAll('[data-qa-u]'), function (b) {
+      b.onclick = function () {
+        pick = us[+b.getAttribute('data-qa-u')] || us[0];
+        qaUnit = pick;
+        Array.prototype.forEach.call(document.querySelectorAll('[data-qa-u]'), function (o) { o.classList.remove('on'); });
+        b.classList.add('on');
+        var lb = $('#qaSaleLb'); if (lb) lb.textContent = 'البيع/' + pick.name;
+      };
+    });
+    $('#qaMore').onclick = function () {
+      var typed = String(($('#qaName') || {}).value || '').trim();
+      closePop(); itemSheet('', cat, typed);
+    };
+    $('#qaAdd').onclick = function () {
+      var name = String(($('#qaName') || {}).value || '').trim();
+      if (!name) { toast('اكتب اسم الصنف'); return; }
+      var dup = S.items.filter(function (x) { return catOf(x) === cat && normName(x.name) === normName(name); })[0];
+      if (dup) { toast('الصنف ده موجود في القسم'); return; }
+      var sale = numOr(($('#qaSale') || {}).value);
+      qaUnit = pick;
+      S.items.push({ id: uid(), name: name, cat: cat, unit: pick.name, units: [{ name: pick.name, kg: r2(pick.kg) || 1 }], sale: sale, cost: 0, received: 0, min: 0 });
+      save(); render(); toast('اتضاف \u2713');
+      quickAddSheet(cat);
+    };
+  }
+  function itemSheet(id, presetCat, prefill) {
     backCat = presetCat || null;
-    var it = id ? findItem(id) : { id: '', name: '', cat: presetCat || '', units: [{ name: '', kg: '' }], sale: '', cost: '' };
+    var it = id ? findItem(id) : { id: '', name: prefill || '', cat: presetCat || '', units: [{ name: '', kg: '' }], sale: '', cost: '' };
     if (!it) return;
     var catsNow = [];
     S.items.forEach(function (x) { var c = String(x.cat || '').trim(); if (c && catsNow.indexOf(c) < 0) catsNow.push(c); });
@@ -3581,14 +3658,23 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       shareOrDownload(r.blob, r.name, 'فاتورة شركة النور رقم ' + findInv(id).no);
     }).catch(function (e) { console.error(e); toast('مش عارف أعمل PDF — جرب تاني'); });
   }
-  function doWa(id) {
+  function buildImg(id) {
     var inv = findInv(id);
-    toast('بجهّز الـPDF…');
-    buildPdf(id).then(function (r) {
+    if (!inv) return Promise.reject(new Error('no invoice'));
+    var doc = invDocModel(inv);
+    if (window.BeboQuote && window.BeboQuote.buildInvoice) return window.BeboQuote.buildInvoice(doc, S.settings, 'png');
+    return Promise.reject(new Error('no png'));
+  }
+  /* يبعت الفاتورة على واتساب كـPDF أو كصورة — نفس الطريقة */
+  function doSend(id, kind) {
+    var inv = findInv(id);
+    var isPng = kind === 'png';
+    toast(isPng ? 'بجهّز الصورة…' : 'بجهّز الـPDF…');
+    (isPng ? buildImg(id) : buildPdf(id)).then(function (r) {
       var t = invTotals(inv);
       var msg = 'فاتورة شركة النور رقم ' + inv.no + ' — ' + fmt(t.total) + ' ج.م';
       var file = null;
-      try { file = new File([r.blob], r.name, { type: 'application/pdf' }); } catch (e) { }
+      try { file = new File([r.blob], r.name, { type: isPng ? 'image/png' : 'application/pdf' }); } catch (e) { }
       var fallback = function () {
         download(r.blob, r.name);
         playSfx();
@@ -3603,8 +3689,10 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
             fallback();
           });
       } else fallback();
-    }).catch(function (e) { console.error(e); toast('مش عارف أعمل PDF — جرب تاني'); });
+    }).catch(function (e) { console.error(e); toast(isPng ? 'مش عارف أعمل الصورة — جرب تاني' : 'مش عارف أعمل PDF — جرب تاني'); });
   }
+  function doImg(id) { doSend(id, 'png'); }
+  function doWa(id) { doSend(id, 'pdf'); }
 
   /* ---------- delegation (installed once) ---------- */
   var delegationOn = false;

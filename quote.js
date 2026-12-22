@@ -38,6 +38,8 @@
     + '.qs-page{width:' + W + 'px;height:' + H + 'px;background:#fff;position:relative;overflow:hidden;box-sizing:border-box;'
     + 'padding:0 40px;font-family:Cairo,"Segoe UI",Tahoma,sans-serif;color:' + NAVY + ';direction:rtl;text-align:right}'
     + '.qs-page *{box-sizing:border-box}'
+    + '.qs-wm{position:absolute;left:0;right:0;top:30%;text-align:center;opacity:.12;pointer-events:none;z-index:4}'
+    + '.qs-wm img{width:50%;margin:0 auto;display:block}'
     + '.qs-band{position:absolute;top:0;left:0;width:50%;height:34px;background:' + NAVY + '}'
     + '.qs-band3{position:absolute;top:0;right:0;width:26%;height:6px;background:' + GOLD + ';opacity:.9}'
     + '.qs-band2{position:absolute;top:34px;left:0;right:0;height:3px;background:' + GOLD + '}'
@@ -236,6 +238,7 @@
       (last ? '<div class="qs-deliv">سيتم التوريد خلال أسبوع من تاريخ الفاتورة.</div>' : '') +
       (last ? '<div class="qs-sign">وتفضلوا بقبول فائق الاحترام والتقدير<br>التوقيع والختم: <span class="qs-dots">............................</span></div>' : '') +
       '<div class="qs-foot"></div>' +
+      '<div class="qs-wm"><img src="icons/logo-header.png" alt=""></div>' +
       '</div>';
   }
   /* تقسيم السطور على الصفحات: صفحة أولى فيها الهيدر والعنوان، وبعدها صفحات تكميلية متساوية */
