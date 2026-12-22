@@ -84,7 +84,7 @@
   /* ---------- state ---------- */
   var KEY = 'nour_v1', DKEY = 'nour_draft_v1';
   var ui = { search: '', dataTab: 'items' };
-  function defaults() { return { items: [], customers: [], suppliers: [], invoices: [], cats: [], stock: {}, settings: { bizName: 'شركة النور', bizPhone: '01142608041', bizAddr: '٣ ش العدل، المرج الغربية، القاهرة', nextNo: 1, lastBackup: '', sound: true, bizLegal: 'شركة النور لتوريد خامات ومنتجات البوليستر والفيبرجلاس', bizLegalEn: 'AL NOOR COMPANY FOR POLYESTER & FIBERGLASS', bizTax: '291353355', bizCR: '24672', bizPhone2: '01111255531', bizAddrLegal: '٣ ش العدل، المرج الغربية، القاهرة' } }; }
+  function defaults() { return { items: [], customers: [], suppliers: [], invoices: [], cats: [], stock: {}, quote: null, plist: null, settings: { bizName: 'شركة النور', bizPhone: '01142608041', bizAddr: '٣ ش العدل، المرج الغربية، القاهرة', nextNo: 1, lastBackup: '', sound: true, bizLegal: 'شركة النور لتوريد خامات ومنتجات البوليستر والفيبرجلاس', bizLegalEn: 'AL NOOR COMPANY FOR POLYESTER & FIBERGLASS', bizTax: '291353355', bizCR: '24672', bizPhone2: '01111255531', bizAddrLegal: '٣ ش العدل، المرج الغربية، القاهرة' } }; }
   function load() {
     try {
       var raw = localStorage.getItem(KEY), base = defaults();
@@ -94,6 +94,7 @@
       base.cats = d.cats || [];
       base.settings = Object.assign(base.settings, d.settings || {});
       base.quote = d.quote || null;
+      base.plist = d.plist || null;
       return base;
     } catch (e) { return defaults(); }
   }
@@ -583,7 +584,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     var p = h.split('/').filter(Boolean);
     return { name: p[0] || 'invoices', id: p[1] || '' };
   }
-  var TITLES = { home: 'التقارير', invoices: 'الفواتير', new: 'فاتورة جديدة', edit: 'تعديل فاتورة', invoice: 'فاتورة', data: 'التقارير', more: 'المزيد', quote: 'عرض سعر', report: 'التقرير', sup: 'الموردين', cust: 'العملاء', stock: 'حركة المخزون' };
+  var TITLES = { home: 'التقارير', invoices: 'الفواتير', new: 'فاتورة جديدة', edit: 'تعديل فاتورة', invoice: 'فاتورة', data: 'التقارير', more: 'المزيد', quote: 'عرض سعر', plist: 'قائمة المنتجات', report: 'التقرير', sup: 'الموردين', cust: 'العملاء', stock: 'حركة المخزون' };
 
   function render() {
     route = parseHash();
@@ -607,6 +608,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     else if (route.name === 'data') { v.innerHTML = dataView(); wireData(); }
     else if (route.name === 'more') { v.innerHTML = moreView(); wireMore(); }
     else if (route.name === 'quote') { v.innerHTML = quoteView(); wireQuote(); }
+    else if (route.name === 'plist') { v.innerHTML = plistView(); wirePlist(); }
     else if (route.name === 'report') { v.innerHTML = reportView(); wireReport(); }
     else if (route.name === 'sup') { v.innerHTML = supView(); wireSup(); }
     else if (route.name === 'cust') { v.innerHTML = custView(); wireCust(); }
@@ -2490,7 +2492,8 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     openPop(html);
     renderInvPreview();
     var ps = $('#pvSend'); if (ps) ps.onclick = function () { sendDraft('both'); };
-    var psv = $('#pvSaveImg'); if (psv) psv.onclick = function () { sendDraft('save'); };
+    var ppng = $('#pvSendPng'); if (ppng) ppng.onclick = function () { sendDraft('png'); };
+    var ppdf = $('#pvSendPdf'); if (ppdf) ppdf.onclick = function () { sendDraft('pdf'); };
   }
 
   /* عرض فاتورة محفوظة + أزرار الإرسال (واتساب / PDF / صورة) */
@@ -2506,7 +2509,8 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
   function pvSendRow() {
     return '<div class="pv-acts">' +
       '<button class="btn solid wide" id="pvSend">' + ic('wa', 19, true) + '<span>إرسال</span></button>' +
-      '<button class="btn ghost pv-savebtn" id="pvSaveImg" aria-label="حفظ صورة">' + ic('image', 20) + '</button>' +
+      '<button class="btn ghost pv-savebtn" id="pvSendPng" aria-label="صورة">' + ic('image', 20) + '</button>' +
+      '<button class="btn ghost pv-savebtn" id="pvSendPdf" aria-label="PDF">' + ic('sheet', 20) + '</button>' +
       '</div>';
   }
   function renderInvPage(inv) {
@@ -2527,7 +2531,8 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       pvSendRow());
     renderInvPage(inv);
     var sb = $('#pvSend'); if (sb) sb.onclick = function () { doBoth(id); };
-    var sbv = $('#pvSaveImg'); if (sbv) sbv.onclick = function () { doSaveImg(id); };
+    var spng = $('#pvSendPng'); if (spng) spng.onclick = function () { shareOne(id, 'png'); };
+    var spdf = $('#pvSendPdf'); if (spdf) spdf.onclick = function () { shareOne(id, 'pdf'); };
     try { setTimeout(function () { prebuildInv(id); }, 600); } catch (e) { }
   }
   function customerPickerSheet(hint) {
@@ -3097,6 +3102,186 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       save(); qip.edit = -1; drawQuoteItems(); toast('اتحفظ ✓');
     };
   }
+  /* ---------- قائمة المنتجات: أصناف بس، من غير أسعار ---------- */
+  function ensurePlist() {
+    if (!S.plist || !S.plist.rows) S.plist = { date: todayStr(), rows: [] };
+    if (!S.plist.date) S.plist.date = todayStr();
+    /* الكمية بتتخزن في qty وبتتعرض من w (نفس شكل سطور عرض السعر) */
+    S.plist.rows.forEach(function (r) {
+      if (!r) return;
+      if (r.w == null || String(r.w) === '') r.w = String(r.qty == null || r.qty === '' ? 1 : r.qty);
+      if (r.qty == null || r.qty === '') r.qty = Number(String(r.w).replace(/[^\d.]/g, '')) || 1;
+    });
+    return S.plist;
+  }
+  function plistView() {
+    var L = ensurePlist();
+    var n = L.rows.filter(function (r) { return r && String(r.t || '').trim(); }).length;
+    return '' +
+      '<button type="button" class="btn wide q-items-btn" id="pItems">' +
+      '<span class="qib-ic">' + ic('cart', 19) + '</span>' +
+      '<span>الأصناف</span>' +
+      (n ? '<em class="qib-n">' + n + '</em>' : '<em class="qib-n off">فاضي</em>') +
+      '</button>' +
+      (n ? '' : '<div class="q-hint">دوس على «الأصناف» وزوّد اللي هتحطه في القائمة.</div>') +
+      '<div class="actions">' +
+      '<div class="act3" style="grid-template-columns:1fr 44px 44px">' +
+      '<button class="btn solid" id="pSend">' + ic('wa', 19, true) + '<span>إرسال</span></button>' +
+      '<button class="btn ghost" id="pSendPng" aria-label="صورة">' + ic('image', 20) + '</button>' +
+      '<button class="btn ghost" id="pSendPdf" aria-label="PDF">' + ic('sheet', 20) + '</button>' +
+      '</div>' +
+      '</div>' +
+      '<div class="card"><div class="card-h"><span class="t">معاينة</span></div>' +
+      '<div class="qs-frame" id="psFrame"><div class="qs-scale" id="psPrev"></div></div></div>';
+  }
+  function renderPlistPreview() {
+    var host = $('#psPrev'), frame = $('#psFrame');
+    if (!host || !frame || !window.BeboQuote) return;
+    window.BeboQuote.injectStyle();
+    host.innerHTML = window.BeboQuote.sheet(ensurePlist(), S.settings, 'list');
+    var w = frame.clientWidth || 320;
+    var sc = Math.min(1, w / 794);
+    host.style.transform = 'scale(' + sc + ')';
+    host.style.right = Math.max(0, Math.round((w - 794 * sc) / 2)) + 'px';
+    frame.style.height = Math.round(1123 * sc) + 'px';
+    try { clearTimeout(window.__plpb); window.__plpb = setTimeout(function () { prebuildPlist(); }, 900); } catch (e) { }
+  }
+  var plCache = null;
+  function plistSig(L) {
+    L = L || ensurePlist();
+    return (L.date || '') + '|' + (L.rows || []).map(function (r) { return (r && r.t || '') + ':' + (r && r.qty || 1); }).join(',');
+  }
+  function prebuildPlist() {
+    if (!window.BeboQuote) return;
+    var L = ensurePlist(), st = S.settings, sig = plistSig(L);
+    if (plCache && plCache.sig === sig && plCache.png && plCache.pdf) return;
+    if (plCache && plCache.busy && plCache.sig === sig) return;
+    plCache = { sig: sig, busy: true };
+    window.BeboQuote.build(L, st, 'png', 'list').then(function (a) {
+      return window.BeboQuote.build(L, st, 'pdf', 'list').then(function (b) { return [a, b]; });
+    }).then(function (rs) { plCache = { sig: sig, png: rs[0], pdf: rs[1] }; })
+      .catch(function (e) { console.error(e); plCache = null; });
+  }
+  function plistShare(kind) {
+    if (!window.BeboQuote) return;
+    var L = ensurePlist(), st = S.settings;
+    try { save(); } catch (e) { }
+    var wantBoth = kind === 'both';
+    var sig = plistSig(L);
+    var shareIt = function (png, pdf) {
+      var msg = 'قائمة منتجات — شركة النور';
+      var f1 = null, f2 = null;
+      try {
+        f1 = new File([png.blob], png.name, { type: 'image/png' });
+        f2 = new File([pdf.blob], pdf.name, { type: 'application/pdf' });
+      } catch (e) { }
+      var saveAll = function () {
+        download(png.blob, png.name);
+        setTimeout(function () { download(pdf.blob, pdf.name); }, 1400);
+        playSfx();
+        toast('الصورة والـPDF اتحفظوا في التنزيلات — ارفقهم في واتساب');
+      };
+      var canTwo = !!(f1 && f2 && navigator.canShare && navigator.canShare({ files: [f1, f2] }));
+      var canOne = !!(f1 && navigator.canShare && navigator.canShare({ files: [f1] }));
+      if (wantBoth) {
+        if (canTwo) {
+          navigator.share({ files: [f1, f2], title: png.name, text: msg }).then(function () { playSfx(); })
+            .catch(function (err) { if (err && err.name === 'AbortError') return; saveAll(); });
+          return;
+        }
+        saveAll();
+        return;
+      }
+      var isPng = kind === 'png';
+      var one = isPng ? f1 : f2;
+      var r = isPng ? png : pdf;
+      var saveOne = function () { download(r.blob, r.name); playSfx(); toast(isPng ? 'الصورة اتحفظت' : 'الـPDF اتحفظ'); };
+      if (one && navigator.canShare && navigator.canShare({ files: [one] })) {
+        navigator.share({ files: [one], title: r.name, text: msg }).then(function () { playSfx(); })
+          .catch(function (err) { if (err && err.name === 'AbortError') return; saveOne(); });
+        return;
+      }
+      saveOne();
+    };
+    var c = plCache;
+    if (c && c.png && c.pdf && c.sig === sig) {
+      if (kind === 'png') { var f = null; try { f = new File([c.png.blob], c.png.name, { type: 'image/png' }); } catch (e) { } }
+      shareIt(c.png, c.pdf);
+      return;
+    }
+    toast('بجهّز الملف…');
+    var b1 = window.BeboQuote.build(L, st, 'png', 'list');
+    b1.then(function (a) {
+      return window.BeboQuote.build(L, st, 'pdf', 'list').then(function (b) {
+        plCache = { sig: sig, png: a, pdf: b };
+        shareIt(a, b);
+      });
+    }).catch(function (e) { console.error(e); toast('مش عارف أطلع الملف — جرب تاني'); });
+  }
+  function plistItemsSheet() {
+    var L = ensurePlist();
+    var rowsHtml = L.rows.map(function (r, i) {
+      var meta = [r.u || '', (r2(r.kg) > 1 ? fmt(r2(r.kg)) + ' كجم' : '')].filter(Boolean).join(' · ');
+      return '<div class="ps-row ps-edit">' +
+        '<div class="ps-l1"><b>' + esc(r.t || '') + '</b></div>' +
+        '<div class="ps-l2"><span class="ps-meta">' + esc(meta) + '</span>' +
+        '<div class="ql-step">' +
+        '<button type="button" data-plminus="' + i + '" aria-label="قلّل">−</button>' +
+        '<span class="ql-q num">' + esc(String(Number(String(r.qty || 1).replace(/[^\d.]/g, '')) || 1)) + '</span>' +
+        '<button type="button" data-plplus="' + i + '" aria-label="زوّد">+</button>' +
+        '</div>' +
+        '<button type="button" class="icon-x sm" data-pldel="' + i + '" aria-label="شيل">&times;</button></div></div>';
+    }).join('');
+    var itemsHtml = (S.items || []).map(function (it) {
+      var on = L.rows.some(function (r) { return r && r.iid === it.id; });
+      var u = itemUnits(it)[0];
+      return '<button type="button" class="unit-opt item-opt' + (on ? ' added' : '') + '" data-pladd="' + esc(it.id) + '">' +
+        '<span class="io-n">' + esc(it.name) + '</span>' +
+        (on ? '<em class="uo-kg added">✓</em>' : (u && u.kg ? '<em class="uo-kg">' + fmt(r2(u.kg)) + ' كجم</em>' : '')) + '</button>';
+    }).join('');
+    openPop('<div class="ip-sheet">' +
+      '<div class="ip-bar"><div class="ip-title"><span>أصناف القائمة</span></div>' +
+      '<button class="sheet-x" id="plClose" aria-label="قفل">&times;</button></div>' +
+      '<div class="ip-body">' +
+      (rowsHtml ? '<div class="ps-wrap">' + rowsHtml + '</div>' : '') +
+      '<div class="ip-name">الأصناف</div>' +
+      '<div class="lst lst-plain"><div class="unit-grid">' + (itemsHtml || '<div class="q-hint">مفيش أصناف في المخزون لسه.</div>') + '</div></div>' +
+      '</div>' +
+      '<div class="qedit-acts"><button class="btn" id="plDone">تم</button></div></div>', true);
+    var close = function () { closePop(); render(); };
+    $('#plClose').onclick = close;
+    $('#plDone').onclick = close;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pladd]'), function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute('data-pladd');
+        var it = findItem(id); if (!it) return;
+        var at = -1;
+        L.rows.forEach(function (r, i) { if (r && r.iid === id) at = i; });
+        if (at >= 0) { L.rows.splice(at, 1); }
+        else {
+          var u = itemUnits(it)[0];
+          L.rows.push({ iid: id, t: it.name, n: String(it.cat || '').trim() || catOf(it), u: u ? (u.name || '') : (it.unit || ''), kg: u ? r2(u.kg) : 1, qty: 1, w: '1' });
+        }
+        save(); plistItemsSheet();
+      };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-plplus]'), function (b) {
+      b.onclick = function () { var i = +b.getAttribute('data-plplus'); var r = L.rows[i]; if (!r) return; r.qty = (Number(String(r.qty || 1).replace(/[^\d.]/g, '')) || 1) + 1; r.w = String(r.qty); save(); plistItemsSheet(); };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-plminus]'), function (b) {
+      b.onclick = function () { var i = +b.getAttribute('data-plminus'); var r = L.rows[i]; if (!r) return; var v = (Number(String(r.qty || 1).replace(/[^\d.]/g, '')) || 1) - 1; if (v < 1) { L.rows.splice(i, 1); } else { r.qty = v; r.w = String(v); } save(); plistItemsSheet(); };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pldel]'), function (b) {
+      b.onclick = function () { var i = +b.getAttribute('data-pldel'); L.rows.splice(i, 1); save(); plistItemsSheet(); };
+    });
+  }
+  function wirePlist() {
+    var b = $('#pItems'); if (b) b.onclick = function () { plistItemsSheet(); };
+    var s1 = $('#pSend'); if (s1) s1.onclick = function () { plistShare('both'); };
+    var s2 = $('#pSendPng'); if (s2) s2.onclick = function () { plistShare('png'); };
+    var s3 = $('#pSendPdf'); if (s3) s3.onclick = function () { plistShare('pdf'); };
+    renderPlistPreview();
+  }
   function quoteView() {
     var q = ensureQuote();
     var picked = [];
@@ -3113,10 +3298,11 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       '</button>' +
       (picked.length ? '' : '<div class="q-hint">دوس على «الأصناف» وزوّد اللي هتعرضه.</div>') +
       '<div class="actions">' +
-      '<div class="act3">' +
+      '<div class="act3" style="grid-template-columns:1fr 1fr 44px 44px">' +
       '<button class="btn ghost" id="qToInv">' + ic('arrow', 18) + '<span>تحويل</span></button>' +
       '<button class="btn solid" id="qSend">' + ic('wa', 19, true) + '<span>إرسال</span></button>' +
-      '<button class="btn ghost" id="qSaveImg" aria-label="حفظ صورة">' + ic('image', 20) + '</button>' +
+      '<button class="btn ghost" id="qSendPng" aria-label="صورة">' + ic('image', 20) + '</button>' +
+      '<button class="btn ghost" id="qSendPdf" aria-label="PDF">' + ic('sheet', 20) + '</button>' +
       '</div>' +
       '</div>' +
       '<div class="card"><div class="card-h"><span class="t">معاينة</span></div>' +
@@ -3195,6 +3381,26 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       return;
     }
     saveAll();
+  }
+  function quoteShareOne(kind) {
+    if (!window.BeboQuote) return;
+    var q = ensureQuote(), st = S.settings, isPng = kind === 'png';
+    try { save(); } catch (e) { }
+    var use = function (r) {
+      var f = null;
+      try { f = new File([r.blob], r.name, { type: isPng ? 'image/png' : 'application/pdf' }); } catch (e) { }
+      var saveIt = function () { download(r.blob, r.name); playSfx(); toast(isPng ? 'الصورة اتحفظت' : 'الـPDF اتحفظ'); };
+      if (f && navigator.canShare && navigator.canShare({ files: [f] })) {
+        navigator.share({ files: [f], title: r.name, text: 'عرض سعر — شركة النور' }).then(function () { playSfx(); })
+          .catch(function (err) { if (err && err.name === 'AbortError') return; saveIt(); });
+        return;
+      }
+      saveIt();
+    };
+    var c = qSendCache;
+    if (c && c.sig === quoteSig(q) && ((isPng && c.png) || (!isPng && c.pdf))) { use(isPng ? c.png : c.pdf); return; }
+    toast(isPng ? 'بجهّز الصورة…' : 'بجهّز الـPDF…');
+    window.BeboQuote.build(q, st, kind).then(use).catch(function (e) { console.error(e); toast('مش عارف أطلع الملف — جرب تاني'); });
   }
   function exportQuoteBoth() {
     if (!window.BeboQuote) return;
@@ -3475,7 +3681,8 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     var dt = $('#qDate'); if (dt) dt.onchange = function () { q.date = dt.value; save(); renderQuotePreview(); };
     var convB = $('#qToInv'); if (convB) convB.onclick = function () { quoteToInvoice(); };
     var sendB = $('#qSend'); if (sendB) sendB.onclick = function () { exportQuoteBoth(); };
-    var qsb = $('#qSaveImg'); if (qsb) qsb.onclick = function () { quoteSaveImg(); };
+    var qpng = $('#qSendPng'); if (qpng) qpng.onclick = function () { quoteShareOne('png'); };
+    var qpdf = $('#qSendPdf'); if (qpdf) qpdf.onclick = function () { quoteShareOne('pdf'); };
     renderQuotePreview();
   }
 
@@ -3489,6 +3696,11 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       '<label class="fld"><span>التليفون</span><input class="inp num" id="sPhone" type="tel" inputmode="tel" value="' + esc(st.bizPhone) + '"></label>' +
       '<label class="fld"><span>العنوان</span><input class="inp" id="sAddr" value="' + esc(st.bizAddr) + '"></label>' +
       '<button class="btn wide" id="sSave">حفظ البيانات</button>' +
+      '</div>' +
+
+      '<div class="card">' +
+      '<div class="card-h"><span class="t">قائمة المنتجات</span></div>' +
+      '<button class="btn ghost wide" id="plistEntry">افتح قائمة المنتجات</button>' +
       '</div>' +
 
       '<div class="card upd-card">' +
@@ -3521,6 +3733,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       '</div>';
   }
   function wireMore() {
+    var ple = $('#plistEntry'); if (ple) ple.onclick = function () { location.hash = '#/plist'; };
     $('#sSave').onclick = function () {
       S.settings.bizName = $('#sName').value.trim() || 'شركة النور';
       S.settings.bizPhone = $('#sPhone').value.trim();
@@ -3897,6 +4110,31 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       return;
     }
     saveBothAndOpen(inv, png, pdf);
+  }
+  /* ملف واحد بس (صورة أو PDF) — من الكاش لو جاهز، عشان المشاركة تحصل في نفس لحظة الضغط */
+  function shareOne(id, kind) {
+    var inv = findInv(id);
+    if (!inv) return;
+    var c = sendCache[id];
+    var use = function (r) {
+      var isPng = kind === 'png';
+      var f = null;
+      try { f = new File([r.blob], r.name, { type: isPng ? 'image/png' : 'application/pdf' }); } catch (e) { }
+      var save = function () { download(r.blob, r.name); playSfx(); toast(isPng ? 'الصورة اتحفظت' : 'الـPDF اتحفظ'); };
+      if (f && navigator.canShare && navigator.canShare({ files: [f] })) {
+        navigator.share({ files: [f], title: r.name, text: shareMsg(inv) }).then(function () { playSfx(); })
+          .catch(function (err) { if (err && err.name === 'AbortError') return; save(); });
+        return;
+      }
+      save();
+    };
+    if (c && c.sig === invSig(inv) && ((kind === 'png' && c.png) || (kind === 'pdf' && c.pdf))) {
+      use(kind === 'png' ? c.png : c.pdf);
+      return;
+    }
+    toast(kind === 'png' ? 'بجهّز الصورة…' : 'بجهّز الـPDF…');
+    (kind === 'png' ? buildImg(id) : buildPdf(id)).then(use)
+      .catch(function (e) { console.error(e); toast('مش عارف أطلع الملف — جرب تاني'); });
   }
   function doBoth(id) {
     var inv = findInv(id);

@@ -114,8 +114,9 @@
     var m = w.match(/[\d]+(?:\.[\d]+)?/);
     return m ? m[0] : '';
   }
-  function sheet(q, st) {
+  function sheet(q, st, mode) {
     st = st || {};
+    var isList = mode === 'list' || !!(q && q.list);
     var rows = (q && q.rows) || [];
     var count = Math.max(12, rows.length);
     var cls = 'qs-tbl' + (rows.length > 16 ? ' qs-denser' : (rows.length > 12 ? ' qs-dense' : ''));
@@ -123,11 +124,11 @@
     for (var i = 0; i < count; i++) {
       var r = rows[i] || {};
       body += '<tr>' +
-        '<td>' + ad(esc(r.n || '')) + '</td>' +
         '<td>' + ad(esc(r.t || '')) + '</td>' +
+        '<td>' + ad(esc(r.n || '')) + '</td>' +
         '<td>' + ad(esc(unitOf(r))) + '</td>' +
         '<td>' + ad(esc(qtyOf(r))) + '</td>' +
-        '<td class="qs-price">' + money(r.p) + '</td>' +
+        (isList ? '' : '<td class="qs-price">' + money(r.p) + '</td>') +
         '</tr>';
     }
     /* الإجمالي زي الفاتورة: الكمية × وزن الوحدة × السعر (السعر للكيلو) */
@@ -142,7 +143,7 @@
       tot += qv * kv * pv;
     }
     tot = Math.round(tot * 100) / 100;
-    body += '<tr class="qs-tot"><td>الإجمالي</td><td></td><td></td><td></td><td class="qs-price">' + money(tot) + '</td></tr>';
+    if (!isList) body += '<tr class="qs-tot"><td>الإجمالي</td><td></td><td></td><td></td><td class="qs-price">' + money(tot) + '</td></tr>';
     var dateTxt = (q && q.date) ? dmy(q.date) : '<span class="qs-dots">............................</span>';
     var name = st.bizLegal || st.bizName || 'شركة النور لتوريد خامات ومنتجات البوليستر والفيبرجلاس';
     var addr = st.bizAddrLegal || st.bizAddr || '';
@@ -163,11 +164,15 @@
       '</div></div>' +
       '<div class="qs-rule"></div>' +
       '<div class="qs-date">التاريخ: ' + dateTxt + '</div>' +
-      '<div class="qs-titlewrap"><div class="qs-title">عرض سعر</div></div>' +
+      '<div class="qs-titlewrap"><div class="qs-title">' + (isList ? 'قائمة منتجات' : 'عرض سعر') + '</div></div>' +
       '<div class="qs-hello">تحية طيبة وبعد،</div>' +
-      '<div class="qs-intro">يسعدنا أن نقدم إلى سيادتكم عرض الأسعار الخاص بشركة النور لتوريد خامات ومنتجات البوليستر والفيبرجلاس، وآملين أن ينال العرض قبولكم ...</div>' +
-      '<table class="' + cls + '"><thead><tr><th style="width:34%">اسم الصنف</th><th style="width:14%">النوع</th><th style="width:18%">الوحدة</th><th style="width:14%">الكمية</th><th style="width:20%">السعر</th></tr></thead><tbody>' + body + '</tbody></table>' +
-      '<div class="qs-deliv">سيتم التوريد خلال أسبوع من تاريخ العرض.</div>' +
+      '<div class="qs-intro">' + (isList
+        ? 'يسعدنا أن نقدم إلى سيادتكم قائمة منتجات شركة النور لتوريد خامات ومنتجات البوليستر والفيبرجلاس، وآملين أن تنال إعجابكم ...'
+        : 'يسعدنا أن نقدم إلى سيادتكم عرض الأسعار الخاص بشركة النور لتوريد خامات ومنتجات البوليستر والفيبرجلاس، وآملين أن ينال العرض قبولكم ...') + '</div>' +
+      (isList
+        ? '<table class="' + cls + '"><thead><tr><th style="width:40%">اسم الصنف</th><th style="width:18%">النوع</th><th style="width:22%">الوحدة</th><th style="width:20%">الكمية</th></tr></thead><tbody>' + body + '</tbody></table>'
+        : '<table class="' + cls + '"><thead><tr><th style="width:34%">اسم الصنف</th><th style="width:14%">النوع</th><th style="width:18%">الوحدة</th><th style="width:14%">الكمية</th><th style="width:20%">السعر</th></tr></thead><tbody>' + body + '</tbody></table>') +
+      (isList ? '' : '<div class="qs-deliv">سيتم التوريد خلال أسبوع من تاريخ العرض.</div>') +
       '<div class="qs-sign">وتفضلوا بقبول فائق الاحترام والتقدير<br>التوقيع والختم: <span class="qs-dots">............................</span></div>' +
       '<div class="qs-foot"></div>' +
       '</div>';
@@ -334,11 +339,11 @@
     });
   }
 
-  function build(q, st, kind) {
+  function build(q, st, kind, mode) {
     injectStyle();
     var host = document.getElementById('quoteHost');
     if (!host) return Promise.reject(new Error('no host'));
-    host.innerHTML = sheet(q, st);
+    host.innerHTML = sheet(q, st, mode);
     var page = host.querySelector('.qs-page');
     var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
     return ready.then(function () {
