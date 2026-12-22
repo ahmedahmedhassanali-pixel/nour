@@ -1634,11 +1634,21 @@ button.ln-unit:active{background:#E7EEF6}
 .pv-stk-c b{font-size:15px;font-weight:800;color:#0F2A44}
 .pv-stk-c.pv-rem{background:#EAF2FB}
 
-/* بار الشهر: الزراير على الشمال والشهر في النص من غير تراكب */
+/* بار الشهر: الشهر أقصى اليمين والزراير على الشمال */
 .mv-month{position:relative;gap:8px}
-.mv-tools{display:flex;align-items:center;gap:8px;flex:0 0 auto;order:2}
-.mv-mid{display:flex;align-items:center;gap:10px;position:absolute;left:50%;transform:translateX(-50%)}
-.mv-spacer{flex:0 0 auto;width:86px;order:1}
-.mv-add,.mv-prev{position:static;transform:none;width:36px;height:36px}
-.mv-add{box-shadow:0 2px 6px rgba(15,42,68,.25)}
-.mv-prev{background:rgba(255,255,255,.14)}
+.mv-tools{display:flex;align-items:center;gap:8px;flex:0 0 auto;order:2;margin-inline-start:0}
+.mv-mid{display:flex;align-items:center;gap:10px;position:static;transform:none;order:0}
+.mv-spacer{flex:1 1 auto;width:auto;order:1}
+.mv-add,.mv-prev{position:static;transform:none;width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.13);color:#fff;font-size:20px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:none}
+.mv-add:active,.mv-prev:active{background:rgba(255,255,255,.24)}
+
+/* معاينة المخزون: كل قسم بعنوانه وتحته أصنافه */
+.pv-sec{background:#fff;border:1px solid #E4EBF2;border-radius:16px;padding:12px 12px 6px;margin-bottom:12px}
+.pv-sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:0 2px 8px;border-bottom:2px solid #0F2A44;margin-bottom:10px}
+.pv-sec-h b{font-size:18px;font-weight:900;color:#0F2A44}
+.pv-sec-h em{font-size:12.5px;font-weight:700;color:#5C7288;font-style:normal}
+.pv-it{padding:8px 2px;border-bottom:1px solid #EEF3F8}
+.pv-it:last-child{border-bottom:0}
+.pv-it-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:7px}
+.pv-it-h b{font-size:15px;font-weight:800;color:#16324E}
+.pv-it-h span{font-size:12px;font-weight:700;color:#5C7288}
