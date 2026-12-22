@@ -38,8 +38,8 @@
     + '.qs-page{width:' + W + 'px;height:' + H + 'px;background:#fff;position:relative;overflow:hidden;box-sizing:border-box;'
     + 'padding:0 40px;font-family:Cairo,"Segoe UI",Tahoma,sans-serif;color:' + NAVY + ';direction:rtl;text-align:right}'
     + '.qs-page *{box-sizing:border-box}'
-    + '.qs-wm{position:absolute;left:0;right:0;top:30%;text-align:center;opacity:.12;pointer-events:none;z-index:4}'
-    + '.qs-wm img{width:50%;margin:0 auto;display:block}'
+    + '.qs-wm{position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;opacity:.11;pointer-events:none;z-index:4}'
+    + '.qs-wm img{width:96%;max-width:none;margin:0 auto;display:block}'
     + '.qs-band{position:absolute;top:0;left:0;width:50%;height:34px;background:' + NAVY + '}'
     + '.qs-band3{position:absolute;top:0;right:0;width:26%;height:6px;background:' + GOLD + ';opacity:.9}'
     + '.qs-band2{position:absolute;top:34px;left:0;right:0;height:3px;background:' + GOLD + '}'
@@ -63,10 +63,10 @@
     + '.qs-tbl{margin-top:14px;width:100%;border-collapse:collapse;table-layout:fixed}'
     + '.qs-tbl th{background:' + NAVY + ';color:#fff;font-size:15.5px;font-weight:800;padding:10px 6px;'
     + 'border:1px solid ' + NAVY + ';text-align:center}'
-    + '.qs-tbl td{border:1px solid #D3DAE2;font-size:15px;font-weight:700;padding:8px 6px;text-align:center;color:#14314F}'
+    + '.qs-tbl td{border:1px solid #D3DAE2;font-size:15.5px;font-weight:800;padding:8px 6px;text-align:center;color:#0F2A44}'
     + '.qs-tbl tbody tr:nth-child(even){background:#F5F8FA}'
-    + '.qs-tbl .qs-price{font-weight:800}'
-    + '.qs-tbl .qs-tot td{background:#E9EFF6;border-top:2px solid ' + NAVY + ';font-size:16px;font-weight:800;color:#0F2A44}'
+    + '.qs-tbl .qs-price{font-weight:900}'
+    + '.qs-tbl .qs-tot td{background:#E9EFF6;border-top:2px solid ' + NAVY + ';font-size:19px;font-weight:900;color:#0F2A44}'
     + '.qs-tbl.qs-dense td{padding:5px 6px;font-size:14px}'
     + '.qs-tbl.qs-denser td{padding:3px 6px;font-size:13px}'
     + '.qs-note{margin-top:14px;font-size:14px;font-weight:700;color:#2A4A6E;line-height:1.8;padding:8px 12px;border-right:4px solid #BFA24C;background:#FBF8EF;border-radius:6px}'
@@ -79,8 +79,8 @@
     + '.qs-cust{margin-top:18px;border:1px solid #DCE4EC;border-right:5px solid ' + NAVY + ';border-radius:8px;background:#F7F9FC;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:16px}'
     + '.qs-cust .qc-n{font-size:17px;font-weight:800;color:#0F2A44}'
     + '.qs-cust .qc-p{font-size:14px;font-weight:700;color:#2A4A6E;direction:rtl;white-space:nowrap}'
-    + '.qs-tbl .qs-sub td{background:#F2F6FA;font-size:14px;font-weight:700;color:#2A4A6E}'
-    + '.qs-tbl .qs-tot2 td{background:#DCE6F1;border-top:2px solid ' + NAVY + ';font-size:16.5px;font-weight:800;color:#0F2A44}'
+    + '.qs-tbl .qs-sub td{background:#F2F6FA;font-size:15.5px;font-weight:800;color:#14314F}'
+    + '.qs-tbl .qs-tot2 td{background:#DCE6F1;border-top:2px solid ' + NAVY + ';font-size:21px;font-weight:900;color:#0F2A44}'
     + '.qs-tbl tbody tr[data-pv]{cursor:pointer}';
 
   function injectStyle() {
@@ -158,7 +158,7 @@
       '<div class="qs-titlewrap"><div class="qs-title">عرض سعر</div></div>' +
       '<div class="qs-hello">تحية طيبة وبعد،</div>' +
       '<div class="qs-intro">يسعدنا أن نقدم إلى سيادتكم عرض الأسعار الخاص بشركة النور لتوريد خامات ومنتجات البوليستر والفيبرجلاس، وآملين أن ينال العرض قبولكم ...</div>' +
-      '<table class="' + cls + '"><thead><tr><th style="width:34%">اسم الصنف</th><th style="width:18%">النوع</th><th style="width:14%">الوحدة</th><th style="width:14%">الكمية</th><th style="width:20%">السعر</th></tr></thead><tbody>' + body + '</tbody></table>' +
+      '<table class="' + cls + '"><thead><tr><th style="width:34%">اسم الصنف</th><th style="width:14%">النوع</th><th style="width:18%">الوحدة</th><th style="width:14%">الكمية</th><th style="width:20%">السعر</th></tr></thead><tbody>' + body + '</tbody></table>' +
       '<div class="qs-deliv">سيتم التوريد خلال أسبوع من تاريخ العرض.</div>' +
       '<div class="qs-sign">وتفضلوا بقبول فائق الاحترام والتقدير<br>التوقيع والختم: <span class="qs-dots">............................</span></div>' +
       '<div class="qs-foot"></div>' +
@@ -167,7 +167,7 @@
 
   /* ---------- ورقة الفاتورة: نفس شكل عرض السعر (ممكن تطلع أكتر من صفحة) ---------- */
   function ivThead() {
-    return '<thead><tr><th style="width:34%">اسم الصنف</th><th style="width:18%">النوع</th><th style="width:14%">الوحدة</th><th style="width:14%">الكمية</th><th style="width:20%">السعر</th></tr></thead>';
+    return '<thead><tr><th style="width:34%">اسم الصنف</th><th style="width:14%">النوع</th><th style="width:18%">الوحدة</th><th style="width:14%">الكمية</th><th style="width:20%">السعر</th></tr></thead>';
   }
   function ivRow(r, i) {
     return '<tr data-pv="' + (r.li == null ? i : r.li) + '">' +
