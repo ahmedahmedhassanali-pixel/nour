@@ -3122,6 +3122,10 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     var L = ensurePlist();
     var n = L.rows.filter(function (r) { return r && String(r.t || '').trim(); }).length;
     return '' +
+      '<div class="seg2">' +
+      '<button type="button" id="segQuote">عرض سعر</button>' +
+      '<button type="button" class="on" id="segList">قائمة منتجات</button>' +
+      '</div>' +
       '<button type="button" class="btn wide q-items-btn" id="pItems">' +
       '<span class="qib-ic">' + ic('cart', 19) + '</span>' +
       '<span>الأصناف</span>' +
@@ -3298,6 +3302,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     });
   }
   function wirePlist() {
+    var sq = $('#segQuote'); if (sq) sq.onclick = function () { location.hash = '#/quote'; };
     var b = $('#pItems'); if (b) b.onclick = function () { plistItemsSheet(); };
     var s2 = $('#pSendPng'); if (s2) s2.onclick = function () { plistShare('png'); };
     var s3 = $('#pSendPdf'); if (s3) s3.onclick = function () { plistShare('pdf'); };
@@ -3313,6 +3318,10 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       picked.push({ r: r, i: i });
     });
     return '' +
+      '<div class="seg2">' +
+      '<button type="button" class="on" id="segQuote">عرض سعر</button>' +
+      '<button type="button" id="segList">قائمة منتجات</button>' +
+      '</div>' +
       '<button type="button" class="btn wide q-items-btn" id="qHdrItems">' +
       '<span class="qib-ic">' + ic('cart', 19) + '</span>' +
       '<span>الأصناف</span>' +
@@ -3666,6 +3675,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     };
   }
   function wireQuote() {
+    var sl = $('#segList'); if (sl) sl.onclick = function () { location.hash = '#/plist'; };
     var q = ensureQuote();
     var box = $('#qRows');
     if (box) {
@@ -3738,11 +3748,6 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       '<button class="btn wide" id="sSave">حفظ البيانات</button>' +
       '</div>' +
 
-      '<div class="card">' +
-      '<div class="card-h"><span class="t">قائمة المنتجات</span></div>' +
-      '<button class="btn ghost wide" id="plistEntry">افتح قائمة المنتجات</button>' +
-      '</div>' +
-
       '<div class="card upd-card">' +
       '<div class="card-h"><span class="t">تحديث التطبيق</span></div>' +
       '<button type="button" class="upd-big" id="updBtn">' +
@@ -3773,7 +3778,6 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       '</div>';
   }
   function wireMore() {
-    var ple = $('#plistEntry'); if (ple) ple.onclick = function () { location.hash = '#/plist'; };
     $('#sSave').onclick = function () {
       S.settings.bizName = $('#sName').value.trim() || 'شركة النور';
       S.settings.bizPhone = $('#sPhone').value.trim();

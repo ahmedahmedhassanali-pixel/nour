@@ -1588,3 +1588,8 @@ button.ln-unit:active{background:#E7EEF6}
 .actions .act2 .btn{width:100%;margin:0;padding:14px 4px;font-size:15px;font-weight:800;border-radius:14px;gap:6px}
 .actions .act2 .btn svg{flex:0 0 auto}
 .actions .act2 .btn.ghost{background:#fff;color:#12395C;border:1.5px solid #D7E3EE;box-shadow:none}
+
+/* اختيار بين عرض السعر وقائمة المنتجات */
+.seg2{display:flex;gap:8px;margin:2px 0 12px}
+.seg2 button{flex:1;padding:11px 8px;border-radius:12px;background:#fff;border:1px solid #D8E1EC;font:inherit;font-weight:800;font-size:15px;color:#1B3A5A;display:flex;align-items:center;justify-content:center}
+.seg2 button.on{background:#0F2A44;color:#fff;border-color:#0F2A44}
