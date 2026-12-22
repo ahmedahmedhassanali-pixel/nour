@@ -327,9 +327,10 @@
       .catch(function (e) { host.innerHTML = ''; throw e; });
   }
 
-  function fileName(q, ext) {
+  function fileName(q, ext, mode) {
     var d = (q && q.date) ? String(q.date).replace(/-/g, '-') : '';
-    return 'عرض سعر - شركة النور' + (d ? ' - ' + d : '') + '.' + ext;
+    var base = (mode === 'list' || (q && q.list)) ? 'قائمة منتجات - شركة النور' : 'عرض سعر - شركة النور';
+    return base + (d ? ' - ' + d : '') + '.' + ext;
   }
 
   function canvasBlob(canvas) {
@@ -356,12 +357,12 @@
     }).then(function (canvas) {
       host.innerHTML = '';
       if (kind === 'png') {
-        return canvasBlob(canvas).then(function (b) { return { blob: b, name: fileName(q, 'png'), type: 'image/png' }; });
+        return canvasBlob(canvas).then(function (b) { return { blob: b, name: fileName(q, 'png', mode), type: 'image/png' }; });
       }
       var jsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
       var pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
       pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, 210, 297, undefined, 'FAST');
-      return { blob: pdf.output('blob'), name: fileName(q, 'pdf'), type: 'application/pdf' };
+      return { blob: pdf.output('blob'), name: fileName(q, 'pdf', mode), type: 'application/pdf' };
     }).catch(function (e) {
       host.innerHTML = '';
       throw e;
