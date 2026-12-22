@@ -3173,7 +3173,9 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     var canTwo = !!(f1 && f2 && navigator.canShare && navigator.canShare({ files: [f1, f2] }));
     var canOne = !!(f1 && navigator.canShare && navigator.canShare({ files: [f1] }));
     var saveAll = function () {
-      download(png.blob, png.name); download(pdf.blob, pdf.name); playSfx();
+      download(png.blob, png.name);
+      setTimeout(function () { download(pdf.blob, pdf.name); }, 1400);
+      playSfx();
       toast(inAppBrowser()
         ? 'مشاركة الملفات مش شغالة جوه متصفح واتساب — الصورة والـPDF اتحفظوا في التنزيلات. افتح الأبلكيشن من كروم أو من الأيقونة على الشاشة'
         : 'الصورة والـPDF اتحفظوا في التنزيلات — ارفقهم في واتساب');
@@ -3856,7 +3858,10 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     return /WhatsApp|FBAN|FBAV|FB_IAB|Instagram|Line\/|Twitter|MicroMessenger/i.test(ua);
   }
   function saveBothAndOpen(inv, png, pdf) {
-    download(png.blob, png.name); download(pdf.blob, pdf.name); playSfx();
+    /* الصورة الأول وبعدها الـPDF — كروم بيمنع تنزيلين ورا بعض في نفس اللحظة */
+    download(png.blob, png.name);
+    setTimeout(function () { download(pdf.blob, pdf.name); }, 1400);
+    playSfx();
     toast(inAppBrowser()
       ? 'مشاركة الملفات مش شغالة جوه متصفح واتساب — الصورة والـPDF اتحفظوا في التنزيلات. افتح الأبلكيشن من كروم أو من الأيقونة على الشاشة'
       : 'الصورة والـPDF اتحفظوا في التنزيلات — ارفقهم في واتساب');
