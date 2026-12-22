@@ -1609,3 +1609,10 @@ button.ln-unit:active{background:#E7EEF6}
 /* تصدير التقرير */
 .rp-exp{display:flex;gap:8px;margin:12px 0 10px}
 .rp-exp .btn{flex:1;gap:6px}
+
+/* سويتش بكورة بين عرض السعر وقائمة المنتجات */
+.sw2{position:relative;display:flex;background:#fff;border:1px solid #D8E1EC;border-radius:999px;padding:4px;margin:2px 0 12px;overflow:hidden}
+.sw2 .sw2-knob{position:absolute;top:4px;bottom:4px;right:4px;width:calc(50% - 4px);background:#0F2A44;border-radius:999px;transition:transform .22s cubic-bezier(.2,.8,.3,1);box-shadow:0 2px 6px rgba(15,42,68,.25)}
+.sw2[data-mode="list"] .sw2-knob{transform:translateX(-100%)}
+.sw2 .sw2-o{position:relative;z-index:2;flex:1;background:none;border:0;font:inherit;font-weight:800;font-size:15px;color:#1B3A5A;padding:10px 6px;border-radius:999px;transition:color .18s}
+.sw2 .sw2-o.on{color:#fff}

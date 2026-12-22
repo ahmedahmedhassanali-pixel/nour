@@ -3197,9 +3197,10 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     var L = ensurePlist();
     var n = L.rows.filter(function (r) { return r && String(r.t || '').trim(); }).length;
     return '' +
-      '<div class="seg2">' +
-      '<button type="button" id="segQuote">عرض سعر</button>' +
-      '<button type="button" class="on" id="segList">قائمة منتجات</button>' +
+      '<div class="sw2" data-mode="list" id="swList">' +
+      '<span class="sw2-knob"></span>' +
+      '<button type="button" class="sw2-o" data-sw="quote">عرض سعر</button>' +
+      '<button type="button" class="sw2-o on" data-sw="list">قائمة منتجات</button>' +
       '</div>' +
       '<button type="button" class="btn wide q-items-btn" id="pItems">' +
       '<span class="qib-ic">' + ic('cart', 19) + '</span>' +
@@ -3377,7 +3378,9 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     });
   }
   function wirePlist() {
-    var sq = $('#segQuote'); if (sq) sq.onclick = function () { location.hash = '#/quote'; };
+    Array.prototype.forEach.call(document.querySelectorAll('#swList [data-sw]'), function (b) {
+      b.onclick = function () { if (b.getAttribute('data-sw') === 'quote') location.hash = '#/quote'; };
+    });
     var b = $('#pItems'); if (b) b.onclick = function () { plistItemsSheet(); };
     var s2 = $('#pSendPng'); if (s2) s2.onclick = function () { plistShare('png'); };
     var s3 = $('#pSendPdf'); if (s3) s3.onclick = function () { plistShare('pdf'); };
@@ -3393,9 +3396,10 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       picked.push({ r: r, i: i });
     });
     return '' +
-      '<div class="seg2">' +
-      '<button type="button" class="on" id="segQuote">عرض سعر</button>' +
-      '<button type="button" id="segList">قائمة منتجات</button>' +
+      '<div class="sw2" data-mode="quote" id="swQuote">' +
+      '<span class="sw2-knob"></span>' +
+      '<button type="button" class="sw2-o on" data-sw="quote">عرض سعر</button>' +
+      '<button type="button" class="sw2-o" data-sw="list">قائمة منتجات</button>' +
       '</div>' +
       '<button type="button" class="btn wide q-items-btn" id="qHdrItems">' +
       '<span class="qib-ic">' + ic('cart', 19) + '</span>' +
@@ -3750,7 +3754,9 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     };
   }
   function wireQuote() {
-    var sl = $('#segList'); if (sl) sl.onclick = function () { location.hash = '#/plist'; };
+    Array.prototype.forEach.call(document.querySelectorAll('#swQuote [data-sw]'), function (b) {
+      b.onclick = function () { if (b.getAttribute('data-sw') === 'list') location.hash = '#/plist'; };
+    });
     var q = ensureQuote();
     var box = $('#qRows');
     if (box) {
