@@ -330,7 +330,8 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     plus: '<path d="M12 5v14M5 12h14"/>',
     alert: '<path d="M12 3 2.6 20h18.8L12 3z"/><path d="M12 9.4v4.6"/><path d="M12 17.2v.1"/>',
     truck: '<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17.5" cy="18" r="1.6"/>',
-    phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7 12.8 12.8 0 0 0 .7 2.8 2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4 12.8 12.8 0 0 0 2.8.7A2 2 0 0 1 22 16.9z"/>'
+    phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7 12.8 12.8 0 0 0 .7 2.8 2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4 12.8 12.8 0 0 0 2.8.7A2 2 0 0 1 22 16.9z"/>',
+    down: '<path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/>',
   };
   function ic(name, size, fill) {
     var p = ICONS[name] || '';
@@ -1187,6 +1188,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       if (kind === 'wa') doWaLink(inv.id);
       else if (kind === 'both') doBoth(inv.id);
       else if (kind === 'save') doSaveImg(inv.id);
+      else if (kind === 'dl') downloadBoth(inv.id);
       else doSend(inv.id, kind);
     }, 500);
   }
@@ -2494,6 +2496,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     var ps = $('#pvSend'); if (ps) ps.onclick = function () { sendDraft('both'); };
     var ppng = $('#pvSendPng'); if (ppng) ppng.onclick = function () { sendDraft('png'); };
     var ppdf = $('#pvSendPdf'); if (ppdf) ppdf.onclick = function () { sendDraft('pdf'); };
+    var pdl = $('#pvDl'); if (pdl) pdl.onclick = function () { sendDraft('dl'); };
   }
 
   /* عرض فاتورة محفوظة + أزرار الإرسال (واتساب / PDF / صورة) */
@@ -2508,9 +2511,9 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
   }
   function pvSendRow() {
     return '<div class="pv-acts">' +
-      '<button class="btn solid wide" id="pvSend">' + ic('wa', 19, true) + '<span>إرسال</span></button>' +
-      '<button class="btn ghost pv-savebtn" id="pvSendPng" aria-label="صورة">' + ic('image', 20) + '</button>' +
-      '<button class="btn ghost pv-savebtn" id="pvSendPdf" aria-label="PDF">' + ic('sheet', 20) + '</button>' +
+      '<button class="btn ghost pv-act" id="pvSendPng">' + ic('image', 19) + '<span>صورة</span></button>' +
+      '<button class="btn ghost pv-act" id="pvSendPdf">' + ic('sheet', 19) + '<span>PDF</span></button>' +
+      '<button class="btn ghost pv-act" id="pvDl">' + ic('down', 19) + '<span>تنزيل</span></button>' +
       '</div>';
   }
   function renderInvPage(inv) {
@@ -2533,6 +2536,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     var sb = $('#pvSend'); if (sb) sb.onclick = function () { doBoth(id); };
     var spng = $('#pvSendPng'); if (spng) spng.onclick = function () { shareOne(id, 'png'); };
     var spdf = $('#pvSendPdf'); if (spdf) spdf.onclick = function () { shareOne(id, 'pdf'); };
+    var sdl = $('#pvDl'); if (sdl) sdl.onclick = function () { downloadBoth(id); };
     try { setTimeout(function () { prebuildInv(id); }, 600); } catch (e) { }
   }
   function customerPickerSheet(hint) {
@@ -3125,10 +3129,10 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       '</button>' +
       (n ? '' : '<div class="q-hint">دوس على «الأصناف» وزوّد اللي هتحطه في القائمة.</div>') +
       '<div class="actions">' +
-      '<div class="act3" style="grid-template-columns:1fr 44px 44px">' +
-      '<button class="btn solid" id="pSend">' + ic('wa', 19, true) + '<span>إرسال</span></button>' +
-      '<button class="btn ghost" id="pSendPng" aria-label="صورة">' + ic('image', 20) + '</button>' +
-      '<button class="btn ghost" id="pSendPdf" aria-label="PDF">' + ic('sheet', 20) + '</button>' +
+      '<div class="act3" style="grid-template-columns:1fr 1fr 1fr">' +
+      '<button class="btn ghost" id="pSendPng">' + ic('image', 17) + '<span>صورة</span></button>' +
+      '<button class="btn ghost" id="pSendPdf">' + ic('sheet', 17) + '<span>PDF</span></button>' +
+      '<button class="btn ghost" id="pDl">' + ic('down', 17) + '<span>تنزيل</span></button>' +
       '</div>' +
       '</div>' +
       '<div class="card"><div class="card-h"><span class="t">معاينة</span></div>' +
@@ -3218,6 +3222,24 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       });
     }).catch(function (e) { console.error(e); toast('مش عارف أطلع الملف — جرب تاني'); });
   }
+  function plistDownloadBoth() {
+    if (!window.BeboQuote) return;
+    var L = ensurePlist(), st = S.settings;
+    try { save(); } catch (e) { }
+    var go = function (png, pdf) {
+      download(png.blob, png.name);
+      setTimeout(function () { download(pdf.blob, pdf.name); }, 1500);
+      playSfx();
+      toast('الصورة والـPDF اتحفظوا في التنزيلات');
+    };
+    var c = plCache;
+    if (c && c.png && c.pdf && c.sig === plistSig(L)) { go(c.png, c.pdf); return; }
+    toast('بجهّز الملفين…');
+    window.BeboQuote.build(L, st, 'png', 'list').then(function (a) {
+      return window.BeboQuote.build(L, st, 'pdf', 'list').then(function (b) { return [a, b]; });
+    }).then(function (rs) { plCache = { sig: plistSig(L), png: rs[0], pdf: rs[1] }; go(rs[0], rs[1]); })
+      .catch(function (e) { console.error(e); toast('مش عارف أطلع الملف — جرب تاني'); });
+  }
   function plistItemsSheet() {
     var L = ensurePlist();
     var rowsHtml = L.rows.map(function (r, i) {
@@ -3277,9 +3299,9 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
   }
   function wirePlist() {
     var b = $('#pItems'); if (b) b.onclick = function () { plistItemsSheet(); };
-    var s1 = $('#pSend'); if (s1) s1.onclick = function () { plistShare('both'); };
     var s2 = $('#pSendPng'); if (s2) s2.onclick = function () { plistShare('png'); };
     var s3 = $('#pSendPdf'); if (s3) s3.onclick = function () { plistShare('pdf'); };
+    var s4 = $('#pDl'); if (s4) s4.onclick = function () { plistDownloadBoth(); };
     renderPlistPreview();
   }
   function quoteView() {
@@ -3298,11 +3320,11 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       '</button>' +
       (picked.length ? '' : '<div class="q-hint">دوس على «الأصناف» وزوّد اللي هتعرضه.</div>') +
       '<div class="actions">' +
-      '<div class="act3" style="grid-template-columns:1fr 1fr 44px 44px">' +
-      '<button class="btn ghost" id="qToInv">' + ic('arrow', 18) + '<span>تحويل</span></button>' +
-      '<button class="btn solid" id="qSend">' + ic('wa', 19, true) + '<span>إرسال</span></button>' +
-      '<button class="btn ghost" id="qSendPng" aria-label="صورة">' + ic('image', 20) + '</button>' +
-      '<button class="btn ghost" id="qSendPdf" aria-label="PDF">' + ic('sheet', 20) + '</button>' +
+      '<div class="act3" style="grid-template-columns:1fr 1fr 1fr 1fr">' +
+      '<button class="btn ghost" id="qToInv">' + ic('arrow', 17) + '<span>تحويل</span></button>' +
+      '<button class="btn ghost" id="qSendPng">' + ic('image', 17) + '<span>صورة</span></button>' +
+      '<button class="btn ghost" id="qSendPdf">' + ic('sheet', 17) + '<span>PDF</span></button>' +
+      '<button class="btn ghost" id="qDl">' + ic('down', 17) + '<span>تنزيل</span></button>' +
       '</div>' +
       '</div>' +
       '<div class="card"><div class="card-h"><span class="t">معاينة</span></div>' +
@@ -3401,6 +3423,24 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     if (c && c.sig === quoteSig(q) && ((isPng && c.png) || (!isPng && c.pdf))) { use(isPng ? c.png : c.pdf); return; }
     toast(isPng ? 'بجهّز الصورة…' : 'بجهّز الـPDF…');
     window.BeboQuote.build(q, st, kind).then(use).catch(function (e) { console.error(e); toast('مش عارف أطلع الملف — جرب تاني'); });
+  }
+  function quoteDownloadBoth() {
+    if (!window.BeboQuote) return;
+    var q = ensureQuote(), st = S.settings;
+    try { save(); } catch (e) { }
+    var go = function (png, pdf) {
+      download(png.blob, png.name);
+      setTimeout(function () { download(pdf.blob, pdf.name); }, 1500);
+      playSfx();
+      toast('الصورة والـPDF اتحفظوا في التنزيلات');
+    };
+    var c = qSendCache;
+    if (c && c.png && c.pdf && c.sig === quoteSig(q)) { go(c.png, c.pdf); return; }
+    toast('بجهّز الملفين…');
+    window.BeboQuote.build(q, st, 'png').then(function (a) {
+      return window.BeboQuote.build(q, st, 'pdf').then(function (b) { return [a, b]; });
+    }).then(function (rs) { qSendCache = { sig: quoteSig(q), png: rs[0], pdf: rs[1] }; go(rs[0], rs[1]); })
+      .catch(function (e) { console.error(e); toast('مش عارف أطلع الملف — جرب تاني'); });
   }
   function exportQuoteBoth() {
     if (!window.BeboQuote) return;
@@ -3680,9 +3720,9 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     };
     var dt = $('#qDate'); if (dt) dt.onchange = function () { q.date = dt.value; save(); renderQuotePreview(); };
     var convB = $('#qToInv'); if (convB) convB.onclick = function () { quoteToInvoice(); };
-    var sendB = $('#qSend'); if (sendB) sendB.onclick = function () { exportQuoteBoth(); };
     var qpng = $('#qSendPng'); if (qpng) qpng.onclick = function () { quoteShareOne('png'); };
     var qpdf = $('#qSendPdf'); if (qpdf) qpdf.onclick = function () { quoteShareOne('pdf'); };
+    var qdl = $('#qDl'); if (qdl) qdl.onclick = function () { quoteDownloadBoth(); };
     renderQuotePreview();
   }
 
@@ -4135,6 +4175,23 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     toast(kind === 'png' ? 'بجهّز الصورة…' : 'بجهّز الـPDF…');
     (kind === 'png' ? buildImg(id) : buildPdf(id)).then(use)
       .catch(function (e) { console.error(e); toast('مش عارف أطلع الملف — جرب تاني'); });
+  }
+  /* تنزيل الصورة والـPDF الاتنين على الموبايل */
+  function downloadBoth(id) {
+    var inv = findInv(id);
+    if (!inv) return;
+    var go = function (png, pdf) {
+      download(png.blob, png.name);
+      setTimeout(function () { download(pdf.blob, pdf.name); }, 1500);
+      playSfx();
+      toast('الصورة والـPDF اتحفظوا في التنزيلات');
+    };
+    var c = sendCache[id];
+    if (c && c.png && c.pdf && c.sig === invSig(inv)) { go(c.png, c.pdf); return; }
+    toast('بجهّز الملفين…');
+    buildImg(id).then(function (a) { return buildPdf(id).then(function (b) { return [a, b]; }); })
+      .then(function (rs) { sendCache[id] = { sig: invSig(inv), png: rs[0], pdf: rs[1] }; go(rs[0], rs[1]); })
+      .catch(function (e) { console.error(e); toast('مش عارف أجهّز الملفات — جرب تاني'); });
   }
   function doBoth(id) {
     var inv = findInv(id);
