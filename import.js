@@ -78,23 +78,51 @@
 
   /* ---------- prepare (dedupe) ---------- */
   function prepare(pairs) {
-    var S = A.state(), seen = {};
-    S.customers.forEach(function (c) { var k = B.normPhone(c.phone); if (k) seen[k] = 1; });
-    var add = [], dup = 0, noPhone = 0;
+    var S = A.state(), seen = {}, byName = {};
+    S.customers.forEach(function (c) {
+      var k = B.normPhone(c.phone);
+      if (k) seen[k] = 1;
+      var nm = String(c.name || '').trim();
+      /* عميل موجود من غير رقم — لو جه رقم بنفس الاسم نرجّعهوله بدل ما نكرره */
+      if (nm && !k && !byName[nm]) byName[nm] = c;
+    });
+    /* كل اسم بيظهر في جهات الاتصال بكام رقم مختلف؟ لو أكتر من رقم مبنربطش لوحدنا */
+    var namePhones = {};
+    pairs.forEach(function (p) {
+      var ph = B.normPhone(p.phone), nm = String(p.name || '').trim().slice(0, 60);
+      if (!ph || !nm) return;
+      if (!namePhones[nm]) namePhones[nm] = {};
+      namePhones[nm][ph] = 1;
+    });
+    var add = [], fill = [], ambig = [], filled = {}, ambNames = {}, dup = 0, noPhone = 0;
     pairs.forEach(function (p) {
       var phone = B.normPhone(p.phone);
       var name = String(p.name || '').trim().slice(0, 60);
       if (!phone) { noPhone++; return; }
-      if (!name) name = B.showPhone(phone);
       if (seen[phone]) { dup++; return; }
+      var ex = name ? byName[name] : null;
+      if (ex && !filled[ex.id]) {
+        var opts = Object.keys(namePhones[name] || {});
+        if (opts.length > 1) {
+          filled[ex.id] = 1; ambNames[name] = 1;
+          ambig.push({ id: ex.id, name: ex.name, phones: opts });
+          return;
+        }
+        filled[ex.id] = 1; seen[phone] = 1;
+        fill.push({ id: ex.id, name: ex.name, phone: phone });
+        return;
+      }
+      if (name && ambNames[name]) return;
+      if (!name) name = B.showPhone(phone);
       seen[phone] = 1;
       add.push({ name: name, phone: phone });
     });
-    return { add: add, dup: dup, noPhone: noPhone };
+    return { add: add, fill: fill, ambig: ambig, dup: dup, noPhone: noPhone };
   }
 
   /* ---------- preview ---------- */
   function showPreview(res, source) {
+    var total = res.add.length + ((res.fill || []).length);
     var rows = res.add.slice(0, 6).map(function (c) {
       return '<div class="pv-row"><span class="pv-n">' + B.esc(c.name) + '</span><span class="pv-p num">' + B.esc(B.showPhone(c.phone)) + '</span></div>';
     }).join('');
@@ -103,27 +131,56 @@
       '<div class="pv-s ok"><b>' + res.add.length + '</b><span>هيتضاف</span></div>' +
       '<div class="pv-s dup"><b>' + res.dup + '</b><span>موجود قبل كده</span></div>' +
       '<div class="pv-s bad"><b>' + res.noPhone + '</b><span>من غير رقم</span></div>' +
+      ((res.fill && res.fill.length) ? '<div class="pv-s ok"><b>' + res.fill.length + '</b><span>هيترجعله رقمه</span></div>' : '') +
+      ((res.ambig && res.ambig.length) ? '<div class="pv-s warn"><b>' + res.ambig.length + '</b><span>اسم مكرر — اختار</span></div>' : '') +
       '</div>' +
       (res.add.length ? '<div class="pv-list">' + rows + (res.add.length > 6 ? '<div class="pv-more tiny muted">و' + (res.add.length - 6) + ' كمان…</div>' : '') + '</div>' : '') +
       (res.add.length ? '' : '<div class="tiny muted center" style="margin:16px 0">مفيش عميل جديد في الملف.</div>') +
+      ((res.ambig && res.ambig.length) ? '<div class="amb-h">أسماء مكررة في جهات الاتصال — دوس على الرقم الصح لكل عميل، ولو مش متأكد سيبه فاضي</div>' +
+        res.ambig.map(function (a) {
+          return '<div class="amb-row"><div class="amb-n">' + B.esc(a.name) + '</div><div class="amb-chips">' +
+            a.phones.map(function (ph) {
+              return '<button type="button" class="amb-chip" data-amb="' + B.esc(a.id) + '" data-amb-ph="' + B.esc(ph) + '">' + B.esc(B.showPhone(ph)) + '</button>';
+            }).join('') + '</div></div>';
+        }).join('') : '') +
       '<div class="sheet-actions">' +
       '<button class="btn ghost" data-cancel>إلغاء</button>' +
-      (res.add.length ? '<button class="btn" id="pvAdd">أضف ' + res.add.length + ' عميل</button>' : '') +
+      (total ? '<button class="btn" id="pvAdd">' + (res.add.length ? ('أضف ' + res.add.length + ' عميل') : 'رجّع الأرقام') + ((res.fill && res.fill.length) ? ' · ' + res.fill.length + ' رقم' : '') + '</button>' : '') +
       '</div>';
     A.openSheet(html);
     var cn = document.querySelector('#sheetWrap [data-cancel]');
     if (cn) cn.onclick = A.closeSheet;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-amb]'), function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute('data-amb'), ph = b.getAttribute('data-amb-ph');
+        var row = b.parentNode;
+        Array.prototype.forEach.call(row.querySelectorAll('.amb-chip'), function (x) { x.classList.remove('on'); });
+        b.classList.add('on');
+        res.fill = (res.fill || []).filter(function (f) { return f.id !== id; });
+        var nm = '';
+        (res.ambig || []).forEach(function (a) { if (a.id === id) nm = a.name; });
+        res.fill.push({ id: id, name: nm, phone: ph });
+      };
+    });
     var ok = document.getElementById('pvAdd');
-    if (ok) ok.onclick = function () { commit(res.add); };
+    if (ok) ok.onclick = function () { commit(res.add, res.fill); };
   }
 
-  function commit(add) {
+  function commit(add, fill) {
     var S = A.state();
-    add.forEach(function (c) {
+    (add || []).forEach(function (c) {
       S.customers.push({ id: A.uid(), name: c.name, phone: c.phone, area: '', note: '' });
     });
+    var nf = 0;
+    (fill || []).forEach(function (f) {
+      var c = S.customers.filter(function (x) { return x.id === f.id; })[0];
+      if (c && !B.normPhone(c.phone)) { c.phone = f.phone; nf++; }
+    });
     A.save(); A.closeSheet(); A.render();
-    A.toast('اتضاف ' + add.length + ' عميل ✓');
+    var msg = [];
+    if ((add || []).length) msg.push('اتضاف ' + add.length + ' عميل');
+    if (nf) msg.push('رجّعنا رقم ' + nf + ' عميل');
+    A.toast((msg.join(' · ') || 'مفيش جديد') + ' ✓');
   }
 
   /* ---------- Excel ---------- */
@@ -279,7 +336,10 @@
      [{name:'اسم', phones:['0100…','0111…']}, …] — بيستخدم في الـAPK بس. */
   function nativeBridge() {
     var n = window.BeboNative;
-    return (n && typeof n.getContacts === 'function') ? n : null;
+    if (!n) return null;
+    if (typeof n.contacts === 'function') return n;
+    if (typeof n.getContacts === 'function') return n;
+    return null;
   }
   function bridgePairs(raw) {
     var list = raw;
@@ -323,6 +383,7 @@
   }
   function fromContacts() {
     var nb = nativeBridge();
+    if (nb && typeof nb.contacts === 'function') { askContactsBridge(nb); return; }
     if (nb) {
       var raw = null;
       try { raw = nb.getContacts(); } catch (e) { raw = null; }
@@ -330,7 +391,7 @@
       var bp = bridgePairs(raw);
       if (!bp.length) { nothingSheet('مفيش أرقام في جهات الاتصال.', 'جهات الاتصال'); return; }
       var bres = prepare(bp);
-      if (!bres.add.length) {
+      if (!bres.add.length && !(bres.fill && bres.fill.length)) {
         nothingSheet(bres.dup ? ('كل الأرقام اللي في جهات الاتصال موجودة عندك قبل كده (' + bres.dup + ' رقم).')
           : 'الأرقام اللي في جهات الاتصال مش بصيغة تليفون صحيحة.', 'جهات الاتصال');
         return;
@@ -346,7 +407,7 @@
       var pairs = contactPairs(list);
       if (!pairs.length) { nothingSheet('مختارتش أي رقم من الشاشة اللي فتحت.', 'جهات الاتصال'); return; }
       var res = prepare(pairs);
-      if (!res.add.length) {
+      if (!res.add.length && !(res.fill && res.fill.length)) {
         nothingSheet(res.dup ? ('كل الأرقام اللي اخترتها موجودة عندك قبل كده (' + res.dup + ' رقم).')
           : 'الأرقام اللي اخترتها مش بصيغة تليفون صحيحة.', 'جهات الاتصال');
         return;
@@ -359,6 +420,31 @@
       if (n === 'TypeError') { unsupportedSheet(); return; }
       nothingSheet('حصلت مشكلة وانا بقرا جهات الاتصال.', 'جهات الاتصال');
     });
+  }
+
+  /* جسر الأندرويد غير المتزامن: NourBridge/BeboNative.contacts() بيطلب الإذن،
+     وبعد ما المستخدم يوافق بينده window.__beboContacts(json) */
+  function handleBridgeRaw(raw) {
+    if (raw == null || raw === 'null') { nothingSheet('ماسمحتش بقراءة جهات الاتصال — اضغط «سماح» وجرّب تاني.', 'جهات الاتصال'); return; }
+    var bp = bridgePairs(raw);
+    if (!bp.length) { nothingSheet('مفيش أرقام في جهات الاتصال.', 'جهات الاتصال'); return; }
+    var res = prepare(bp);
+    if (!res.add.length && !(res.fill && res.fill.length)) {
+      nothingSheet(res.dup ? ('كل الأرقام اللي في جهات الاتصال موجودة عندك قبل كده (' + res.dup + ' رقم).')
+        : 'الأرقام اللي في جهات الاتصال مش بصيغة تليفون صحيحة.', 'جهات الاتصال');
+      return;
+    }
+    showPreview(res, 'جهات الاتصال');
+  }
+  function askContactsBridge(nb) {
+    var done = false;
+    window.__beboContacts = function (raw) {
+      if (done) return; done = true;
+      window.__beboContacts = null;
+      handleBridgeRaw(raw);
+    };
+    try { nb.contacts(); }
+    catch (e) { window.__beboContacts = null; nothingSheet('مش عارف أقرا جهات الاتصال من الأبلكيشن.', 'جهات الاتصال'); }
   }
 
   window.BeboImport = { fromFile: fromFile, fromContacts: fromContacts, _csv: parseCsv, _pairs: rowsToPairs, _prepare: prepare, _vcf: parseVcf, _contactPairs: contactPairs };

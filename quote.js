@@ -3,6 +3,8 @@
   var W = 794, H = 1123;              /* A4 @96dpi */
   var AR = '٠١٢٣٤٥٦٧٨٩';
   var NAVY = '#11315A', GOLD = '#BFA24C';
+  /* الشعار كـdata URI عشان الرسم على الكانفس ميتبقاش tainted على file:// */
+  function logoSrc() { return window.NOUR_LOGO || 'icons/logo-header.png'; }
 
   /* الأرقام كلها انجليزي (0123) — مفيش تحويل لأرقام عربية */
   function ad(s) {
@@ -158,7 +160,7 @@
     return '<div class="qs-band"></div><div class="qs-band3"></div><div class="qs-band2"></div>' +
       '<div class="qs-head">' +
       '<div class="qs-brand">' +
-      '<div class="qs-logo"><img src="icons/logo-header.png" alt=""></div>' +
+      '<div class="qs-logo"><img src="' + logoSrc() + '" alt=""></div>' +
       '<div><div class="qs-name">' + esc(name).replace(' ومنتجات ', '<br>ومنتجات ') + '</div>' +
       (addr ? '<div class="qs-addr">العنوان: ' + esc(addr) + '</div>' : '') +
       '</div></div>' +
@@ -188,7 +190,7 @@
     }
     var mt = first ? (isList ? 16 : 14) : 22;
     return '<div class="qs-page" dir="rtl">' +
-      '<div class="qs-wm"><img src="icons/logo-header.png" alt=""></div>' +
+      '<div class="qs-wm"><img src="' + logoSrc() + '" alt=""></div>' +
       qHead(q, st, isList, first) +
       '<table class="' + cls + '" style="margin-top:' + mt + 'px">' + qThead(isList) + '<tbody>' + body + '</tbody></table>' +
       (last && !isList ? '<div class="qs-deliv">سيتم التوريد خلال أسبوع من تاريخ العرض.</div>' : '') +
@@ -257,7 +259,7 @@
     return '<div class="qs-band"></div><div class="qs-band3"></div><div class="qs-band2"></div>' +
       '<div class="qs-head">' +
       '<div class="qs-brand">' +
-      '<div class="qs-logo"><img src="icons/logo-header.png" alt=""></div>' +
+      '<div class="qs-logo"><img src="' + logoSrc() + '" alt=""></div>' +
       '<div><div class="qs-name">' + esc(name).replace(' ومنتجات ', '<br>ومنتجات ') + '</div>' +
       (addr ? '<div class="qs-addr">العنوان: ' + esc(addr) + '</div>' : '') +
       '</div></div>' +
@@ -289,7 +291,7 @@
       (last ? '<div class="qs-deliv">سيتم التوريد خلال أسبوع من تاريخ الفاتورة.</div>' : '') +
       (last ? '<div class="qs-sign">وتفضلوا بقبول فائق الاحترام والتقدير<br>التوقيع والختم: <span class="qs-dots">............................</span></div>' : '') +
       '<div class="qs-foot"></div>' +
-      '<div class="qs-wm"><img src="icons/logo-header.png" alt=""></div>' +
+      '<div class="qs-wm"><img src="' + logoSrc() + '" alt=""></div>' +
       '</div>';
   }
   /* تقسيم السطور على الصفحات: صفحة أولى فيها الهيدر والعنوان، وبعدها صفحات تكميلية متساوية */
@@ -449,7 +451,7 @@
     return '<div class="qs-band"></div><div class="qs-band3"></div><div class="qs-band2"></div>' +
       '<div class="qs-head">' +
       '<div class="qs-brand">' +
-      '<div class="qs-logo"><img src="icons/logo-header.png" alt=""></div>' +
+      '<div class="qs-logo"><img src="' + logoSrc() + '" alt=""></div>' +
       '<div><div class="qs-name">' + esc(name).replace(' ومنتجات ', '<br>ومنتجات ') + '</div>' +
       (addr ? '<div class="qs-addr">العنوان: ' + esc(addr) + '</div>' : '') +
       '</div></div>' +
@@ -485,7 +487,7 @@
         '<table class="qs-tbl' + (rows.length > 12 ? ' qs-dense' : '') + '" style="margin-top:14px">' + stThead() + '<tbody>' + body + '</tbody></table>' +
         (last ? '<div class="qs-sign">وتفضلوا بقبول فائق الاحترام والتقدير<br>التوقيع والختم: <span class="qs-dots">............................</span></div>' : '') +
         '<div class="qs-foot"></div>' +
-        '<div class="qs-wm"><img src="icons/logo-header.png" alt=""></div>' +
+        '<div class="qs-wm"><img src="' + logoSrc() + '" alt=""></div>' +
         '</div>');
     }
     return out;
