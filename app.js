@@ -2472,6 +2472,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     host.style.transform = 'scale(' + sc + ')';
     host.style.right = Math.max(0, Math.round((w - 794 * sc) / 2)) + 'px';
     frame.style.height = Math.round(1123 * sc) + 'px';
+    try { clearTimeout(window.__qpb); window.__qpb = setTimeout(function () { prebuildQuote(); }, 900); } catch (e) { }
     Array.prototype.forEach.call(host.querySelectorAll('[data-pv]'), function (tr) {
       tr.onclick = function () { lineEditPop(+tr.getAttribute('data-pv')); };
     });
@@ -2527,6 +2528,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     renderInvPage(inv);
     var sb = $('#pvSend'); if (sb) sb.onclick = function () { doBoth(id); };
     var sbv = $('#pvSaveImg'); if (sbv) sbv.onclick = function () { doSaveImg(id); };
+    try { setTimeout(function () { prebuildInv(id); }, 600); } catch (e) { }
   }
   function customerPickerSheet(hint) {
     if (!draft) return;
@@ -3148,25 +3150,62 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       .catch(function (e) { console.error(e); toast('مش عارف أطلع الصورة — جرب تاني'); });
   }
   /* إرسال عرض السعر: صورة + PDF في إرسال واحد، والحفظ أوتوماتيك */
+  var qSendCache = null;
+  function quoteSig(q) {
+    var rows = (q && q.rows) || [];
+    return (q && q.date || '') + '|' + rows.length + '|' + rows.map(function (r) { return (r && (r.p || '')) + ':' + (r && (r.w || '')); }).join(',');
+  }
+  function prebuildQuote() {
+    if (!window.BeboQuote) return;
+    var q = ensureQuote(), st = S.settings, sig = quoteSig(q);
+    if (qSendCache && qSendCache.sig === sig && qSendCache.png && qSendCache.pdf) return;
+    if (qSendCache && qSendCache.busy && qSendCache.sig === sig) return;
+    qSendCache = { sig: sig, busy: true };
+    window.BeboQuote.build(q, st, 'png').then(function (a) {
+      return window.BeboQuote.build(q, st, 'pdf').then(function (b) { return [a, b]; });
+    }).then(function (rs) { qSendCache = { sig: sig, png: rs[0], pdf: rs[1] }; })
+      .catch(function (e) { console.error(e); qSendCache = null; });
+  }
+  function quoteSharePair(png, pdf) {
+    var msg = 'عرض سعر — شركة النور';
+    var f1 = null, f2 = null;
+    try { f1 = new File([png.blob], png.name, { type: 'image/png' }); f2 = new File([pdf.blob], pdf.name, { type: 'application/pdf' }); } catch (e) { }
+    var canTwo = !!(f1 && f2 && navigator.canShare && navigator.canShare({ files: [f1, f2] }));
+    var canOne = !!(f1 && navigator.canShare && navigator.canShare({ files: [f1] }));
+    var saveAll = function () {
+      download(png.blob, png.name); download(pdf.blob, pdf.name); playSfx();
+      toast(inAppBrowser()
+        ? 'مشاركة الملفات مش شغالة جوه متصفح واتساب — الصورة والـPDF اتحفظوا في التنزيلات. افتح الأبلكيشن من كروم أو من الأيقونة على الشاشة'
+        : 'الصورة والـPDF اتحفظوا في التنزيلات — ارفقهم في واتساب');
+    };
+    if (canTwo) {
+      navigator.share({ files: [f1, f2], title: png.name, text: msg }).then(function () { playSfx(); })
+        .catch(function (err) {
+          if (err && err.name === 'AbortError') return;
+          if (canOne) { navigator.share({ files: [f1], title: png.name, text: msg }).then(function () { playSfx(); download(pdf.blob, pdf.name); }).catch(function (e2) { if (e2 && e2.name === 'AbortError') return; saveAll(); }); return; }
+          saveAll();
+        });
+      return;
+    }
+    if (canOne) {
+      navigator.share({ files: [f1], title: png.name, text: msg }).then(function () { playSfx(); download(pdf.blob, pdf.name); })
+        .catch(function (err) { if (err && err.name === 'AbortError') return; saveAll(); });
+      return;
+    }
+    saveAll();
+  }
   function exportQuoteBoth() {
     if (!window.BeboQuote) return;
     var q = ensureQuote(), st = S.settings;
     try { save(); } catch (e) { }
+    var c = qSendCache;
+    if (c && c.png && c.pdf && c.sig === quoteSig(q)) { quoteSharePair(c.png, c.pdf); return; }
     toast('بجهّز الصورة والـPDF…');
     window.BeboQuote.build(q, st, 'png').then(function (a) {
       return window.BeboQuote.build(q, st, 'pdf').then(function (b) { return [a, b]; });
     }).then(function (rs) {
-      var png = rs[0], pdf = rs[1];
-      var msg = 'عرض سعر — شركة النور';
-      var f1 = null, f2 = null;
-      try { f1 = new File([png.blob], png.name, { type: 'image/png' }); f2 = new File([pdf.blob], pdf.name, { type: 'application/pdf' }); } catch (e) { }
-      var two = !!(f1 && f2 && navigator.canShare && navigator.canShare({ files: [f1, f2] }));
-      if (two) {
-        navigator.share({ files: [f1, f2], title: png.name, text: msg }).then(function () { playSfx(); })
-          .catch(function (err) { if (err && err.name === 'AbortError') return; download(png.blob, png.name); download(pdf.blob, pdf.name); });
-        return;
-      }
-      download(png.blob, png.name); download(pdf.blob, pdf.name); playSfx();
+      qSendCache = { sig: quoteSig(q), png: rs[0], pdf: rs[1] };
+      quoteSharePair(rs[0], rs[1]);
     }).catch(function (e) { console.error(e); toast('مش عارف أطلع الملف — جرب تاني'); });
   }
   function quoteWeight(it) {
@@ -3789,35 +3828,81 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
   }
   function doImg(id) { doSend(id, 'png'); }
   function doWa(id) { doSend(id, 'pdf'); }
-  /* الصورة والـPDF مع بعض في نفس الإرسال لو الجهاز بيسمح */
+  /* ---------- إرسال الفاتورة: بنجهّز الملفات قبل الضغط ----------
+     المتصفح بيرفض المشاركة لو الوقت عدّى من الضغط (المشاركة لازم تحصل في نفس اللحظة)،
+     فبنبني الصورة والـPDF أول ما شاشة الفاتورة تفتح، وزرار «إرسال» بيشاركهم على طول. */
+  var sendCache = {};
+  function invSig(inv) {
+    if (!inv) return '';
+    var t = invTotals(inv);
+    return String(inv.no) + '|' + fmt(t.total) + '|' + ((inv.lines || []).length);
+  }
+  function prebuildInv(id) {
+    var inv = findInv(id);
+    if (!inv) return;
+    var sig = invSig(inv);
+    var c = sendCache[id];
+    if (c && c.sig === sig && c.png && c.pdf) return;
+    if (c && c.busy && c.sig === sig) return;
+    sendCache[id] = { sig: sig, busy: true };
+    buildImg(id).then(function (a) { return buildPdf(id).then(function (b) { return [a, b]; }); })
+      .then(function (rs) { sendCache[id] = { sig: sig, png: rs[0], pdf: rs[1] }; })
+      .catch(function (e) { console.error(e); sendCache[id] = null; });
+  }
+  /* الملفات اتحفظت في الموبايل + نفتح واتساب العميل — لما المشاركة نفسها مش متاحة */
+  /* متصفح جوه تطبيق (واتساب/فيسبوك) مش بيدعم مشاركة الملفات */
+  function inAppBrowser() {
+    var ua = navigator.userAgent || '';
+    return /WhatsApp|FBAN|FBAV|FB_IAB|Instagram|Line\/|Twitter|MicroMessenger/i.test(ua);
+  }
+  function saveBothAndOpen(inv, png, pdf) {
+    download(png.blob, png.name); download(pdf.blob, pdf.name); playSfx();
+    toast(inAppBrowser()
+      ? 'مشاركة الملفات مش شغالة جوه متصفح واتساب — الصورة والـPDF اتحفظوا في التنزيلات. افتح الأبلكيشن من كروم أو من الأيقونة على الشاشة'
+      : 'الصورة والـPDF اتحفظوا في التنزيلات — ارفقهم في واتساب');
+    var ph = waPhone(inv.cPhone);
+    setTimeout(function () { window.open('https://wa.me/' + (ph || '') + '?text=' + encodeURIComponent(shareMsg(inv)), '_blank'); }, 900);
+  }
+  function shareMsg(inv) {
+    var t = invTotals(inv);
+    return 'فاتورة شركة النور رقم ' + inv.no + ' — ' + fmt(t.total) + ' ج.م';
+  }
+  function sharePair(inv, png, pdf) {
+    var msg = shareMsg(inv);
+    var f1 = null, f2 = null;
+    try { f1 = new File([png.blob], png.name, { type: 'image/png' }); f2 = new File([pdf.blob], pdf.name, { type: 'application/pdf' }); } catch (e) { }
+    var canTwo = !!(f1 && f2 && navigator.canShare && navigator.canShare({ files: [f1, f2] }));
+    var canOne = !!(f1 && navigator.canShare && navigator.canShare({ files: [f1] }));
+    if (canTwo) {
+      navigator.share({ files: [f1, f2], title: png.name, text: msg }).then(function () { playSfx(); })
+        .catch(function (err) {
+          if (err && err.name === 'AbortError') return;
+          if (canOne) {
+            navigator.share({ files: [f1], title: png.name, text: msg }).then(function () { playSfx(); toast('الصورة اتبعتت — الـPDF اتحفظ في التنزيلات'); download(pdf.blob, pdf.name); })
+              .catch(function (e2) { if (e2 && e2.name === 'AbortError') return; saveBothAndOpen(inv, png, pdf); });
+            return;
+          }
+          saveBothAndOpen(inv, png, pdf);
+        });
+      return;
+    }
+    if (canOne) {
+      navigator.share({ files: [f1], title: png.name, text: msg }).then(function () { playSfx(); toast('الصورة اتبعتت — الـPDF اتحفظ في التنزيلات'); download(pdf.blob, pdf.name); })
+        .catch(function (err) { if (err && err.name === 'AbortError') return; saveBothAndOpen(inv, png, pdf); });
+      return;
+    }
+    saveBothAndOpen(inv, png, pdf);
+  }
   function doBoth(id) {
     var inv = findInv(id);
     if (!inv) return;
+    var c = sendCache[id];
+    if (c && c.png && c.pdf && c.sig === invSig(inv)) { sharePair(inv, c.png, c.pdf); return; }
     toast('بجهّز الصورة والـPDF…');
     /* ورا بعض — الاتنين بيستخدموا نفس مكان الرسم */
     buildImg(id).then(function (a) { return buildPdf(id).then(function (b) { return [a, b]; }); }).then(function (rs) {
-      var png = rs[0], pdf = rs[1];
-      var t = invTotals(inv);
-      var msg = 'فاتورة شركة النور رقم ' + inv.no + ' — ' + fmt(t.total) + ' ج.م';
-      var f1 = null, f2 = null;
-      try { f1 = new File([png.blob], png.name, { type: 'image/png' }); f2 = new File([pdf.blob], pdf.name, { type: 'application/pdf' }); } catch (e) { }
-      var fallback = function () {
-        download(png.blob, png.name); download(pdf.blob, pdf.name); playSfx();
-        var ph = waPhone(inv.cPhone);
-        setTimeout(function () { window.open('https://wa.me/' + (ph || '') + '?text=' + encodeURIComponent(msg), '_blank'); }, 700);
-      };
-      var two = !!(f1 && f2 && navigator.canShare && navigator.canShare({ files: [f1, f2] }));
-      if (two) {
-        navigator.share({ files: [f1, f2], title: png.name, text: msg }).then(function () { playSfx(); })
-          .catch(function (err) { if (err && err.name === 'AbortError') return; doSend(id, 'png'); });
-        return;
-      }
-      if (f1 && navigator.canShare && navigator.canShare({ files: [f1] })) {
-        navigator.share({ files: [f1], title: png.name, text: msg }).then(function () { playSfx(); })
-          .catch(function (err) { if (err && err.name === 'AbortError') return; fallback(); });
-        return;
-      }
-      fallback();
+      sendCache[id] = { sig: invSig(inv), png: rs[0], pdf: rs[1] };
+      sharePair(inv, rs[0], rs[1]);
     }).catch(function (e) { console.error(e); toast('مش عارف أجهّز الملفات — جرب تاني'); });
   }
 
