@@ -85,7 +85,8 @@
     + '.qs-tbl.qs-list th{border:0;padding:13px 8px;font-size:16px}'
     + '.qs-tbl.qs-list td{border:0;border-bottom:1px solid #E7EEF5;padding:13px 8px;font-size:16px}'
     + '.qs-tbl.qs-list tbody tr:nth-child(even){background:#F8FAFC}'
-    + '.qs-tbl.qs-list tbody tr.qs-empty td{border-bottom:0;height:12px}';
+    + '.qs-tbl.qs-list tbody tr.qs-empty td{border-bottom:0;height:12px}'
+    + '.qs-tbl.qs-list td:nth-child(3){white-space:nowrap;font-size:15px}';
 
   function injectStyle() {
     if (document.getElementById('qsStyle')) return;
