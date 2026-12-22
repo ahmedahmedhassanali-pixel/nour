@@ -81,7 +81,11 @@
     + '.qs-cust .qc-p{font-size:14px;font-weight:700;color:#2A4A6E;direction:rtl;white-space:nowrap}'
     + '.qs-tbl .qs-sub td{background:#F2F6FA;font-size:15.5px;font-weight:800;color:#14314F}'
     + '.qs-tbl .qs-tot2 td{background:#DCE6F1;border-top:2px solid ' + NAVY + ';font-size:21px;font-weight:900;color:#0F2A44}'
-    + '.qs-tbl tbody tr[data-pv]{cursor:pointer}';
+    + '.qs-tbl tbody tr[data-pv]{cursor:pointer}'
+    + '.qs-tbl.qs-list th{border:0;padding:13px 8px;font-size:16px}'
+    + '.qs-tbl.qs-list td{border:0;border-bottom:1px solid #E7EEF5;padding:13px 8px;font-size:16px}'
+    + '.qs-tbl.qs-list tbody tr:nth-child(even){background:#F8FAFC}'
+    + '.qs-tbl.qs-list tbody tr.qs-empty td{border-bottom:0;height:12px}';
 
   function injectStyle() {
     if (document.getElementById('qsStyle')) return;
@@ -116,20 +120,20 @@
   }
   function qIsList(q, mode) { return mode === 'list' || !!(q && q.list); }
   function qRowHtml(r, isList) {
+    /* قائمة المنتجات: اسم الصنف + النوع + الوحدة بس (من غير كمية ولا سعر) */
     return '<tr>' +
       '<td>' + ad(esc(r.t || '')) + '</td>' +
       '<td>' + ad(esc(r.n || '')) + '</td>' +
       '<td>' + ad(esc(unitOf(r))) + '</td>' +
-      '<td>' + ad(esc(qtyOf(r))) + '</td>' +
-      (isList ? '' : '<td class="qs-price">' + money(r.p) + '</td>') +
+      (isList ? '' : ('<td>' + ad(esc(qtyOf(r))) + '</td><td class="qs-price">' + money(r.p) + '</td>')) +
       '</tr>';
   }
   function qEmptyRow(isList) {
-    return '<tr class="qs-empty"><td></td><td></td><td></td><td></td>' + (isList ? '' : '<td></td>') + '</tr>';
+    return '<tr class="qs-empty">' + (isList ? '<td></td><td></td><td></td>' : '<td></td><td></td><td></td><td></td><td></td>') + '</tr>';
   }
   function qThead(isList) {
     return isList
-      ? '<thead><tr><th style="width:40%">اسم الصنف</th><th style="width:18%">النوع</th><th style="width:22%">الوحدة</th><th style="width:20%">الكمية</th></tr></thead>'
+      ? '<thead><tr><th style="width:46%">اسم الصنف</th><th style="width:27%">النوع</th><th style="width:27%">الوحدة</th></tr></thead>'
       : '<thead><tr><th style="width:34%">اسم الصنف</th><th style="width:14%">النوع</th><th style="width:18%">الوحدة</th><th style="width:14%">الكمية</th><th style="width:20%">السعر</th></tr></thead>';
   }
   function qTotal(q) {
