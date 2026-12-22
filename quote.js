@@ -285,9 +285,11 @@
   }
   function r2n(v) { var n = Number(String(v == null ? '' : v).replace(/[^\d.]/g, '')); return isFinite(n) ? n : 0; }
 
+  /* اسم لاتيني: كروم أندرويد بيحفظ الملف باسم «download» لو الاسم عربي */
   function invFileName(doc, ext) {
     var no = doc && doc.no != null ? String(doc.no) : '';
-    return 'فاتورة' + (no ? ' رقم ' + no : '') + ' - شركة النور.' + ext;
+    var d = (doc && doc.date) ? String(doc.date).replace(/[^0-9]/g, '') : '';
+    return 'Nour-Fatura' + (no ? ('-' + no) : '') + (d ? ('-' + d) : '') + '.' + ext;
   }
 
   function buildInvoice(doc, st, kind) {
