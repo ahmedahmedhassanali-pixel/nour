@@ -1048,9 +1048,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     h += '</div>';
     h += '<div class="actions">' +
       '<div class="act3">' +
-      '<button class="btn ghost" id="pvBtn">' + ic('eye', 18) + '<span>عرض</span></button>' +
-      '<button class="btn ghost" id="saveBtn">' + ic('check', 18) + '<span>حفظ</span></button>' +
-      '<button class="btn ghost" id="savePdfBtn">' + ic('sheet', 18) + '<span>PDF</span></button>' +
+      '<button class="btn solid wide" id="pvBtn">' + ic('eye', 18) + '<span>عرض</span></button>' +
       '</div>' +
       (d.id ? '<button class="btn danger solid wide" id="delInvBtn">مسح الفاتورة</button>' : '<button class="btn danger solid wide" id="clearBtn">مسح الفاتورة</button>') +
       '</div>';
@@ -1116,8 +1114,8 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     var pi2 = $('#pickItems'); if (pi2) pi2.onclick = function () { itemsSheet(); };
     var pv = $('#pvBtn'); if (pv) pv.onclick = function () { previewDraftSheet(); };
 
-    $('#saveBtn').addEventListener('click', function () { saveInvoice(false); });
-    $('#savePdfBtn').addEventListener('click', function () { saveInvoice(true); });
+    var sb = $('#saveBtn'); if (sb) sb.addEventListener('click', function () { saveInvoice(false); });
+    var spb = $('#savePdfBtn'); if (spb) spb.addEventListener('click', function () { saveInvoice(true); });
     var cb = $('#clearBtn'); if (cb) cb.addEventListener('click', function () {
       confirmSheet('اللي كتبته في الفاتورة دي هيتشال، وتبدأ فاتورة جديدة من الأول.', function () { clearDraft(); toast('مسحناها'); openInvoiceSheet(''); }, function () { reopenInvoiceSheet(); }, { title: 'مسح الفاتورة؟', yes: 'مسح الفاتورة', no: 'رجوع' });
     });
