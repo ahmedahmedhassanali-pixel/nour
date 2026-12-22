@@ -2470,7 +2470,8 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     (inv.lines || []).forEach(function (l, i) {
       if (!String(l.name || '').trim()) return;
       var lc = invLineCat(l);
-      rows.push({ li: i, t: lc, ty: normName(l.name) === normName(lc) ? '' : l.name, u: unitLbl(l.unit, lineKg(l)), qty: r2(l.qty), p: l.price, amt: r2(lineAmt(l)) });
+      /* العمود الأول اسم الصنف والتاني النوع — كانوا متبدلين */
+      rows.push({ li: i, t: l.name, ty: normName(l.name) === normName(lc) ? '' : lc, u: unitLbl(l.unit, lineKg(l)), qty: r2(l.qty), p: l.price, amt: r2(lineAmt(l)) });
     });
     return { no: inv.no, date: inv.date, cust: { name: inv.cName || '', phone: showPhone(inv.cPhone) }, rows: rows, tot: t, note: String(inv.note || '').trim() };
   }
