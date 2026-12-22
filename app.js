@@ -1746,6 +1746,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       '<button type="button" class="mv-nav" id="mvPrev" aria-label="الشهر اللي فات">&rsaquo;</button>' +
       '<b class="mv-lbl">' + esc(rpLabel(m)) + '</b>' +
       '<button type="button" class="mv-nav" id="mvNext" aria-label="الشهر الجاي">&lsaquo;</button>' +
+      '<button type="button" class="mv-add" id="stkAdd" aria-label="إضافة صنف">+</button>' +
       '</div>';
   }
   function stockView() {
@@ -1800,6 +1801,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     var nc = $('#newCat'); if (nc) nc.onclick = function () { catNewSheet(); };
     $$('[data-edit-cat]').forEach(function (b) { b.onclick = function () { catSheet(b.getAttribute('data-edit-cat')); }; });
     $$('[data-add-item]').forEach(function (b) { b.onclick = function () { quickAddSheet(b.getAttribute('data-add-item')); }; });
+    var sa = $('#stkAdd'); if (sa) sa.onclick = function () { stockAddSheet(); };
   }
   function stockSheet(id) {
     var it = findItem(id); if (!it) return;
@@ -1852,6 +1854,51 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     if (!out.length) S.items.forEach(function (x) { addU(itemUnits(x)[0]); });
     if (!out.length) out.push({ name: 'كجم', kg: 1 });
     return out.slice(0, 4);
+  }
+  /* زر + في حركة المخزون: قسم موجود → أصنافه → صنف جديد، أو قسم جديد */
+  function stockAddSheet(cat) {
+    var cats = allCats().slice().sort(function (a, b) { return String(a).localeCompare(String(b), 'ar'); });
+    var close = function () { closePop(); };
+    if (!cat) {
+      var grid = cats.map(function (c) {
+        var n = S.items.filter(function (x) { return catOf(x) === c; }).length;
+        return '<button type="button" class="unit-opt item-opt" data-sa-cat="' + esc(c) + '">' +
+          '<span class="io-n">' + esc(c) + '</span>' +
+          '<em class="uo-kg">' + (n ? fmt(n) + ' صنف' : 'فاضي') + '</em></button>';
+      }).join('');
+      openPop('<div class="ip-sheet">' +
+        '<div class="ip-bar"><div class="ip-title"><span>إضافة صنف</span></div>' +
+        '<button class="sheet-x" id="saClose" aria-label="قفل">&times;</button></div>' +
+        '<div class="ip-body">' +
+        (cats.length
+          ? '<div class="lst lst-plain"><div class="unit-grid">' + grid + '</div></div>'
+          : '<div class="q-hint">لسه مفيش أقسام — ابدأ بقسم جديد.</div>') +
+        '<button type="button" class="btn ghost wide" id="saNewCat" style="margin-top:12px">+ قسم جديد</button>' +
+        '</div></div>', true);
+      $('#saClose').onclick = close;
+      $('#saNewCat').onclick = function () { close(); catNewSheet(); };
+      Array.prototype.forEach.call(document.querySelectorAll('[data-sa-cat]'), function (b) {
+        b.onclick = function () { stockAddSheet(b.getAttribute('data-sa-cat')); };
+      });
+      return;
+    }
+    var rows = S.items.filter(function (x) { return catOf(x) === cat; }).sort(byNameAr);
+    var list = rows.length ? rows.map(function (x) {
+      var u = itemUnits(x)[0];
+      return '<div class="li"><div class="li-main"><div class="li-t">' + esc(x.name) + '</div>' +
+        '<div class="li-s">' + esc(u ? unitLbl(u.name, u.kg) : 'بدون وحدة') + '</div></div></div>';
+    }).join('') : '<div class="q-hint">مفيش أصناف في القسم ده لسه.</div>';
+    openPop('<div class="ip-sheet">' +
+      '<div class="ip-bar"><div class="ip-title"><span>إضافة صنف — ' + esc(cat) + '</span></div>' +
+      '<button class="sheet-x" id="saClose" aria-label="قفل">&times;</button></div>' +
+      '<div class="ip-body">' +
+      '<button type="button" class="btn wide" id="saAddHere">+ صنف جديد في «' + esc(cat) + '»</button>' +
+      '<div class="lst lst-plain" style="margin-top:12px">' + list + '</div>' +
+      '<button type="button" class="btn ghost wide" id="saBack" style="margin-top:12px">رجوع للأقسام</button>' +
+      '</div></div>', true);
+    $('#saClose').onclick = close;
+    $('#saAddHere').onclick = function () { close(); quickAddSheet(cat); };
+    $('#saBack').onclick = function () { stockAddSheet(); };
   }
   function quickAddSheet(cat) {
     cat = String(cat || '').trim() || 'أخرى';
