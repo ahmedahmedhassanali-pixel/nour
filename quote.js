@@ -133,7 +133,7 @@
   }
   function qThead(isList) {
     return isList
-      ? '<thead><tr><th style="width:46%">اسم الصنف</th><th style="width:27%">النوع</th><th style="width:27%">الوحدة</th></tr></thead>'
+      ? '<thead><tr><th style="width:41%">اسم الصنف</th><th style="width:23%">النوع</th><th style="width:36%">الوحدة</th></tr></thead>'
       : '<thead><tr><th style="width:34%">اسم الصنف</th><th style="width:14%">النوع</th><th style="width:18%">الوحدة</th><th style="width:14%">الكمية</th><th style="width:20%">السعر</th></tr></thead>';
   }
   function qTotal(q) {
