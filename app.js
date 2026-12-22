@@ -901,12 +901,50 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       '<div class="card"><div class="card-h"><span class="t">أكتر الأصناف مبيعًا</span></div>' +
       '<div class="home-list">' + topRows + '</div></div>' +
       '<div class="card"><div class="card-h"><span class="t">آخر 6 شهور</span></div>' + bars + '</div>' +
+      '<div class="rp-exp">' +
+      '<button class="btn ghost" id="rpPng">' + ic('image', 17) + '<span>صورة</span></button>' +
+      '<button class="btn ghost" id="rpPdf">' + ic('sheet', 17) + '<span>PDF</span></button>' +
+      '</div>' +
       '<div class="tiny muted center" style="margin:2px 0 18px;line-height:1.7">الربح = سعر البيع − سعر التكلفة اللي في المخزون. الخصم والضريبة مش محسوبين هنا.</div>';
+  }
+  /* تصدير التقرير نفسه صورة أو PDF */
+  function exportReport(kind) {
+    var el = document.getElementById('view');
+    if (!el || !window.html2canvas) { toast('مش عارف أطلع التقرير — جرب تاني'); return; }
+    toast(kind === 'png' ? 'بجهّز صورة التقرير…' : 'بجهّز PDF التقرير…');
+    var w = Math.max(el.scrollWidth, 360), h = el.scrollHeight;
+    var name = 'Nour-Report-' + todayStr();
+    window.html2canvas(el, { scale: 2, backgroundColor: '#0F2A44', useCORS: true, width: w, height: h, windowWidth: w, windowHeight: h, scrollX: 0, scrollY: -window.scrollY })
+      .then(function (canvas) {
+        if (kind === 'png') {
+          canvas.toBlob(function (b) { if (b) { download(b, name + '.png'); playSfx(); toast('صورة التقرير اتحفظت'); } }, 'image/png');
+          return;
+        }
+        var jsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+        var pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+        var iw = 210, ih = canvas.height * iw / canvas.width;
+        if (ih <= 297) {
+          pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, iw, ih, undefined, 'FAST');
+        } else {
+          var pages = Math.ceil(ih / 297), pageH = Math.ceil(canvas.height / pages);
+          for (var i = 0; i < pages; i++) {
+            var c2 = document.createElement('canvas');
+            c2.width = canvas.width; c2.height = pageH;
+            c2.getContext('2d').drawImage(canvas, 0, -i * pageH);
+            if (i) pdf.addPage();
+            pdf.addImage(c2.toDataURL('image/png'), 'PNG', 0, 0, iw, pageH * iw / canvas.width, undefined, 'FAST');
+          }
+        }
+        download(pdf.output('blob'), name + '.pdf');
+        playSfx(); toast('PDF التقرير اتحفظ');
+      }).catch(function (e) { console.error(e); toast('مش عارف أطلع التقرير — جرب تاني'); });
   }
   function wireReport() {
     var pv = $('#rpPrev'), nx = $('#rpNext');
     if (pv) pv.onclick = function () { reportMonth = rpShift(reportMonth || rpThisMonth(), -1); render(); };
     if (nx) nx.onclick = function () { reportMonth = rpShift(reportMonth || rpThisMonth(), 1); render(); };
+    var ep = $('#rpPng'); if (ep) ep.onclick = function () { exportReport('png'); };
+    var ed = $('#rpPdf'); if (ed) ed.onclick = function () { exportReport('pdf'); };
   }
 
   function invoicesView() {
@@ -918,6 +956,19 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     var realInvs = invs.filter(function (x) { return !x.draft; });
     var q = ui.search.trim().toLowerCase();
     var list = q ? invs.filter(function (x) { return String(x.no).indexOf(q) >= 0 || String(x.cName || '').toLowerCase().indexOf(q) >= 0 || String(x.cPhone || '').indexOf(q) >= 0; }) : invs;
+    /* فلترة بالفترة: من تاريخ / إلى تاريخ */
+    var fromD = ui.from || '', toD = ui.to || '';
+    if (fromD || toD) {
+      list = list.filter(function (x) {
+        if (x.draft) return false;
+        var d = String(x.date || '');
+        if (fromD && d < fromD) return false;
+        if (toD && d > toD) return false;
+        return true;
+      });
+    }
+    var rangeSum = 0;
+    list.forEach(function (x) { if (!x.draft) rangeSum = r2(rangeSum + invTotals(x).total); });
     var totalSales = 0, totalRem = 0;
     realInvs.forEach(function (x) { var t = invTotals(x); totalSales = r2(totalSales + t.total); totalRem = r2(totalRem + Math.max(0, t.rem)); });
 
@@ -958,6 +1009,12 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       '<div class="stat"><span>متبقي على العملاء</span><b class="num ' + (totalRem > 0 ? 'red' : '') + '">' + fmt(totalRem) + '</b></div>' +
       '</div>' +
       '<div class="search"><input class="inp" id="q" placeholder="دوّر برقم الفاتورة أو اسم العميل" value="' + esc(ui.search) + '"></div>' +
+      '<div class="dateflt">' +
+      '<label class="fld df"><span>من تاريخ</span><input class="inp num" id="dFrom" inputmode="numeric" placeholder="يوم/شهر/سنة" value="' + esc(fromD ? dmy(fromD) : '') + '"></label>' +
+      '<label class="fld df"><span>إلى تاريخ</span><input class="inp num" id="dTo" inputmode="numeric" placeholder="يوم/شهر/سنة" value="' + esc(toD ? dmy(toD) : '') + '"></label>' +
+      (fromD || toD ? '<button class="btn ghost dfx" id="dClear">مسح الفلتر</button>' : '') +
+      '</div>' +
+      ((fromD || toD) ? '<div class="dsum">الفترة: <b class="num">' + fmt(list.length) + '</b> فاتورة · إجمالي <b class="num">' + fmt(rangeSum) + '</b> ج.م</div>' : '') +
       (invs.length === 0
         ? '<div class="empty"><div class="empty-ic">' + ic('receipt', 52) + '</div><div class="empty-t">لسه مفيش فواتير</div><div class="empty-s">ابدأ أول فاتورة لشركة النور</div></div>'
         : (list.length === 0 ? '<div class="empty"><div class="empty-t">مفيش نتايج للبحث</div></div>' : '<div class="card list inv-cards">' + rows + '</div>' + invTable));
@@ -970,6 +1027,14 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     });
     var q = $('#q');
     if (q) q.addEventListener('input', function () { ui.search = this.value; var v = $('#view'); v.innerHTML = invoicesView(); wireInvoices(); var n = $('#q'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } });
+    var df = $('#dFrom'), dt = $('#dTo');
+    var repaint = function (keep) {
+      var v = $('#view'); v.innerHTML = invoicesView(); wireInvoices();
+      var el = $('#' + keep); if (el) { el.focus(); try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) { } }
+    };
+    if (df) df.addEventListener('change', function () { ui.from = parseDmy(this.value) || ''; repaint('dFrom'); });
+    if (dt) dt.addEventListener('change', function () { ui.to = parseDmy(this.value) || ''; repaint('dTo'); });
+    var dc = $('#dClear'); if (dc) dc.addEventListener('click', function () { ui.from = ''; ui.to = ''; repaint('q'); });
   }
 
   /* ---------- new / edit invoice ---------- */

@@ -1599,3 +1599,13 @@ button.ln-unit:active{background:#E7EEF6}
 .pop-full .ip-body>*{flex:0 0 auto}
 .pop-full .ps-wrap{max-height:24vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .pop-full .ip-body .lst,.pop-full .ip-body .cat-grid{min-height:170px}
+
+/* فلترة الفواتير بالفترة */
+.dateflt{display:flex;gap:8px;align-items:flex-end;margin:0 0 10px}
+.dateflt .fld{margin:0;flex:1 1 0;min-width:0}
+.dateflt .fld span{font-size:12px;font-weight:700;color:#5C7288}
+.dateflt .dfx{flex:0 0 auto;padding:10px 12px;font-size:13px}
+.dsum{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#fff;border:1px solid #E4EBF2;font-size:13.5px;font-weight:700;color:#1B3A5A}
+/* تصدير التقرير */
+.rp-exp{display:flex;gap:8px;margin:12px 0 10px}
+.rp-exp .btn{flex:1;gap:6px}
