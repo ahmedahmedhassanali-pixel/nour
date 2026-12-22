@@ -3796,6 +3796,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
             S.items = d.items || []; S.customers = d.customers || []; S.suppliers = d.suppliers || [];
             S.invoices = d.invoices || []; S.cats = d.cats || []; S.stock = d.stock || {};
             S.quote = d.quote || null;
+            S.plist = d.plist || null;
             S.settings = Object.assign(S.settings, d.settings || {});
             save(); render(); toast('تم الاستيراد ✓');
           });
@@ -3869,7 +3870,8 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
   function exportBackup() {
     var payload = { app: 'bebo', version: 1, exportedAt: new Date().toISOString(), data: S };
     var blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
-    var name = 'نسخة-شركة-النور-' + todayStr() + '.json';
+    /* اسم لاتيني: كروم أندرويد بيسقط الأسماء العربية وبيحفظ الملف باسم «download» من غير امتداد */
+    var name = 'Nour-Backup-' + todayStr() + '.json';
     shareOrDownload(blob, name, 'نسخة احتياطية — شركة النور');
     S.settings.lastBackup = todayStr(); save();
   }
