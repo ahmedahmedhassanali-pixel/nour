@@ -2822,6 +2822,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       var f = null;
       try { f = new File([r.blob], r.name, { type: kind === 'png' ? 'image/png' : 'application/pdf' }); } catch (e) { }
       var save = function () { download(r.blob, r.name); playSfx(); toast('الملف اتحفظ في التنزيلات'); };
+      if (nativeWa(r, kind === 'png' ? 'image/png' : 'application/pdf', 'اختار العميل من واتساب وابعت')) return;
       if (f && navigator.canShare && navigator.canShare({ files: [f] })) {
         navigator.share({ files: [f], title: r.name, text: stMsg(m) }).then(function () { playSfx(); })
           .catch(function (err) { if (err && err.name === 'AbortError') return; save(); });
@@ -3503,6 +3504,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       var one = isPng ? f1 : f2;
       var r = isPng ? png : pdf;
       var saveOne = function () { download(r.blob, r.name); playSfx(); toast(isPng ? 'الصورة اتحفظت' : 'الـPDF اتحفظ'); };
+      if (nativeWa(r, isPng ? 'image/png' : 'application/pdf', 'اختار اللي تبعتهوله من واتساب')) return;
       if (one && navigator.canShare && navigator.canShare({ files: [one] })) {
         navigator.share({ files: [one], title: r.name, text: msg }).then(function () { playSfx(); })
           .catch(function (err) { if (err && err.name === 'AbortError') return; saveOne(); });
@@ -3723,6 +3725,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       var f = null;
       try { f = new File([r.blob], r.name, { type: isPng ? 'image/png' : 'application/pdf' }); } catch (e) { }
       var saveIt = function () { download(r.blob, r.name); playSfx(); toast(isPng ? 'الصورة اتحفظت' : 'الـPDF اتحفظ'); };
+      if (nativeWa(r, isPng ? 'image/png' : 'application/pdf', 'اختار اللي تبعتهوله من واتساب')) return;
       if (f && navigator.canShare && navigator.canShare({ files: [f] })) {
         navigator.share({ files: [f], title: r.name, text: 'عرض سعر — شركة النور' }).then(function () { playSfx(); })
           .catch(function (err) { if (err && err.name === 'AbortError') return; saveIt(); });
@@ -4463,6 +4466,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
         var ph = waPhone(inv.cPhone);
         setTimeout(function () { window.open('https://wa.me/' + (ph || '') + '?text=' + encodeURIComponent(msg), '_blank'); }, 700);
       };
+      if (nativeWa(r, isPng ? 'image/png' : 'application/pdf', 'اختار العميل من واتساب وابعت')) return;
       if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
         navigator.share({ files: [file], title: r.name, text: msg })
           .then(function () { playSfx(); })
@@ -4549,6 +4553,16 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     }
     saveBothAndOpen(inv, png, pdf);
   }
+  /* في الابلكيشن: بنفتح شيت واتساب على طول بالملف بدل الحفظ */
+  function nativeWa(r, mime, msg) {
+    if (!r || !r.blob || !window.NourShare) return false;
+    try {
+      window.NourShare(r.blob, r.name, mime, 'com.whatsapp').then(function () { playSfx(); })
+        .catch(function () { download(r.blob, r.name); toast('الملف اتحفظ في التنزيلات'); });
+      if (msg) toast(msg);
+      return true;
+    } catch (e) { return false; }
+  }
   /* ملف واحد بس (صورة أو PDF) — من الكاش لو جاهز، عشان المشاركة تحصل في نفس لحظة الضغط */
   function shareOne(id, kind) {
     var inv = findInv(id);
@@ -4559,6 +4573,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       var f = null;
       try { f = new File([r.blob], r.name, { type: isPng ? 'image/png' : 'application/pdf' }); } catch (e) { }
       var save = function () { download(r.blob, r.name); playSfx(); toast(isPng ? 'الصورة اتحفظت' : 'الـPDF اتحفظ'); };
+      if (nativeWa(r, isPng ? 'image/png' : 'application/pdf', 'اختار العميل من واتساب وابعت')) return;
       if (f && navigator.canShare && navigator.canShare({ files: [f] })) {
         navigator.share({ files: [f], title: r.name, text: shareMsg(inv) }).then(function () { playSfx(); })
           .catch(function (err) { if (err && err.name === 'AbortError') return; save(); });
