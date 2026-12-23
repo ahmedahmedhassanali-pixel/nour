@@ -4557,7 +4557,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
   function nativeWa(r, mime, msg) {
     if (!r || !r.blob || !window.NourShare) return false;
     try {
-      window.NourShare(r.blob, r.name, mime, 'com.whatsapp').then(function () { playSfx(); })
+      window.NourShare(r.blob, r.name, mime, 'com.whatsapp.w4b,com.whatsapp').then(function () { playSfx(); })
         .catch(function () { download(r.blob, r.name); toast('الملف اتحفظ في التنزيلات'); });
       if (msg) toast(msg);
       return true;
