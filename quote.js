@@ -140,16 +140,27 @@
       ? '<thead><tr><th style="width:41%">اسم الصنف</th><th style="width:23%">النوع</th><th style="width:36%">الوحدة</th></tr></thead>'
       : '<thead><tr><th style="width:34%">اسم الصنف</th><th style="width:14%">النوع</th><th style="width:18%">الوحدة</th><th style="width:14%">الكمية</th><th style="width:20%">السعر</th></tr></thead>';
   }
+  /* وزن الوحدة اللي بيتضرب في الكمية — لو الكمية نفسها مكتوبة بالكيلو مش بنضرب تاني */
+  function qKgMul(r) {
+    var w = String((r && r.w) || '');
+    if (/كجم|كيلو/.test(w)) return 1;
+    var k = Number(String((r && r.kg) == null || (r && r.kg) === '' ? 1 : r.kg).replace(/[^\d.]/g, ''));
+    return isFinite(k) && k > 0 ? k : 1;
+  }
+  /* قيمة السطر: الكمية × وزن الوحدة × سعر الكيلو — نفس حساب الفاتورة */
+  function lineAmt(r) {
+    if (!r) return 0;
+    var raw = String(qtyOf(r) == null ? '' : qtyOf(r)).replace(/[^\d.]/g, '');
+    var qv = raw === '' ? 1 : Number(raw);
+    var pv = Number(String(r.p == null ? '' : r.p).replace(/[^\d.]/g, ''));
+    if (!isFinite(qv) || !isFinite(pv)) return 0;
+    return Math.round(qv * qKgMul(r) * pv * 100) / 100;
+  }
   function qTotal(q) {
     var rows = (q && q.rows) || [], tot = 0;
     for (var j = 0; j < rows.length; j++) {
-      var rr = rows[j] || {};
-      var qv = Number(String(qtyOf(rr)).replace(/[^\d.]/g, ''));
-      var kv = Number(String(rr.kg == null || rr.kg === '' ? 1 : rr.kg).replace(/[^\d.]/g, ''));
-      var pv = Number(String(rr.p == null ? '' : rr.p).replace(/[^\d.]/g, ''));
-      if (!isFinite(qv) || !isFinite(pv)) continue;
-      if (!isFinite(kv) || !kv) kv = 1;
-      tot += qv * kv * pv;
+      if (!rows[j] || !String(rows[j].t || '').trim()) continue;
+      tot += lineAmt(rows[j]);
     }
     return Math.round(tot * 100) / 100;
   }
@@ -547,6 +558,7 @@
   }
 
   window.BeboQuote = { sheet: sheet, build: build, injectStyle: injectStyle, digits: ad, money: money,
+    lineAmt: lineAmt, qKgMul: qKgMul,
     invoiceSheet: invoiceSheet, invoicePages: invoicePages, buildInvoice: buildInvoice,
     statementSheet: statementSheet, statementPages: statementPages, buildStatement: buildStatement };
 })();

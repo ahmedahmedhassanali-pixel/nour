@@ -193,6 +193,25 @@
   }
   seedCoreItems();
 
+  /* سطور عرض السعر القديمة: الكمية كانت بتتكتب بالكيلو (25 كجم) والوزن بيتضرب تاني — بنحوّلها لوحدات */
+  (function migrateQuoteQty() {
+    if (S.settings && S.settings.quoteQtyV === 'v1') return;
+    var ch = false;
+    ((S.quote && S.quote.rows) || []).forEach(function (r) {
+      if (!r) return;
+      var m = /^([\d.]+)\s*(كجم|كيلو)/.exec(String(r.w || '').trim());
+      if (!m) return;
+      var kg = r2(r.kg);
+      if (!(kg > 1)) return;
+      var units = Math.round((Number(m[1]) / kg) * 100) / 100;
+      if (!(units > 0)) return;
+      r.w = String(units) + (r.u ? ' ' + r.u : '');
+      ch = true;
+    });
+    if (S.settings) S.settings.quoteQtyV = 'v1';
+    if (ch) { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
+  })();
+
   /* ترحيل المخزون للمعادلة: أول المدة + الوارد − المبيعات.
      أول المدة = اللي كان متسجل كـ«مخزون» ناقص الوارد المسجل، عشان رقم كل صنف يفضل زي ما هو */
   (function migrateStockFormula() {
@@ -3051,7 +3070,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       if (!r || !String(r.t || '').trim()) return;
       var qn = Number(String(quoteQtyOnly(r)).replace(/[^\d.]/g, '')) || 0;
       var kg = r2(r.kg) > 0 ? r2(r.kg) : 1;
-      out.push({ i: i, name: r.t, unit: quoteRowUnit(r), kg: kg, qty: qn, price: r2(r.p), amt: r2(qn * kg * r2(r.p)) });
+      out.push({ i: i, name: r.t, unit: quoteRowUnit(r), kg: kg, qty: qn, price: r2(r.p), amt: quoteLineAmt(r) });
     });
     return out;
   }
@@ -3152,7 +3171,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     var tgt = qip.target;
     if (tgt >= 0 && tgt < q.rows.length) {
       var R = q.rows[tgt] || (q.rows[tgt] = { n: '', t: '', w: '', p: '' });
-      R.iid = it.id; R.t = it.name; R.n = cat; R.u = uName; R.w = quoteQty(it) || '1'; R.kg = u ? r2(u.kg) : 1;
+      R.iid = it.id; R.t = it.name; R.n = cat; R.u = uName; R.w = '1'; R.kg = u ? r2(u.kg) : 1;
       if (price) R.p = price;
       qip.target = -1;
       save();
@@ -3162,7 +3181,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
       var L = q.rows[j];
       if (L && L.iid === it.id && String(quoteRowUnit(L)).trim() === String(uName).trim()) return 'dup';
     }
-    q.rows.push({ n: cat, t: it.name, iid: it.id, u: uName, w: quoteQty(it) || '1', p: price, kg: u ? r2(u.kg) : 1 });
+    q.rows.push({ n: cat, t: it.name, iid: it.id, u: uName, w: '1', p: price, kg: u ? r2(u.kg) : 1 });
     save();
     return 'ok';
   }
@@ -3776,6 +3795,15 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
   function quoteItemsOf(cat) {
     return S.items.filter(function (x) { return catOf(x) === cat; }).sort(byNameAr);
   }
+  /* قيمة سطر عرض السعر — نفس حساب الفاتورة: الكمية × وزن الوحدة × سعر الكيلو */
+  function quoteLineAmt(r) {
+    if (window.BeboQuote && window.BeboQuote.lineAmt) return r2(window.BeboQuote.lineAmt(r));
+    var raw = String(quoteQtyOnly(r) == null ? '' : quoteQtyOnly(r)).replace(/[^\d.]/g, '');
+    var qv = raw === '' ? 1 : Number(raw);
+    var w = String((r && r.w) || '');
+    var kg = /كجم|كيلو/.test(w) ? 1 : (r2(r && r.kg) > 0 ? r2(r.kg) : 1);
+    return r2(qv * kg * r2(r && r.p));
+  }
   function quoteQty(it) {
     var u = itemUnits(it)[0];
     if (!u) return '';
@@ -3795,7 +3823,7 @@ var UNITS = ['علبة', 'لتر', 'شيكارة', 'جالون', 'صفيحة', '
     var q = ensureQuote();
     var r = q.rows[i] || (q.rows[i] = { n: '', t: '', w: '', p: '' });
     var u0 = itemUnits(it)[0];
-    r.iid = it.id; r.t = it.name; r.u = u0 ? (u0.name || '') : ''; r.w = quoteQty(it);
+    r.iid = it.id; r.t = it.name; r.u = u0 ? (u0.name || '') : ''; r.w = '1';
     if (r2(it.sale) > 0) r.p = String(r2(it.sale));
     save(); render();
   }
