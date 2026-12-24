@@ -81,6 +81,7 @@
     + '.qs-cust{margin-top:18px;border:1px solid #DCE4EC;border-right:5px solid ' + NAVY + ';border-radius:8px;background:#F7F9FC;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:16px}'
     + '.qs-cust .qc-n{font-size:17px;font-weight:800;color:#0F2A44}'
     + '.qs-cust .qc-p{font-size:14px;font-weight:700;color:#2A4A6E;direction:rtl;white-space:nowrap}'
+    + '.qs-cust .qc-due{font-size:14px;font-weight:800;color:#B4571C;white-space:nowrap}'
     + '.qs-tbl .qs-sub td{background:#F2F6FA;font-size:15.5px;font-weight:800;color:#14314F}'
     + '.qs-tbl .qs-tot2 td{background:#DCE6F1;border-top:2px solid ' + NAVY + ';font-size:21px;font-weight:900;color:#0F2A44}'
     + '.qs-tbl tbody tr[data-pv]{cursor:pointer}'
@@ -254,7 +255,8 @@
     var cust = doc.cust || {};
     var custHtml = (cust.name || cust.phone)
       ? '<div class="qs-cust"><div class="qc-n">' + esc(cust.name || '') + '</div>' +
-        (cust.phone ? '<div class="qc-p">موبايل: ' + esc(cust.phone) + '</div>' : '') + '</div>'
+        (cust.phone ? '<div class="qc-p">موبايل: ' + esc(cust.phone) + '</div>' : '') +
+        (Number(cust.due) > 0 ? '<div class="qc-due">مستحق قبل الفاتورة: ' + money(cust.due) + ' ج.م</div>' : '') + '</div>'
       : '';
     return '<div class="qs-band"></div><div class="qs-band3"></div><div class="qs-band2"></div>' +
       '<div class="qs-head">' +

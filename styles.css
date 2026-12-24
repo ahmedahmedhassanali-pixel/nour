@@ -909,6 +909,10 @@ button.ln-unit:active{background:#E7EEF6}
 .ic-price b{font-weight:800}
 .ic-price span{font-size:10px;font-weight:600;opacity:.75}
 .ic-meta{margin-top:5px;font-size:12.5px;color:#5C7183;line-height:1.65}
+.stk-grid.g4{grid-template-columns:repeat(4,1fr);gap:6px}
+.stk-grid.g4 .stk-cell{padding:7px 2px 6px}
+.stk-grid.g4 .stk-cell b{font-size:15px}
+.stk-grid.g4 .stk-cell span{font-size:10px}
 .stk-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:11px}
 .stk-cell{background:#F1F5F9;border:1px solid #E3EAF1;border-radius:12px;padding:8px 4px 7px;text-align:center}
 .stk-cell.on{background:#E8EEF5;border-color:#C7D7E6}
@@ -1019,6 +1023,7 @@ button.ln-unit:active{background:#E7EEF6}
   .sheet.inv-ui.sheet-full #invSheetFoot{flex:0 0 auto;padding-top:12px;box-shadow:0 -12px 18px -14px rgba(16,40,64,.35)}
   .sheet.inv-ui.sheet-full #invSheetFoot .actions{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
   .sheet.inv-ui.sheet-full #invSheetFoot .actions .btn{width:100%}
+  .sheet.inv-ui.sheet-full #invSheetFoot .actions .act2{grid-column:1/-1;margin-top:0}
   .sheet.inv-ui.sheet-full #invSheetBody>.card.money{padding-bottom:12px}
 
   #popWrap .pop-sheet.pop-full{max-width:1000px;height:86vh;max-height:86vh;overflow:hidden;border-radius:22px;top:50%;bottom:auto;left:0;right:0;margin:0 auto}
@@ -1442,6 +1447,9 @@ button.ln-unit:active{background:#E7EEF6}
 .u3-sel{justify-content:space-between;width:100%;font-family:inherit;cursor:pointer}
 .u3-sel .u3-t{overflow:hidden;text-overflow:ellipsis}
 .u3-cell .inp{height:44px;padding:0 10px;font-size:14px;border-radius:11px}
+.u3-box.u3-ro{background:#EEF3F8;border-color:#E3EAF1;justify-content:center;font-variant-numeric:tabular-nums}
+.ir-x{align-self:center;justify-self:center;width:18px;height:22px;border:0;background:none;color:#B4C2CE;font-size:16px;font-weight:700;line-height:1;padding:0;cursor:pointer;font-family:inherit;border-radius:6px}
+.ir-x:active{background:#EEF3F8;color:#7A8C9C}
 .avail-line{font-size:12.5px;font-weight:800;color:#2E6E4E;margin:2px 0 8px}
 
 /* ===== شاشة الموردين — قسم جديد + بلوكات الأصناف ===== */
@@ -1544,18 +1552,21 @@ button.ln-unit:active{background:#E7EEF6}
 .nva-cn{font-size:17px;font-weight:800;color:#0F3557;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nva-cs{font-size:12.5px;font-weight:600;color:#7E92A6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nva-cx{font-size:12.5px;font-weight:800;color:#1E5288;background:#EDF4FB;border-radius:11px;padding:7px 11px;flex:0 0 auto}
+.nva-cs2{font-size:12px;font-weight:800;color:#B4571C;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nva-cs2.ok{color:#2E7D52}
+
 .nva-sec{background:#fff;border-radius:20px;padding:14px 12px 6px;box-shadow:0 2px 10px rgba(16,52,84,.08)}
 .nva-h{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:800;color:#55708A;margin-bottom:4px}
 .nva-n{background:#EDF4FB;color:#1E5288;border-radius:8px;font-size:11.5px;font-weight:800;padding:2px 7px}
 .nva-none{font-size:13px;color:#93A6B7;padding:6px 0 10px}
 .nva-add{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin:8px 0 10px;padding:12px;border:0;border-radius:14px;background:#EDF4FB;color:#1E5288;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer}
-.ir-h{display:grid;grid-template-columns:1fr 72px 46px 54px;gap:5px;align-items:center;font-size:10px;font-weight:700;color:#9BAEBE;padding:2px 0 6px;border-bottom:1px solid #EEF3F8}
+.ir-h{display:grid;grid-template-columns:1fr 70px 44px 52px 18px;gap:4px;align-items:center;font-size:10px;font-weight:700;color:#9BAEBE;padding:2px 0 6px;border-bottom:1px solid #EEF3F8}
 .ir-h span{text-align:center}
 .ir-h span:first-child{text-align:right}
-.ir{display:grid;grid-template-columns:1fr 72px 46px 54px;gap:5px;align-items:center;padding:8px 0;border-bottom:1px solid #F2F6FA}
-.ir-nm{display:flex;align-items:baseline;gap:5px;min-width:0}
+.ir{display:grid;grid-template-columns:1fr 70px 44px 52px 18px;gap:4px;align-items:center;padding:8px 0;border-bottom:1px solid #F2F6FA}
+.ir-nm{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0}
 .ir-nm b{font-size:13.5px;font-weight:800;color:#0F3557;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ir-nm i{font-style:normal;font-size:10px;font-weight:700;color:#93A6B7;white-space:nowrap;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
+.ir-nm i{font-style:normal;font-size:10px;font-weight:700;color:#93A6B7;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .ir-step{display:flex;align-items:center;justify-content:center;background:#F3F7FB;border-radius:9px;padding:1px}
 .ir-step button{width:20px;height:24px;border:0;background:none;font-family:inherit;font-size:15px;font-weight:800;color:#1E5288;cursor:pointer;line-height:1;border-radius:7px}
 .ir-step input{width:22px;border:0;background:none;text-align:center;font-family:inherit;font-size:12.5px;font-weight:800;color:#0F3557;padding:0}
