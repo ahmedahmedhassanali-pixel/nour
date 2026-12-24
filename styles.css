@@ -1544,14 +1544,14 @@ button.ln-unit:active{background:#E7EEF6}
 .cust-fab-pad{height:86px}
 
 .nva{display:flex;flex-direction:column;gap:12px;padding:2px 0 6px}
-.nva-cust{display:flex;align-items:center;gap:12px;width:100%;text-align:right;font-family:inherit;background:#fff;border:0;border-radius:20px;padding:14px;box-shadow:0 2px 10px rgba(16,52,84,.08);cursor:pointer}
-.nva-av{width:46px;height:46px;border-radius:15px;background:#12395C;color:#fff;display:grid;place-items:center;font-size:19px;font-weight:800;flex:0 0 auto}
+.nva-cust{display:flex;align-items:center;gap:8px;width:100%;text-align:right;font-family:inherit;background:#fff;border:0;border-radius:13px;padding:6px 10px;box-shadow:0 2px 10px rgba(16,52,84,.08);cursor:pointer}
+.nva-av{width:29px;height:29px;border-radius:9px;background:#12395C;color:#fff;display:grid;place-items:center;font-size:13px;font-weight:800;flex:0 0 auto}
 .nva-cust.is-empty .nva-av{background:#EAF2FA;color:#1E5288}
 .nva-ci{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
-.nva-cl{font-size:11.5px;font-weight:700;color:#8FA3B5}
-.nva-cn{font-size:17px;font-weight:800;color:#0F3557;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nva-cs{font-size:12.5px;font-weight:600;color:#7E92A6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nva-cx{font-size:12.5px;font-weight:800;color:#1E5288;background:#EDF4FB;border-radius:11px;padding:7px 11px;flex:0 0 auto}
+.nva-cl{font-size:10px;font-weight:700;color:#8FA3B5}
+.nva-cn{font-size:14px;font-weight:800;color:#0F3557;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nva-cs{font-size:10.5px;font-weight:600;color:#7E92A6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nva-cx{font-size:11px;font-weight:800;color:#1E5288;background:#EDF4FB;border-radius:8px;padding:4px 8px;flex:0 0 auto}
 .nva-cs2{font-size:12px;font-weight:800;color:#B4571C;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nva-cs2.ok{color:#2E7D52}
 
@@ -1559,7 +1559,11 @@ button.ln-unit:active{background:#E7EEF6}
 .nva-h{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:800;color:#55708A;margin-bottom:4px}
 .nva-n{background:#EDF4FB;color:#1E5288;border-radius:8px;font-size:11.5px;font-weight:800;padding:2px 7px}
 .nva-none{font-size:13px;color:#93A6B7;padding:6px 0 10px}
-.nva-add{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin:8px 0 10px;padding:12px;border:0;border-radius:14px;background:#EDF4FB;color:#1E5288;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.nva-add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0;padding:9px 2px 11px;border:0;background:transparent;color:#1E5288;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.nva-add .nva-ic{width:24px;height:24px;border-radius:50%;background:#1E5288;display:grid;place-items:center;flex:0 0 auto;color:#fff;font-style:normal;box-shadow:0 2px 6px rgba(30,82,136,.22)}
+.nva-add svg{width:13px;height:13px;stroke-width:3}
+.nva-add:active .nva-ic{background:#153F66}
+.nva-add:active span{color:#0F3557}
 .ir-h{display:grid;grid-template-columns:1fr 70px 44px 52px 18px;gap:4px;align-items:center;font-size:10px;font-weight:700;color:#9BAEBE;padding:2px 0 6px;border-bottom:1px solid #EEF3F8}
 .ir-h span{text-align:center}
 .ir-h span:first-child{text-align:right}

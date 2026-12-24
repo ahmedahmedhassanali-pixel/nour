@@ -122,14 +122,19 @@
     var m = w.match(/[\d]+(?:\.[\d]+)?/);
     return m ? m[0] : '';
   }
+  function qtyNum(r) {
+    var raw = String(qtyOf(r) == null ? '' : qtyOf(r)).replace(/[^\d.]/g, '');
+    var v = raw === '' ? 1 : Number(raw);
+    return isFinite(v) && v > 0 ? v : 0;
+  }
   function qIsList(q, mode) { return mode === 'list' || !!(q && q.list); }
   function qRowHtml(r, isList) {
-    /* قائمة المنتجات: اسم الصنف + النوع + الوحدة بس (من غير كمية ولا سعر) */
+    /* قائمة المنتجات: اسم الصنف (القسم) + النوع + الوحدة بس (من غير كمية ولا سعر) */
     return '<tr>' +
-      '<td>' + ad(esc(r.t || '')) + '</td>' +
       '<td>' + ad(esc(r.n || '')) + '</td>' +
+      '<td>' + ad(esc(r.t || '')) + '</td>' +
       '<td>' + ad(esc(unitOf(r))) + '</td>' +
-      (isList ? '' : ('<td>' + ad(esc(qtyOf(r))) + '</td><td class="qs-price">' + money(r.p) + '</td>')) +
+      (isList ? '' : ('<td>' + ad(esc(qtyOf(r))) + '</td><td class="qs-price">' + money(qtyNum(r) > 0 ? lineAmt(r) / qtyNum(r) : r.p) + '</td>')) +
       '</tr>';
   }
   function qEmptyRow(isList) {
@@ -240,7 +245,7 @@
       '<td>' + ad(esc(r.ty || '')) + '</td>' +
       '<td>' + ad(esc(r.u || '')) + '</td>' +
       '<td>' + ad(esc(r.qty == null ? '' : r.qty)) + '</td>' +
-      '<td class="qs-price">' + money(r.amt != null ? r.amt : r.p) + '</td>' +
+      '<td class="qs-price">' + money(r.up != null ? r.up : r.p) + '</td>' +
       '</tr>';
   }
   function ivEmptyRow() { return '<tr><td></td><td></td><td></td><td></td><td></td></tr>'; }
@@ -266,8 +271,7 @@
     var cust = doc.cust || {};
     var custHtml = (cust.name || cust.phone)
       ? '<div class="qs-cust"><div class="qc-n">' + esc(cust.name || '') + '</div>' +
-        (cust.phone ? '<div class="qc-p">موبايل: ' + esc(cust.phone) + '</div>' : '') +
-        (Number(cust.due) > 0 ? '<div class="qc-due">مستحق قبل الفاتورة: ' + money(cust.due) + ' ج.م</div>' : '') + '</div>'
+        (cust.phone ? '<div class="qc-p">موبايل: ' + esc(cust.phone) + '</div>' : '') + '</div>'
       : '';
     return '<div class="qs-band"></div><div class="qs-band3"></div><div class="qs-band2"></div>' +
       '<div class="qs-head">' +
