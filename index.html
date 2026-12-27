@@ -9,11 +9,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="شركة النور">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="build" content="nour-v244">
+<meta name="build" content="nour-v247">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=nour-v244">
+<link rel="stylesheet" href="styles.css?v=nour-v247">
 <script>
 /* التسجيل فورًا عشان الكاش يتعمل حتى لو التحميل اتقطع */
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
@@ -74,6 +74,7 @@ if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
 <body>
 <div id="app">
   <header class="appbar">
+    <button class="appbar-back" id="barBack" hidden aria-label="رجوع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
     <div class="appbar-title" id="barTitle">الفواتير</div>
     <div class="appbar-brand"><span class="appbar-logo"><img src="icons/logo-header.png" alt="شركة النور"></span>شركة النور</div>
     <div class="brand">
@@ -87,20 +88,6 @@ if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
 
   <main id="view" class="screen"><div class="boot-msg" id="bootMsg" aria-label="بحمّل"><span class="boot-dot"></span><span class="boot-dot"></span><span class="boot-dot"></span></div></main>
 
-  <nav class="tabs" id="tabs">
-    <a class="tab" data-r="invoices" href="#/invoices">
-      <svg viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-3-2-2 2-2-2-2 2-2-2-3 2V4a1 1 0 0 1 1-1z"/><path d="M9 8h6M9 12h6"/></svg>
-      <span>الفواتير</span>
-    </a>
-    <a class="tab tab-home" data-r="home" href="#/home">
-      <svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7.5 20v-5.5M12 20V8M16.5 20v-8.5"/></svg>
-      <span>التقارير</span>
-    </a>
-    <a class="tab" data-r="more" href="#/more">
-      <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
-      <span>المزيد</span>
-    </a>
-  </nav>
 
   <div class="fabbar" id="fabBar">
     <button class="fab" id="fabNew" aria-label="إضافة فاتورة">
@@ -122,12 +109,12 @@ if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
 
 <script src="libs/jspdf.umd.min.js"></script>
 <script src="libs/html2canvas.min.js"></script>
-<script src="sheetgen.js?v=nour-v244"></script>
-<script src="logo-data.js?v=nour-v244"></script>
-<script src="quote.js?v=nour-v244"></script>
-<script src="app.js?v=nour-v244"></script>
-<script src="import.js?v=nour-v244"></script>
-<script src="pdf.js?v=nour-v244"></script>
+<script src="sheetgen.js?v=nour-v247"></script>
+<script src="logo-data.js?v=nour-v247"></script>
+<script src="quote.js?v=nour-v247"></script>
+<script src="app.js?v=nour-v247"></script>
+<script src="import.js?v=nour-v247"></script>
+<script src="pdf.js?v=nour-v247"></script>
 <script>
 /* لو التطبيق ما اشتغلش (الملفات ماجتش) نعيد المحاولة بهدوء من غير أي كلام على الشاشة */
 (function () {
